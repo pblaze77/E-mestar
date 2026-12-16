@@ -38,8 +38,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Restore
@@ -65,7 +65,7 @@ jobs:
           reportgenerator -reports:"../test-results/**/coverage.cobertura.xml" -targetdir:../coverage \
             -reporttypes:"Html;MarkdownSummaryGithub" -title:"ERez"
           cat ../coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-testovi-i-pokrivenost
@@ -80,8 +80,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -97,8 +97,8 @@ jobs:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -115,7 +115,7 @@ jobs:
     env:
       AUTH_RATE_LIMIT: "1000" # prihvatni testovi prijavljuju se više puta u minuti
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pokretanje sustava
         run: docker compose up --build -d --wait --wait-timeout 180
       - name: Provjera HTTP-a, HTTPS-a i API-ja
@@ -130,7 +130,7 @@ jobs:
             -H "Content-Type: application/json" -d '{"email":"ana.horvat@primjer.hr","password":"Lozinka123!"}')
           test "$status" = "200"
           echo "Sustav radi preko HTTP-a i HTTPS-a."
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -143,7 +143,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: prihvatni-testovi
