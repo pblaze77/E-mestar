@@ -1,0 +1,133 @@
+using ERez.Api.Data;
+using ERez.Api.Dtos;
+using ERez.Api.Models;
+using ERez.Api.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERez.Api.Controllers;
+
+[Route("api/contractors")]
+public class ContractorsController : ApiControllerBase
+{
+    private readonly AppDbContext _db;
+    private readonly MarketplaceService _market;
+    private readonly ProfileService _profiles;
+    private readonly TrustService _trust;
+
+    public ContractorsController(AppDbContext db, MarketplaceService market, ProfileService profiles, TrustService trust)
+    {
+        _db = db;
+        _market = market;
+        _profiles = profiles;
+        _trust = trust;
+    }
+
+    /// <summary>
+    /// Pretraga majstora prema vrsti usluge, lokaciji i dostupnosti.
+    /// availableOn vraća samo majstore koji rade tog dana, urgent samo one koji primaju hitne intervencije,
+    /// verifiedOnly samo provjerene profile.
+    /// </summary>
+    [HttpGet]
+    public async Task<IEnumerable<ContractorProfileDto>> Search(
+        [FromQuery] int? categoryId, [FromQuery] string? city,
+        [FromQuery] DateOnly? availableOn, [FromQuery] bool urgent = false, [FromQuery] bool verifiedOnly = false)
+    {
+        var q = Profiles();
+        if (categoryId is not null) q = q.Where(p => p.Services.Any(s => s.ServiceCategoryId == categoryId));
+        if (!string.IsNullOrWhiteSpace(city))
+            q = q.Where(p => EF.Functions.ILike(p.ServiceArea, $"%{city.Trim()}%") || EF.Functions.ILike(p.User.City, $"%{city.Trim()}%"));
+        if (urgent) q = q.Where(p => p.AcceptsUrgent);
+        if (verifiedOnly) q = q.Where(p => p.IsVerified);
+
+        var list = await q.ToListAsync();
+        if (availableOn is { } day) list = list.Where(p => Availability.IsAvailableOn(p, day)).ToList();
+
+        var today = Availability.Today();
+        return list.Select(p => ToDto(p, today))
+            .OrderByDescending(p => p.IsVerified)
+            .ThenByDescending(p => p.AverageRating ?? 0);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ContractorProfileDto>> Get(int id)
+    {
+        var p = await Profiles().FirstOrDefaultAsync(x => x.Id == id);
+        return p is null ? NotFound() : Ok(ToDto(p, Availability.Today()));
+    }
+
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [HttpGet("me")]
+    public async Task<ActionResult<ContractorProfileDto>> GetMine()
+    {
+        var p = await Profiles().FirstOrDefaultAsync(x => x.UserId == CurrentUserId);
+        return p is null ? NotFound() : Ok(ToDto(p, Availability.Today()));
+    }
+
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [HttpPut("me")]
+    public Task<IActionResult> UpdateMine(UpdateProfileRequest req) => Run(async () =>
+    {
+        var today = Availability.Today();
+        var p = await _profiles.UpdateAsync(CurrentUserId, req, today);
+        var fresh = await Profiles().FirstAsync(x => x.Id == p.Id);
+        return Ok(ToDto(fresh, today));
+    });
+
+    /// <summary>Zadnji zahtjev za provjeru trenutnog majstora (ili 204 ako ga nema).</summary>
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [HttpGet("me/verification")]
+    public async Task<IActionResult> MyVerification()
+    {
+        var v = await VerificationQueries.All(_db)
+            .Where(x => x.ContractorProfile.UserId == CurrentUserId)
+            .OrderByDescending(x => x.SubmittedAt)
+            .FirstOrDefaultAsync();
+        return v is null ? NoContent() : Ok(VerificationQueries.ToDto(v));
+    }
+
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [HttpPost("me/verification")]
+    public Task<IActionResult> RequestVerification(SubmitVerificationRequest req) => Run(async () =>
+    {
+        var v = await _trust.SubmitAsync(CurrentUserId, req);
+        var fresh = await VerificationQueries.All(_db).FirstAsync(x => x.Id == v.Id);
+        return StatusCode(201, VerificationQueries.ToDto(fresh));
+    });
+
+    [Authorize(Roles = nameof(UserRole.Client))]
+    [HttpPost("reviews")]
+    public Task<IActionResult> Review(CreateReviewRequest req) => Run(async () =>
+    {
+        var r = await _market.CreateReviewAsync(CurrentUserId, req);
+        return StatusCode(201, new { r.Id });
+    });
+
+    private IQueryable<ContractorProfile> Profiles() => _db.ContractorProfiles
+        .Include(p => p.User)
+        .Include(p => p.Services).ThenInclude(s => s.ServiceCategory)
+        .Include(p => p.PriceList).ThenInclude(i => i.ServiceCategory)
+        .Include(p => p.Reviews.Where(r => !r.IsHidden)).ThenInclude(r => r.Client)
+        .AsSplitQuery();
+
+    private static ContractorProfileDto ToDto(ContractorProfile p, DateOnly today)
+    {
+        var reviews = p.Reviews.Where(r => !r.IsHidden).ToList();
+        return new(
+            p.Id, p.UserId, $"{p.User.FirstName} {p.User.LastName}", p.User.City, p.Bio,
+            p.YearsOfExperience, p.ServiceArea, p.IsVerified,
+            reviews.Count == 0 ? null : Math.Round(reviews.Average(r => r.Rating), 1),
+            reviews.Count,
+            p.Services.OrderBy(s => s.ServiceCategoryId)
+                .Select(s => new ContractorServiceDto(s.ServiceCategoryId, s.ServiceCategory.Name, s.PriceFrom)).ToList(),
+            reviews.OrderByDescending(r => r.CreatedAt)
+                .Select(r => new ReviewDto(r.Id, $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt))
+                .ToList(),
+            (int)p.WorkDays, p.AcceptsUrgent, p.UnavailableUntil,
+            Availability.IsAvailableOn(p, today), Availability.NextAvailableDay(p, today),
+            p.PriceList.OrderBy(i => i.ServiceCategoryId).ThenBy(i => i.Price)
+                .Select(i => new PriceListItemDto(i.Id, i.ServiceCategoryId, i.ServiceCategory.Name, i.Name, i.Unit, i.Price))
+                .ToList());
+    }
+}

@@ -1,0 +1,168 @@
+# ERez
+
+Web platforma koja povezuje klijente kojima trebaju manji kućanski popravci s majstorima.
+
+- **Backend:** ASP.NET Core 10 Web API, Entity Framework Core, PostgreSQL, JWT autentikacija s ulogama (klijent, majstor)
+- **Frontend:** React 18 + TypeScript (Vite), React Router, TanStack Query
+- **Mobilna aplikacija:** React Native (Expo SDK 58), React Navigation, isti REST API
+- **Testovi:** xUnit (jedinični testovi poslovnih pravila i integracijski testovi API-ja), Coverlet za pokrivenost
+- **Pokretanje:** Docker Compose (PostgreSQL, API, Nginx s frontendom)
+
+## Pokretanje kroz Docker
+
+```bash
+docker compose up --build
+```
+
+- web aplikacija: http://localhost:8080 ili https://localhost:8443
+- API i Swagger: http://localhost:5080/swagger
+
+Za HTTPS u razvoju Nginx pri prvom pokretanju sam stvara samopotpisani certifikat (sprema se u Docker volumen `certs`).
+Preglednik zato prikaže upozorenje, koje treba jednom prihvatiti. Ako se aplikaciji pristupa s drugog uređaja,
+njegova adresa dodaje se u certifikat varijablom `CERT_HOSTS` (npr. `CERT_HOSTS=192.168.1.9`), uz `docker compose down -v`.
+
+U razvojnom načinu baza se puni demo podacima. Lozinka svih demo računa je `Lozinka123!`:
+
+| Račun | Uloga |
+|---|---|
+| admin@primjer.hr | administrator (provjera majstora, recenzije, statistika) |
+| ana.horvat@primjer.hr | klijent |
+| petra.maric@primjer.hr | klijent |
+| marko.kovac@primjer.hr | majstor |
+| ivan.babic@primjer.hr | majstor |
+| tomislav.peric@primjer.hr | majstor |
+
+Demo podaci upisuju se samo u praznu bazu. Ako je baza nastala sa starijom verzijom, obrišite je i pokrenite ponovno
+(briše sve podatke u lokalnoj bazi):
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
+U produkciji se administrator stvara iz varijabli `Admin__Email` i `Admin__Password`; kroz registraciju to nije moguće.
+
+## Produkcija (HTTPS)
+
+```bash
+docker compose -p erez-prod -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+```
+
+Datoteka `docker-compose.prod.yml` traži varijable `DB_PASSWORD`, `JWT_KEY` (barem 32 znaka), `ADMIN_EMAIL`,
+`ADMIN_PASSWORD` i `CERTS_DIR` (mapa s `fullchain.pem` i `privkey.pem`, npr. iz Let's Encrypta). Postavlja sljedeće:
+
+- Nginx sluša na portovima 80 i 443. HTTP samo preusmjerava na HTTPS (osim putanje `/.well-known/acme-challenge/`
+  za obnovu certifikata).
+- Šalje se zaglavlje HSTS, pa preglednik stranicu dalje otvara samo preko HTTPS-a.
+- Dopušteni su TLS 1.2 i 1.3.
+- Baza i API nisu dostupni izvana, nego samo kroz Nginx.
+- Demo podaci se ne upisuju, a Swagger je isključen.
+- Bez certifikata Nginx se ne pokreće. API se ne pokreće sa zadanim ili prekratkim JWT ključem.
+
+Refresh kolačić preko HTTPS-a dobiva oznaku `Secure`. Mobilna aplikacija u produkciji koristi
+`EXPO_PUBLIC_API_URL=https://vasa-domena.hr`.
+
+## Kontinuirana integracija
+
+Radni tok `.github/workflows/ci.yml` pokreće se na svaki push i pull request:
+
+| Posao | Što provjerava |
+|---|---|
+| backend | build, provjera da je za svaku promjenu modela napravljena migracija, svi testovi nad PostgreSQL-om, izvještaj o pokrivenosti (sažetak na stranici izvođenja, HTML kao artefakt) |
+| web | ESLint, TypeScript i Vite build |
+| mobile | TypeScript i Android bundle (Expo) |
+| docker | gradi i pokreće cijeli sustav te provjerava HTTP, HTTPS, sigurnosna zaglavlja i prijavu, a zatim izvodi prihvatne testove |
+
+## Funkcije povjerenja i transparentnosti cijena
+
+- **Dostupnost majstora:** radni dani, primanje hitnih intervencija i razdoblje nedostupnosti. Pretraga majstora filtrira po danu (`availableOn`), hitnosti (`urgent`) i provjerenim profilima (`verifiedOnly`).
+- **Cjenik:** majstor objavljuje stavke (naziv, jedinica, cijena) za usluge koje nudi.
+- **Uobičajeni raspon cijena:** `GET /api/prices/range` računa medijan i kvartile iz dosadašnjih ponuda za istu vrstu posla u istom mjestu (ili na cijeloj platformi ako u mjestu nema barem 3 ponude). Klijent uz svaku ponudu vidi je li ispod, unutar ili iznad uobičajenog raspona.
+- **Provjera majstora:** majstor šalje naziv obrta ili tvrtke i OIB (kontrolna znamenka provjerava se prema ISO 7064, MOD 11,10), a administrator zahtjev odobrava ili odbija s obrazloženjem. Odobrenu oznaku može poslije ukinuti, a majstor tada može poslati novi zahtjev.
+- **Moderiranje recenzija:** administrator može sakriti recenziju uz razlog; skrivena recenzija ne ulazi u prosječnu ocjenu.
+
+## Tijek posla i obavijesti
+
+- **Otkazivanje zahtjeva:** klijent može otkazati otvoren zahtjev ili zahtjev u izvršenju (`POST /api/jobs/{id}/cancel`, razlog nije obavezan). Ponude koje čekaju odluku odbijaju se, a majstori dobivaju obavijest.
+- **Povlačenje ponude:** majstor može povući ponudu dok klijent nije odlučio (`POST /api/offers/{id}/withdraw`). Na istom zahtjevu poslije može poslati novu. Sve svoje ponude vidi na stranici „Moje ponude” (`GET /api/offers/mine`).
+- **Poruke:** majstor može pitati klijenta za detalje i prije ponude, dok je zahtjev otvoren. Nakon toga pišu samo majstori koji su poslali ponudu. Klijent odgovara majstoru koji je poslao ponudu ili mu se prvi javio. Stranica „Poruke” (`GET /api/messages`) prikazuje sve razgovore i broj nepročitanih poruka.
+- **Pristup zahtjevu i ponudama:** zahtjev vide njegov autor, administrator i majstori: svi dok je otvoren, a poslije samo oni koji su poslali ponudu ili poruku. Sve ponude vide autor i administrator, a majstor samo svoju. Drugi klijenti nemaju pristup.
+- **Obavijesti u stvarnom vremenu:** SignalR hub `/hubs/notifications` šalje obavijesti o novoj ponudi, prihvaćenoj ili odbijenoj ponudi, otkazanom ili završenom poslu, novoj poruci i ishodu provjere profila. Web i mobilna aplikacija tada osvježavaju pogođene podatke. Nginx prosljeđuje `/hubs/` s WebSocket zaglavljima.
+
+## Fotografije kvara
+
+- Klijent uz zahtjev može dodati do 3 fotografije, pri objavi ili kasnije dok je zahtjev otvoren (`POST /api/jobs/{id}/photos`, `DELETE /api/photos/{id}`). Majstor ih vidi u popisu poslova prije slanja ponude.
+- Web i mobilna aplikacija prije slanja smanjuju sliku na najviše 1600 px i pretvaraju je u JPEG. Mobilna aplikacija može otvoriti kameru ili galeriju.
+- API prima samo JPEG do 5 MB i 4096 x 4096 px. Provjerava strukturu datoteke, a ne naziv ili zaglavlje, i uklanja EXIF, XMP i komentare (`JpegSanitizer`), jer fotografije s mobitela mogu sadržavati GPS lokaciju.
+- Fotografija se ne može otvoriti bez prijave. Vide je vlasnik zahtjeva, administrator i majstori: svi dok je zahtjev otvoren, a nakon toga samo oni koji su poslali ponudu.
+- Slike se čuvaju u PostgreSQL-u (tablica `JobPhotos`, stupac `bytea`), pa ih obuhvaća sigurnosna kopija baze i brišu se zajedno sa zahtjevom.
+
+## Statistika za administratora
+
+Stranica „Statistika” (`GET /api/admin/statistics?days=7|14|30`) prikazuje broj zahtjeva, ponuda i završenih poslova, udio zahtjeva
+koji su dobili ponudu, prosječno vrijeme do prve ponude, graf zahtjeva po danima i pregled po vrsti usluge s medijanom cijene.
+
+- Svi pokazatelji odnose se na zahtjeve objavljene u odabranom razdoblju i ponude poslane na njih. Dan se računa po zagrebačkom vremenu.
+- Povučene ponude se ne broje. Ako majstor povuče ponudu i pošalje novu, računa se vrijeme nove ponude.
+- Medijan cijene prikazuje se kad za uslugu postoje barem tri ponude.
+
+## Sigurnost prijave
+
+- Pristupni JWT vrijedi 15 minuta (`Jwt:AccessTokenMinutes`). Refresh token vrijedi 14 dana i mijenja se pri svakoj obnovi (rotacija). U bazi se čuva samo njegov SHA-256 sažetak. Ako netko ponovno upotrijebi već zamijenjeni token, opozivaju se sve sesije tog korisnika.
+- Web aplikacija refresh token dobiva u HttpOnly kolačiću `erez_refresh` (SameSite=Strict, putanja `/api/auth`), a pristupni token drži samo u memoriji. Mobilna aplikacija šalje zaglavlje `X-Client: mobile`, token dobiva u tijelu odgovora i sprema ga u SecureStore.
+- Nakon 5 neuspjelih prijava račun se zaključava na 15 minuta (`Auth:MaxFailedLogins`, `Auth:LockoutMinutes`).
+- Prijava i registracija ograničene su na 10 zahtjeva u minuti po IP adresi (`RateLimiting:AuthPerMinute`).
+- `POST /api/auth/logout` opoziva trenutnu sesiju, a `POST /api/auth/logout-all` sve sesije korisnika.
+- Izvan razvojnog načina API se ne pokreće ako `Jwt:Key` nije postavljen na vlastiti ključ od barem 32 znaka.
+
+## Mobilna aplikacija
+
+```bash
+cd mobile
+npm install
+copy .env.example .env      # upišite IP adresu računala
+npx expo start
+```
+
+Aplikaciju otvorite u Expo Go na mobitelu (skeniranjem QR koda). Mobitel i računalo moraju biti na istoj mreži,
+a Windows vatrozid mora propustiti port 5080. Mobilna aplikacija pokriva klijenta (zahtjevi s fotografijama, ponude s rasponom cijena,
+pretraga majstora, poruke) i majstora (poslovi u blizini, slanje ponude, pregled profila). Uređivanje cjenika,
+dostupnosti i administracija ostaju u web aplikaciji.
+
+## Lokalni razvoj
+
+```bash
+docker compose up -d db
+cd backend/ERez.Api && dotnet run --urls http://localhost:5080
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+
+## Testovi i pokrivenost
+
+Integracijski testovi koriste zasebnu bazu `erez_test` na istom PostgreSQL poslužitelju.
+
+```bash
+cd backend/ERez.Tests
+dotnet test --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.ExcludeByFile="**/Migrations/*.cs"
+reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:coverage -reporttypes:Html
+```
+
+Bez automatski generiranih migracija pokrivenost je 96,6 % linija i 84,0 % grananja (114 testova).
+
+Prihvatni testovi (Playwright, 19 scenarija) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
+a plan testiranja s korisnicima i upitnik SUS u [docs/testiranje/testiranje-s-korisnicima.md](docs/testiranje/testiranje-s-korisnicima.md).
+
+## Struktura
+
+```
+backend/ERez.Api       kontroleri, servis poslovnih pravila, EF Core model i migracije
+backend/ERez.Tests     xUnit testovi
+frontend               React aplikacija
+mobile                 React Native (Expo) aplikacija
+frontend/nginx         Nginx konfiguracija (HTTP/HTTPS, proxy za API i SignalR)
+docker-compose.yml     baza, API i web (razvoj)
+docker-compose.prod.yml produkcijske postavke
+.github/workflows      CI
+e2e                    prihvatni testovi (Playwright)
+docs/testiranje        kriteriji prihvaćanja, plan testiranja s korisnicima, tablica za SUS
+```

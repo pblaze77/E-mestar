@@ -1,0 +1,259 @@
+namespace ERez.Api.Models;
+
+public enum UserRole
+{
+    Client = 0,
+    Contractor = 1,
+    Admin = 2
+}
+
+public enum JobStatus
+{
+    Open = 0,
+    InProgress = 1,
+    Completed = 2,
+    Cancelled = 3
+}
+
+public enum OfferStatus
+{
+    Pending = 0,
+    Accepted = 1,
+    Rejected = 2,
+    Withdrawn = 3
+}
+
+public enum Urgency
+{
+    Urgent = 0,
+    ThisWeek = 1,
+    Flexible = 2
+}
+
+/// <summary>Radni dani majstora kao bitovna maska (ponedjeljak = 1, nedjelja = 64).</summary>
+[Flags]
+public enum WorkDays
+{
+    None = 0,
+    Monday = 1,
+    Tuesday = 2,
+    Wednesday = 4,
+    Thursday = 8,
+    Friday = 16,
+    Saturday = 32,
+    Sunday = 64,
+    Weekdays = Monday | Tuesday | Wednesday | Thursday | Friday
+}
+
+/// <summary>Jedinica u kojoj je izražena cijena stavke cjenika.</summary>
+public enum PriceUnit
+{
+    Fixed = 0,
+    PerHour = 1,
+    PerSquareMeter = 2,
+    PerPiece = 3
+}
+
+public enum VerificationStatus
+{
+    Pending = 0,
+    Approved = 1,
+    Rejected = 2,
+    /// <summary>Odobrena provjera koju je administrator poslije ukinuo.</summary>
+    Revoked = 3
+}
+
+public enum BusinessType
+{
+    Craft = 0,
+    Company = 1,
+    Other = 2
+}
+
+public class User
+{
+    public int Id { get; set; }
+    public string Email { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public string City { get; set; } = string.Empty;
+    public UserRole Role { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Broj uzastopnih neuspjelih prijava; uspješna prijava ga poništava.</summary>
+    public int FailedLoginCount { get; set; }
+    /// <summary>Do kada je prijava zaključana nakon previše neuspjelih pokušaja.</summary>
+    public DateTime? LockoutUntil { get; set; }
+    public List<RefreshToken> RefreshTokens { get; set; } = new();
+
+    public ContractorProfile? ContractorProfile { get; set; }
+    public List<JobRequest> JobRequests { get; set; } = new();
+    public List<Offer> Offers { get; set; } = new();
+}
+
+/// <summary>
+/// Dugotrajni token za obnovu kratkotrajnog JWT-a. U bazi se čuva samo SHA-256 sažetak,
+/// a pri svakoj obnovi stari se opoziva i zamjenjuje novim (rotacija).
+/// </summary>
+public class RefreshToken
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public User User { get; set; } = null!;
+    public string TokenHash { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    public string? ReplacedByHash { get; set; }
+
+    public bool IsActive(DateTime now) => RevokedAt is null && ExpiresAt > now;
+}
+
+public class ServiceCategory
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+
+    public List<ContractorService> ContractorServices { get; set; } = new();
+}
+
+public class ContractorProfile
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public User User { get; set; } = null!;
+    public string Bio { get; set; } = string.Empty;
+    public int YearsOfExperience { get; set; }
+    public string ServiceArea { get; set; } = string.Empty;
+    public bool IsVerified { get; set; }
+
+    /// <summary>Dani u tjednu kada majstor radi.</summary>
+    public WorkDays WorkDays { get; set; } = WorkDays.Weekdays;
+    /// <summary>Prima li majstor hitne intervencije (isti ili sljedeći dan).</summary>
+    public bool AcceptsUrgent { get; set; }
+    /// <summary>Ako je postavljeno, majstor nije dostupan do tog datuma (godišnji odmor, popunjen raspored).</summary>
+    public DateOnly? UnavailableUntil { get; set; }
+
+    public List<ContractorService> Services { get; set; } = new();
+    public List<PriceListItem> PriceList { get; set; } = new();
+    public List<Review> Reviews { get; set; } = new();
+    public List<VerificationRequest> VerificationRequests { get; set; } = new();
+}
+
+/// <summary>Stavka javnog cjenika majstora, npr. "Zamjena kartuše slavine, 35 € po komadu".</summary>
+public class PriceListItem
+{
+    public int Id { get; set; }
+    public int ContractorProfileId { get; set; }
+    public ContractorProfile ContractorProfile { get; set; } = null!;
+    public int ServiceCategoryId { get; set; }
+    public ServiceCategory ServiceCategory { get; set; } = null!;
+    public string Name { get; set; } = string.Empty;
+    public PriceUnit Unit { get; set; }
+    public decimal Price { get; set; }
+}
+
+/// <summary>Zahtjev majstora za provjeru profila; obrađuje ga administrator.</summary>
+public class VerificationRequest
+{
+    public int Id { get; set; }
+    public int ContractorProfileId { get; set; }
+    public ContractorProfile ContractorProfile { get; set; } = null!;
+    public BusinessType BusinessType { get; set; }
+    public string BusinessName { get; set; } = string.Empty;
+    public string Oib { get; set; } = string.Empty;
+    public string? Note { get; set; }
+    public VerificationStatus Status { get; set; } = VerificationStatus.Pending;
+    public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
+    public int? ReviewedById { get; set; }
+    public User? ReviewedBy { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public string? AdminNote { get; set; }
+}
+
+public class ContractorService
+{
+    public int ContractorProfileId { get; set; }
+    public ContractorProfile ContractorProfile { get; set; } = null!;
+    public int ServiceCategoryId { get; set; }
+    public ServiceCategory ServiceCategory { get; set; } = null!;
+    public decimal? PriceFrom { get; set; }
+}
+
+public class JobRequest
+{
+    public int Id { get; set; }
+    public int ClientId { get; set; }
+    public User Client { get; set; } = null!;
+    public int ServiceCategoryId { get; set; }
+    public ServiceCategory ServiceCategory { get; set; } = null!;
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public Urgency Urgency { get; set; }
+    public JobStatus Status { get; set; } = JobStatus.Open;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CancelledAt { get; set; }
+    public string? CancelReason { get; set; }
+
+    public List<Offer> Offers { get; set; } = new();
+    public List<Message> Messages { get; set; } = new();
+    public List<JobPhoto> Photos { get; set; } = new();
+}
+
+/// <summary>Fotografija kvara (JPEG bez metapodataka), spremljena u bazi uz zahtjev.</summary>
+public class JobPhoto
+{
+    public int Id { get; set; }
+    public int JobRequestId { get; set; }
+    public JobRequest JobRequest { get; set; } = null!;
+    public byte[] Data { get; set; } = Array.Empty<byte>();
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Offer
+{
+    public int Id { get; set; }
+    public int JobRequestId { get; set; }
+    public JobRequest JobRequest { get; set; } = null!;
+    public int ContractorId { get; set; }
+    public User Contractor { get; set; } = null!;
+    public decimal Price { get; set; }
+    public string Note { get; set; } = string.Empty;
+    public OfferStatus Status { get; set; } = OfferStatus.Pending;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Message
+{
+    public int Id { get; set; }
+    public int JobRequestId { get; set; }
+    public JobRequest JobRequest { get; set; } = null!;
+    public int SenderId { get; set; }
+    public User Sender { get; set; } = null!;
+    public int RecipientId { get; set; }
+    public User Recipient { get; set; } = null!;
+    public string Content { get; set; } = string.Empty;
+    public DateTime SentAt { get; set; } = DateTime.UtcNow;
+    public bool IsRead { get; set; }
+}
+
+public class Review
+{
+    public int Id { get; set; }
+    public int ContractorProfileId { get; set; }
+    public ContractorProfile ContractorProfile { get; set; } = null!;
+    public int ClientId { get; set; }
+    public User Client { get; set; } = null!;
+    public int JobRequestId { get; set; }
+    public JobRequest JobRequest { get; set; } = null!;
+    public int Rating { get; set; }
+    public string Comment { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Administrator može sakriti neprimjerenu recenziju; skrivena se ne prikazuje i ne ulazi u prosjek ocjene.</summary>
+    public bool IsHidden { get; set; }
+    public string? HiddenReason { get; set; }
+}

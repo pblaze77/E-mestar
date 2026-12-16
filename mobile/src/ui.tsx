@@ -1,0 +1,152 @@
+import type { ReactNode } from 'react'
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
+import { useQuery } from '@tanstack/react-query'
+import { eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
+
+export const colors = {
+  bg: '#f5f6f8', card: '#ffffff', text: '#14171f', muted: '#5b6270', border: '#e3e6eb', borderStrong: '#d5d9e0',
+  accent: '#1d4ed8', accentSoft: '#e8eefc', ok: '#0f7a4a', okSoft: '#ddf1e6', warn: '#b45309', warnSoft: '#fdf1e3',
+  danger: '#b91c1c', dangerSoft: '#fdecec', grey: '#eef0f3',
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return <View style={[s.card, style]}>{children}</View>
+}
+
+type TagTone = 'accent' | 'ok' | 'warn' | 'grey'
+const tagColors: Record<TagTone, [string, string]> = {
+  accent: [colors.accentSoft, colors.accent], ok: [colors.okSoft, colors.ok], warn: [colors.warnSoft, colors.warn], grey: [colors.grey, colors.muted],
+}
+export function Tag({ children, tone = 'accent' }: { children: ReactNode; tone?: TagTone }) {
+  const [bg, fg] = tagColors[tone]
+  return <Text style={[s.tag, { backgroundColor: bg, color: fg }]}>{children}</Text>
+}
+
+export function Button({ title, onPress, primary, small, disabled }: {
+  title: string; onPress: () => void; primary?: boolean; small?: boolean; disabled?: boolean
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
+      style={({ pressed }) => [s.btn, small && s.btnSmall, primary && s.btnPrimary, (pressed || disabled) && { opacity: 0.6 }]}>
+      <Text style={[s.btnText, primary && { color: '#fff' }, small && { fontSize: 14 }]}>{title}</Text>
+    </Pressable>
+  )
+}
+
+export function Chip({ title, on, onPress }: { title: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[s.chip, on && s.chipOn]}>
+      <Text style={[s.chipText, on && { color: colors.accent, fontWeight: '600' }]}>{title}</Text>
+    </Pressable>
+  )
+}
+
+export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{label}</Text>
+      <TextInput placeholderTextColor="#9aa1ad" {...props} style={[s.input, props.multiline && { height: 100, textAlignVertical: 'top', paddingTop: 10 }]} />
+    </View>
+  )
+}
+
+export function Notice({ text, ok }: { text: string; ok?: boolean }) {
+  return <Text accessibilityLiveRegion="polite" style={[s.notice, ok ? { backgroundColor: colors.okSoft, color: colors.ok } : { backgroundColor: colors.dangerSoft, color: colors.danger }]}>{text}</Text>
+}
+
+export function Loading() {
+  return <View style={{ padding: 32 }}><ActivityIndicator color={colors.accent} /></View>
+}
+
+export function Empty({ text }: { text: string }) {
+  return <Text style={s.empty}>{text}</Text>
+}
+
+export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
+  return (
+    <View style={[s.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Text style={{ color: colors.accent, fontWeight: '700', fontSize: size / 2.8 }}>{initials(name)}</Text>
+    </View>
+  )
+}
+
+export function Meta({ children, style }: { children: ReactNode; style?: object }) {
+  return <Text style={[s.meta, style]}>{children}</Text>
+}
+
+export function usePriceRange(categoryId: number | undefined, city?: string, excludeJobId?: number) {
+  const params = new URLSearchParams()
+  if (categoryId) params.set('categoryId', String(categoryId))
+  if (city) params.set('city', city)
+  if (excludeJobId) params.set('excludeJobId', String(excludeJobId))
+  return useQuery({
+    queryKey: ['price-range', params.toString()],
+    queryFn: () => getOptional<PriceRange>(`/prices/range?${params}`),
+    enabled: !!categoryId,
+  })
+}
+
+export type PricePosition = 'below' | 'within' | 'above'
+export const pricePosition = (price: number, r: PriceRange): PricePosition =>
+  price < r.low ? 'below' : price > r.high ? 'above' : 'within'
+export const positionLabel: Record<PricePosition, string> = { below: 'ispod uobičajenog', within: 'uobičajena cijena', above: 'iznad uobičajenog' }
+
+/** Uobičajeni raspon cijena iz dosadašnjih ponuda na platformi. */
+export function PriceRangeBox({ range }: { range: PriceRange | null | undefined }) {
+  if (range === undefined) return null
+  if (range === null) return <Meta>Za ovu vrstu posla još nema dovoljno ponuda za usporedbu cijena.</Meta>
+  const pct = (v: number) => (range.max === range.min ? 50 : ((v - range.min) / (range.max - range.min)) * 100)
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={s.row}>
+        <Meta>Uobičajena cijena</Meta>
+        <Text style={{ fontWeight: '700', fontSize: 16 }}>{eur(range.low)} – {eur(range.high)}</Text>
+      </View>
+      <View style={s.bar}>
+        <View style={[s.barFill, { left: `${pct(range.low)}%`, width: `${pct(range.high) - pct(range.low)}%` }]} />
+        <View style={[s.barMedian, { left: `${pct(range.median)}%` }]} />
+      </View>
+      <View style={s.row}><Meta>{eur(range.min)}</Meta><Meta>medijan {eur(range.median)}</Meta><Meta>{eur(range.max)}</Meta></View>
+      <Meta>Iz {range.sampleSize} ponuda za „{range.category}” {range.cityOnly ? `u mjestu ${range.city}` : 'na cijeloj platformi'}.</Meta>
+    </View>
+  )
+}
+
+export function AvailabilityTag({ p }: { p: ContractorProfile }) {
+  if (p.isAvailableToday) return <Tag tone="ok">Dostupan danas</Tag>
+  if (p.nextAvailableDay) {
+    const [, m, d] = p.nextAvailableDay.split('-')
+    return <Tag tone="grey">Dostupan od {Number(d)}. {Number(m)}.</Tag>
+  }
+  return <Tag tone="grey">Dostupnost nije navedena</Tag>
+}
+
+export const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 16, gap: 12, paddingBottom: 40 },
+  card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
+  h1: { fontSize: 24, fontWeight: '700', color: colors.text },
+  h2: { fontSize: 18, fontWeight: '700', color: colors.text },
+  h3: { fontSize: 16, fontWeight: '600', color: colors.text },
+  body: { fontSize: 15, lineHeight: 21, color: '#3a404c' },
+  meta: { fontSize: 13, color: colors.muted },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tag: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '600', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10, overflow: 'hidden' },
+  btn: { height: 46, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { height: 38, paddingHorizontal: 14 },
+  btnPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
+  btnText: { fontSize: 15, fontWeight: '600', color: colors.text },
+  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', justifyContent: 'center' },
+  chipOn: { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  chipText: { fontSize: 14, color: colors.text },
+  label: { fontSize: 14, fontWeight: '600', color: colors.muted },
+  input: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', paddingHorizontal: 14, fontSize: 15, color: colors.text },
+  notice: { borderRadius: 12, padding: 12, fontSize: 14, overflow: 'hidden' },
+  empty: { color: colors.muted, padding: 28, textAlign: 'center', backgroundColor: colors.card, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, borderRadius: 16 },
+  avatar: { backgroundColor: '#dce4f7', alignItems: 'center', justifyContent: 'center' },
+  bar: { height: 10, borderRadius: 5, backgroundColor: colors.grey },
+  barFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5, backgroundColor: '#b9cbf5' },
+  barMedian: { position: 'absolute', top: -3, width: 3, height: 16, borderRadius: 2, backgroundColor: colors.accent },
+  price: { fontSize: 20, fontWeight: '700', color: colors.text },
+})

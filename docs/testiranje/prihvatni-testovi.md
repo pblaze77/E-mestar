@@ -1,0 +1,57 @@
+# Prihvatni testovi
+
+Svaki zahtjev iz prijave teme ima barem jedan scenarij koji se izvodi kroz web sučelje, u stvarnom pregledniku
+(Playwright, Chromium) i nad cijelim sustavom u Dockeru. Kod testova je u [e2e/tests/prihvatni.spec.ts](../../e2e/tests/prihvatni.spec.ts).
+Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
+
+## Zahtjevi i kriteriji prihvaćanja
+
+| Zahtjev | Test | Zadano | Kada | Tada |
+|---|---|---|---|---|
+| Z1 Registracija i autentikacija | PT-01 | Posjetitelj nema račun | registrira se kao klijent, odjavi i ponovno prijavi | vidi stranicu „Moji zahtjevi” |
+| | PT-02 | Postoji račun | prijavi se pogrešnom lozinkom | dobiva poruku o pogrešci i ostaje odjavljen |
+| Z2 Profil izvođača s opisom usluga i cjenikom | PT-03 | Novi majstor nema podataka u profilu | upiše opis, odabere uslugu i doda stavku cjenika | podaci ostaju spremljeni, a klijent ih vidi na javnom profilu i odande može otvoriti obrazac za zahtjev |
+| Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji | PT-04 | Klijent je prijavljen | objavi zahtjev | zahtjev je na njegovu popisu i uz njega stoji uobičajeni raspon cijena |
+| | PT-05 | Postoji zahtjev za električara u Velikoj Gorici | majstor filtrira po usluzi i mjestu | vidi zahtjev samo kad oba filtra odgovaraju |
+| | PT-15 | Klijent ima fotografiju kvara s upisanom lokacijom | priloži je uz novi zahtjev | majstor je vidi prije slanja ponude, lokacija je uklonjena, a drugi klijent nema pristup |
+| Z4 Slanje ponuda i komunikacija | PT-06 | Postoji otvoren zahtjev | majstor pošalje ponudu, a klijent je prihvati i poslije označi posao završenim | klijent uz ponudu vidi usporedbu s uobičajenom cijenom i potvrđuje prihvaćanje, a majstor vidi oznaku „Ponuda poslana” i poslije status „Prihvaćena” |
+| | PT-07 | Majstor ima otvoren razgovor | klijent pošalje poruku | poruka se majstoru prikaže bez osvježavanja stranice |
+| | PT-08 | Zahtjev ima dvije ponude | jedan majstor povuče ponudu, a klijent otkaže zahtjev | povučena ponuda nestaje s popisa, zahtjev je otkazan |
+| | PT-17 | Majstor nije poslao ponudu, a klijent nije prijavljen | majstor pošalje pitanje, a klijent se poslije prijavi | klijent vidi broj nepročitanih poruka, otvori razgovor i odgovori |
+| Z5 Ocjenjivanje i recenzije | PT-09 | Posao je završen | klijent ostavi ocjenu i komentar | recenzija je na profilu majstora, a obrazac se više ne nudi |
+| Z6 Dostupnost i provjera izvođača | PT-10 | Majstori imaju različite radne dane | klijent filtrira po danu, hitnosti i provjeri | vidi samo majstore koji odgovaraju |
+| | PT-11 | Novi majstor nije provjeren | pošalje podatke obrta, a administrator ih odobri i poslije ukine oznaku | na profilu piše da je provjeren, a nakon ukidanja da je oznaka ukinuta |
+| Z7 Sigurnost | PT-12 | Aplikacija je otvorena preko HTTPS-a | klijent se prijavi | refresh kolačić je Secure, HttpOnly i SameSite=Strict, a tokena nema u pohrani preglednika |
+| | PT-13 | Korisnik nije prijavljen ili nema ulogu | otvori zaštićenu stranicu ili pozove API | preusmjeren je, a API vraća 401 |
+| | PT-14 | Postoji račun | pet puta upiše pogrešnu lozinku | račun je privremeno zaključan, i za ispravnu lozinku |
+| | PT-18 | Ana ima zahtjev s ponudom | drugi klijent otvori njegovu adresu, a drugi majstor zatraži ponude | klijent dobiva poruku da nema pristup, a majstor ne vidi tuđu ponudu |
+| | PT-19 | API vraća pogrešku | majstor otvori popis poslova | vidi poruku o pogrešci, a ne prazan popis |
+| Dodatno (nije u prijavi teme) | PT-16 | Postoje zahtjevi i ponude iz različitih razdoblja | administrator otvori statistiku i promijeni razdoblje | brojke odgovaraju razdoblju i rastu nakon novog zahtjeva i ponude, a klijent nema pristup |
+
+Hashiranje lozinki ne vidi se kroz sučelje. Lozinke se spremaju BCrypt algoritmom (`AuthController`, `AuthService`).
+Mobilna aplikacija nije obuhvaćena ovim testovima.
+
+## Pokretanje
+
+Testovi stvaraju račune i zahtjeve u bazi, pa nakon njih treba vratiti demo podatke (`docker compose down -v`).
+Potreban je Node.js.
+
+```powershell
+$env:AUTH_RATE_LIMIT = '1000'      # testovi se prijavljuju više od 10 puta u minuti
+docker compose up --build -d
+cd e2e
+npm ci
+npx playwright install chromium
+npx playwright test
+npx playwright show-report
+```
+
+Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema kao artefakt `prihvatni-testovi`.
+
+## Zadnje izvođenje
+
+16. prosinca 2026., lokalno u Dockeru: svih 19 scenarija prolazi, izvedeno dvaput zaredom nad istom bazom (38 od 38).
+
+Prvo izvođenje otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
+podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek
+nakon učitavanja, a kasnija osvježavanja ne diraju nespremljene izmjene.

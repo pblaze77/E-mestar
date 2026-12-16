@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: erez
+      POSTGRES_USER: erez
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-erez}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erez -d erez"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend/ERez.Api
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${API_ENV:-Development}
+      ConnectionStrings__Default: Host=db;Port=5432;Database=erez;Username=erez;Password=${DB_PASSWORD:-erez}
+      Jwt__Key: ${JWT_KEY:-promijeni-ovaj-kljuc-u-produkciji-najmanje-32-znaka}
+      SeedDemoData: ${SEED_DEMO:-true}
+      # prihvatni testovi prijavljuju se više puta u minuti, pa za njih granicu podižu
+      RateLimiting__AuthPerMinute: ${AUTH_RATE_LIMIT:-10}
+    ports:
+      - "5080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    environment:
+      # dodatne adrese za samopotpisani certifikat, npr. IP računala za pristup s mobitela
+      CERT_HOSTS: ${CERT_HOSTS:-}
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - certs:/etc/nginx/certs
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  certs:

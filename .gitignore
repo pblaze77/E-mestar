@@ -1,0 +1,18 @@
+bin/
+obj/
+node_modules/
+dist/
+TestResults/
+coverage/
+*.user
+.vs/
+test-results/
+.env
+# TLS certifikati i privatni ključevi nikad ne idu u repozitorij
+certs/
+certbot/
+*.pem
+# rezultati prihvatnih testova
+e2e/test-results/
+e2e/playwright-report/
+e2e/results/

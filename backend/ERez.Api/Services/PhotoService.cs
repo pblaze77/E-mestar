@@ -1,0 +1,70 @@
+using ERez.Api.Data;
+using ERez.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERez.Api.Services;
+
+/// <summary>Fotografije kvara uz zahtjev: dodavanje, pregled i brisanje.</summary>
+public class PhotoService
+{
+    public const int MaxPhotos = 3;
+    public const int MaxBytes = 5 * 1024 * 1024;
+
+    private readonly AppDbContext _db;
+
+    public PhotoService(AppDbContext db) => _db = db;
+
+    public async Task<JobPhoto> AddAsync(int clientId, int jobId, byte[] data)
+    {
+        await RequireOwnOpenJobAsync(clientId, jobId);
+        if (await _db.JobPhotos.CountAsync(p => p.JobRequestId == jobId) >= MaxPhotos)
+            throw new BusinessRuleException($"Uz zahtjev je moguće dodati najviše {MaxPhotos} fotografije.", 409);
+        if (data.Length > MaxBytes)
+            throw new BusinessRuleException("Fotografija je veća od 5 MB.", 413);
+
+        var clean = JpegSanitizer.Clean(data)
+            ?? throw new BusinessRuleException("Datoteka nije ispravna JPEG fotografija.", 400);
+
+        var photo = new JobPhoto { JobRequestId = jobId, Data = clean };
+        _db.JobPhotos.Add(photo);
+        await _db.SaveChangesAsync();
+        return photo;
+    }
+
+    /// <summary>
+    /// Fotografiju vide vlasnik zahtjeva i administrator, a majstor dok je zahtjev otvoren
+    /// ili ako je na njega poslao ponudu. Drugi klijenti je ne vide.
+    /// </summary>
+    public async Task<byte[]> GetAsync(int userId, UserRole role, int photoId)
+    {
+        var allowed = await _db.JobPhotos.Where(p => p.Id == photoId)
+            .Select(p => (bool?)(role == UserRole.Admin
+                || p.JobRequest.ClientId == userId
+                || (role == UserRole.Contractor
+                    && (p.JobRequest.Status == JobStatus.Open || p.JobRequest.Offers.Any(o => o.ContractorId == userId)))))
+            .FirstOrDefaultAsync()
+            ?? throw new BusinessRuleException("Fotografija nije pronađena.", 404);
+        if (!allowed) throw new BusinessRuleException("Nemate pristup ovoj fotografiji.", 403);
+
+        return await _db.JobPhotos.Where(p => p.Id == photoId).Select(p => p.Data).FirstAsync();
+    }
+
+    public async Task DeleteAsync(int clientId, int photoId)
+    {
+        var photo = await _db.JobPhotos.FindAsync(photoId)
+            ?? throw new BusinessRuleException("Fotografija nije pronađena.", 404);
+        await RequireOwnOpenJobAsync(clientId, photo.JobRequestId);
+        _db.JobPhotos.Remove(photo);
+        await _db.SaveChangesAsync();
+    }
+
+    private async Task RequireOwnOpenJobAsync(int clientId, int jobId)
+    {
+        var job = await _db.JobRequests.FindAsync(jobId)
+            ?? throw new BusinessRuleException("Zahtjev nije pronađen.", 404);
+        if (job.ClientId != clientId)
+            throw new BusinessRuleException("Fotografije može mijenjati samo vlasnik zahtjeva.", 403);
+        if (job.Status != JobStatus.Open)
+            throw new BusinessRuleException("Fotografije se mogu mijenjati samo dok je zahtjev otvoren.", 409);
+    }
+}

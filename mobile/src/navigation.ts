@@ -1,0 +1,12 @@
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { useNavigation } from '@react-navigation/native'
+
+export type RootStackParamList = {
+  Login: undefined
+  Tabs: { screen: string } | undefined
+  JobOffers: { jobId: number; title: string }
+  ContractorProfile: { profileId: number; name: string }
+  Chat: { jobId: number; userId: number; name: string }
+}
+
+export const useRootNavigation = () => useNavigation<NativeStackNavigationProp<RootStackParamList>>()

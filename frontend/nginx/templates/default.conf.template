@@ -1,0 +1,26 @@
+# Predložak: pri pokretanju kontejnera ${HTTP_MODE} se zamjenjuje vrijednošću varijable okruženja.
+#   HTTP_MODE=serve     (razvoj)    aplikacija radi i preko HTTP-a i preko HTTPS-a
+#   HTTP_MODE=redirect  (produkcija) HTTP samo preusmjerava na HTTPS, uz zaglavlje HSTS
+
+server {
+    listen 80;
+    server_tokens off;
+    include /etc/nginx/snippets/http-${HTTP_MODE}.conf;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_tokens off;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    include /etc/nginx/snippets/https-${HTTP_MODE}.conf;
+    include /etc/nginx/snippets/app.conf;
+}

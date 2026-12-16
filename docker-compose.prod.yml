@@ -1,0 +1,34 @@
+# Produkcijske postavke. Pokretanje:
+#   docker compose -p erez-prod -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+# Potrebne varijable (npr. u datoteci .env pokraj ovog dokumenta):
+#   DB_PASSWORD, JWT_KEY (barem 32 znaka), ADMIN_EMAIL, ADMIN_PASSWORD, CERTS_DIR (mapa s fullchain.pem i privkey.pem)
+
+services:
+  db:
+    # baza nije dostupna izvan Docker mreže
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Postavite DB_PASSWORD}
+
+  api:
+    # API je dostupan samo preko Nginxa, dakle samo preko HTTPS-a
+    ports: !reset []
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=db;Port=5432;Database=erez;Username=erez;Password=${DB_PASSWORD:?Postavite DB_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?Postavite JWT_KEY od barem 32 znaka}
+      SeedDemoData: "false"
+      Admin__Email: ${ADMIN_EMAIL:?Postavite ADMIN_EMAIL}
+      Admin__Password: ${ADMIN_PASSWORD:?Postavite ADMIN_PASSWORD}
+    restart: unless-stopped
+
+  web:
+    environment:
+      HTTP_MODE: redirect
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes: !override
+      - ${CERTS_DIR:?Postavite CERTS_DIR}:/etc/nginx/certs:ro
+      - ${ACME_DIR:-./certbot}:/var/www/certbot:ro
+    restart: unless-stopped

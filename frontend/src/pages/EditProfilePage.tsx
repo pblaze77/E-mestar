@@ -1,0 +1,202 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  api, businessTypeLabel, dateHr, days, getOptional, post, put, todayIso, unitLabel,
+  type BusinessType, type Category, type ContractorProfile, type PriceUnit, type Verification,
+} from '../api'
+import { ProfileView } from './ContractorProfilePage'
+
+interface PriceRow { key: number; categoryId: number; name: string; unit: PriceUnit; price: string }
+let rowKey = 0
+
+export default function EditProfilePage() {
+  const qc = useQueryClient()
+  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
+  const mine = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
+  const [bio, setBio] = useState('')
+  const [years, setYears] = useState(0)
+  const [area, setArea] = useState('')
+  const [prices, setPrices] = useState<Record<number, string>>({})
+  const [workDays, setWorkDays] = useState(31)
+  const [urgent, setUrgent] = useState(false)
+  const [awayUntil, setAwayUntil] = useState('')
+  const [rows, setRows] = useState<PriceRow[]>([])
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [loaded, setLoaded] = useState(false)
+
+  // Obrazac se puni podacima s poslužitelja samo jednom. Kasnija osvježavanja (npr. obavijest o provjeri
+  // profila) ne smiju prebrisati izmjene koje korisnik još nije spremio.
+  useEffect(() => {
+    const p = mine.data
+    if (!p || loaded) return
+    setLoaded(true)
+    setBio(p.bio); setYears(p.yearsOfExperience); setArea(p.serviceArea)
+    setPrices(Object.fromEntries(p.services.map(s => [s.categoryId, s.priceFrom?.toString() ?? ''])))
+    setWorkDays(p.workDays); setUrgent(p.acceptsUrgent); setAwayUntil(p.unavailableUntil ?? '')
+    setRows(p.priceList.map(i => ({ key: ++rowKey, categoryId: i.categoryId, name: i.name, unit: i.unit, price: String(i.price) })))
+  }, [mine.data, loaded])
+
+  const offered = (categories.data ?? []).filter(c => c.id in prices)
+
+  const toggle = (id: number) => setPrices(prev => {
+    const next = { ...prev }
+    if (id in next) delete next[id]; else next[id] = ''
+    return next
+  })
+  const setRow = (key: number, patch: Partial<PriceRow>) => setRows(rs => rs.map(r => r.key === key ? { ...r, ...patch } : r))
+  const addRow = () => setRows(rs => [...rs, { key: ++rowKey, categoryId: offered[0]?.id ?? 0, name: '', unit: 'Fixed', price: '' }])
+
+  async function save(e: FormEvent) {
+    e.preventDefault(); setMsg(null)
+    try {
+      await put('/contractors/me', {
+        bio, yearsOfExperience: years, serviceArea: area,
+        services: Object.entries(prices).map(([id, p]) => ({ categoryId: Number(id), priceFrom: p ? Number(p) : null })),
+        workDays, acceptsUrgent: urgent, unavailableUntil: awayUntil || null,
+        priceList: rows.filter(r => r.name.trim() || r.price)
+          .map(r => ({ categoryId: r.categoryId, name: r.name, unit: r.unit, price: Number(r.price) })),
+      })
+      await qc.invalidateQueries({ queryKey: ['contractor'] })
+      setMsg({ ok: true, text: 'Profil je spremljen.' })
+    } catch (err) {
+      setMsg({ ok: false, text: (err as Error).message })
+    }
+  }
+
+  if (!loaded) {
+    return (
+      <>
+        <div className="page-head"><h1>Moj profil</h1></div>
+        {mine.error ? <div className="error">{(mine.error as Error).message}</div> : <p>Učitavanje…</p>}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <div className="page-head"><h1>Moj profil</h1></div>
+      <div className="two-col">
+        <form className="main card form" onSubmit={save} style={{ padding: 24 }}>
+          <label className="field">O meni<textarea maxLength={1000} value={bio} onChange={e => setBio(e.target.value)} /></label>
+          <div className="seg">
+            <label className="field">Godine iskustva<input type="number" min={0} max={60} value={years} onChange={e => setYears(Number(e.target.value))} /></label>
+            <label className="field">Područje rada<input value={area} onChange={e => setArea(e.target.value)} /></label>
+          </div>
+
+          <div className="field">Usluge i okvirna cijena od (€)
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {categories.data?.map(c => (
+                <div key={c.id} style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <button type="button" className={`chip ${c.id in prices ? 'on' : ''}`} style={{ flex: 1, textAlign: 'left' }} onClick={() => toggle(c.id)}>{c.name}</button>
+                  <input type="number" min={0} step="0.01" aria-label={`Cijena od za ${c.name}`} disabled={!(c.id in prices)}
+                    value={prices[c.id] ?? ''} onChange={e => setPrices({ ...prices, [c.id]: e.target.value })}
+                    style={{ width: 120, height: 38, borderRadius: 10, border: '1px solid var(--border-strong)', padding: '0 10px' }} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="field">Dostupnost
+            <div className="chips" role="group" aria-label="Radni dani">
+              {days.map(d => (
+                <button key={d.bit} type="button" aria-pressed={!!(workDays & d.bit)} className={`chip ${workDays & d.bit ? 'on' : ''}`}
+                  onClick={() => setWorkDays(w => w ^ d.bit)}>{d.short}</button>
+              ))}
+            </div>
+            <label className="check"><input type="checkbox" checked={urgent} onChange={e => setUrgent(e.target.checked)} />Primam hitne intervencije (isti ili sljedeći dan)</label>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label className="check" htmlFor="away">Nisam dostupan do</label>
+              <input id="away" type="date" min={todayIso()} value={awayUntil} onChange={e => setAwayUntil(e.target.value)}
+                style={{ height: 38, borderRadius: 10, border: '1px solid var(--border-strong)', padding: '0 10px' }} />
+              {awayUntil && <button type="button" className="link-btn" onClick={() => setAwayUntil('')}>Ukloni</button>}
+            </div>
+          </div>
+
+          <div className="field">Cjenik
+            <span className="meta" style={{ fontWeight: 400 }}>Pojedinačni radovi s cijenom. Stavka mora pripadati jednoj od odabranih usluga.</span>
+            {rows.map(r => (
+              <div key={r.key} className="pricelist-row">
+                <select aria-label="Usluga" value={r.categoryId} onChange={e => setRow(r.key, { categoryId: Number(e.target.value) })}>
+                  {offered.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {!offered.some(c => c.id === r.categoryId) && <option value={r.categoryId}>(usluga nije odabrana)</option>}
+                </select>
+                <input aria-label="Naziv stavke" placeholder="npr. Zamjena kartuše" maxLength={150} value={r.name} onChange={e => setRow(r.key, { name: e.target.value })} />
+                <select aria-label="Jedinica" value={r.unit} onChange={e => setRow(r.key, { unit: e.target.value as PriceUnit })}>
+                  {(Object.keys(unitLabel) as PriceUnit[]).map(u => <option key={u} value={u}>{unitLabel[u]}</option>)}
+                </select>
+                <input aria-label="Cijena u eurima" type="number" min={1} step="0.01" placeholder="€" value={r.price} onChange={e => setRow(r.key, { price: e.target.value })} />
+                <button type="button" className="btn small" aria-label="Ukloni stavku" onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}>×</button>
+              </div>
+            ))}
+            <button type="button" className="btn small" style={{ alignSelf: 'flex-start' }} disabled={offered.length === 0} onClick={addRow}>+ Dodaj stavku</button>
+          </div>
+
+          {msg && <div className={msg.ok ? 'success' : 'error'} role="status">{msg.text}</div>}
+          <button className="btn primary">Spremi profil</button>
+        </form>
+        <aside className="side">
+          <VerificationPanel verified={mine.data?.isVerified ?? false} />
+        </aside>
+      </div>
+      {mine.data && (
+        <div style={{ marginTop: 32 }}>
+          <h2 style={{ fontSize: 18, marginBottom: 14, color: 'var(--muted)' }}>Ovako klijenti vide profil</h2>
+          <ProfileView p={mine.data} />
+        </div>
+      )}
+    </>
+  )
+}
+
+function VerificationPanel({ verified }: { verified: boolean }) {
+  const qc = useQueryClient()
+  const current = useQuery({ queryKey: ['verification', 'me'], queryFn: () => getOptional<Verification>('/contractors/me/verification') })
+  const [form, setForm] = useState({ businessType: 'Craft' as BusinessType, businessName: '', oib: '', note: '' })
+  const [error, setError] = useState('')
+
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setError('')
+    try {
+      await post('/contractors/me/verification', { ...form, note: form.note || null })
+      await qc.invalidateQueries({ queryKey: ['verification'] })
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+
+  const v = current.data
+  return (
+    <div className="card">
+      <h3>Provjera profila</h3>
+      {verified ? (
+        <>
+          <span className="tag ok">Profil je provjeren</span>
+          <p className="desc">Klijenti uz vaše ime vide oznaku provjerenog majstora.</p>
+        </>
+      ) : v?.status === 'Pending' ? (
+        <>
+          <span className="tag warn">Zahtjev čeka obradu</span>
+          <p className="desc">{v.businessName}, OIB {v.oib}. Poslano {dateHr(v.submittedAt)}</p>
+        </>
+      ) : (
+        <form className="form" onSubmit={submit}>
+          {v?.status === 'Rejected' && (
+            <div className="error">Prethodni zahtjev je odbijen: {v.adminNote}</div>
+          )}
+          {v?.status === 'Revoked' && <div className="error">Administrator je ukinuo oznaku provjere. Možete poslati novi zahtjev.</div>}
+          <p className="desc">Administrator provjerava podatke o obrtu ili tvrtki u javnim registrima. Provjereni profili prikazuju se prvi u pretrazi.</p>
+          {error && <div className="error" role="alert">{error}</div>}
+          <label className="field">Oblik poslovanja
+            <select value={form.businessType} onChange={e => setForm({ ...form, businessType: e.target.value as BusinessType })}>
+              {(Object.keys(businessTypeLabel) as BusinessType[]).map(b => <option key={b} value={b}>{businessTypeLabel[b]}</option>)}
+            </select>
+          </label>
+          <label className="field">Naziv obrta ili tvrtke<input required maxLength={200} value={form.businessName} onChange={e => setForm({ ...form, businessName: e.target.value })} /></label>
+          <label className="field">OIB<input required inputMode="numeric" pattern="\d{11}" maxLength={11} value={form.oib} onChange={e => setForm({ ...form, oib: e.target.value.replace(/\D/g, '') })} /></label>
+          <label className="field">Napomena<textarea maxLength={1000} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="npr. broj obrtnice, poveznica na registar" /></label>
+          <button className="btn primary">Zatraži provjeru</button>
+        </form>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react'
+import { Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { File } from 'expo-file-system'
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
+import * as ImagePicker from 'expo-image-picker'
+import { api, API_URL, getAccessToken } from './api'
+import { Button, colors, Meta } from './ui'
+
+export const MAX_PHOTOS = 3
+const MAX_SIDE = 1600
+
+/** Smanjuje sliku na oko 1600 px i sprema je kao JPEG (i HEIC s iPhonea); novi zapis nema EXIF ni lokaciju. */
+async function prepare(asset: ImagePicker.ImagePickerAsset): Promise<string> {
+  const context = ImageManipulator.manipulate(asset.uri)
+  if (Math.max(asset.width, asset.height) > MAX_SIDE)
+    context.resize(asset.width >= asset.height ? { width: MAX_SIDE } : { height: MAX_SIDE })
+  const image = await context.renderAsync()
+  return (await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 })).uri
+}
+
+/** Otvara kameru ili galeriju i vraća adrese pripremljenih slika. */
+async function pick(source: 'camera' | 'gallery', free: number): Promise<string[]> {
+  if (source === 'camera') {
+    const permission = await ImagePicker.requestCameraPermissionsAsync()
+    if (!permission.granted) {
+      Alert.alert('Kamera nije dopuštena', 'Dopuštenje za kameru možete uključiti u postavkama mobitela ili odaberite sliku iz galerije.')
+      return []
+    }
+  }
+  const result = source === 'camera'
+    ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'] })
+    : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: free > 1, selectionLimit: free })
+  if (result.canceled) return []
+  return Promise.all(result.assets.slice(0, free).map(prepare))
+}
+
+export function uploadPhoto(jobId: number, uri: string) {
+  const body = new FormData()
+  // Expo fetch ne prima {uri, name, type}, nego objekt koji može pročitati sadržaj datoteke.
+  body.append('file', new File(uri) as unknown as Blob)
+  return api<{ id: number }>(`/jobs/${jobId}/photos`, { method: 'POST', body })
+}
+
+export const deletePhoto = (id: number) => api<void>(`/photos/${id}`, { method: 'DELETE' })
+
+/** Gumbi za fotografiranje i odabir iz galerije. */
+export function PhotoButtons({ count, onAdd }: { count: number; onAdd: (uris: string[]) => void | Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const free = MAX_PHOTOS - count
+  async function add(source: 'camera' | 'gallery') {
+    setBusy(true)
+    try {
+      const uris = await pick(source, free)
+      if (uris.length) await onAdd(uris)
+    } catch (e) {
+      Alert.alert('Fotografija nije dodana', (e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+      <Button small title="Fotografiraj" disabled={busy || free <= 0} onPress={() => { void add('camera') }} />
+      <Button small title="Iz galerije" disabled={busy || free <= 0} onPress={() => { void add('gallery') }} />
+    </View>
+  )
+}
+
+function Thumb({ source, label, onRemove }: { source: { uri: string; headers?: Record<string, string> }; label: string; onRemove?: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [failed, setFailed] = useState(false)
+  return (
+    <View>
+      <Pressable accessibilityRole="imagebutton" accessibilityLabel={label} disabled={failed} onPress={() => setOpen(true)}>
+        {failed
+          ? <View style={[p.thumb, p.center]}><Meta>Nije dostupna</Meta></View>
+          : <Image source={source} style={p.thumb} onError={() => setFailed(true)} />}
+      </Pressable>
+      {onRemove && (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Ukloni: ${label}`} hitSlop={10} style={p.remove} onPress={onRemove}>
+          <Text style={p.removeText}>×</Text>
+        </Pressable>
+      )}
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable accessibilityLabel="Zatvori fotografiju" style={p.full} onPress={() => setOpen(false)}>
+          <Image source={source} style={{ flex: 1 }} resizeMode="contain" />
+          <Text style={p.close}>Dodirnite za zatvaranje</Text>
+        </Pressable>
+      </Modal>
+    </View>
+  )
+}
+
+/** Odabrane slike koje još nisu poslane. */
+export function LocalPhotos({ uris, onRemove }: { uris: string[]; onRemove: (uri: string) => void }) {
+  if (uris.length === 0) return null
+  return (
+    <View style={p.strip}>
+      {uris.map((uri, i) => <Thumb key={uri} source={{ uri }} label={`Odabrana fotografija ${i + 1}`} onRemove={() => onRemove(uri)} />)}
+    </View>
+  )
+}
+
+/** Fotografije kvara s poslužitelja; traže prijavu pa se uz adresu šalje token. */
+export function PhotoStrip({ ids, onRemove }: { ids: number[]; onRemove?: (id: number) => void }) {
+  const [token, setToken] = useState<string | null>(null)
+  const key = ids.join(',')
+  useEffect(() => {
+    if (!key) return
+    let current = true
+    void getAccessToken().then(t => { if (current) setToken(t) })
+    return () => { current = false }
+  }, [key])
+  if (ids.length === 0 || !token) return null
+  return (
+    <View style={p.strip}>
+      {ids.map((id, i) => (
+        <Thumb key={id} label={`Fotografija kvara ${i + 1}`} onRemove={onRemove && (() => onRemove(id))}
+          source={{ uri: `${API_URL}/api/photos/${id}`, headers: { Authorization: `Bearer ${token}` } }} />
+      ))}
+    </View>
+  )
+}
+
+const p = StyleSheet.create({
+  strip: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  thumb: { width: 92, height: 92, borderRadius: 12, backgroundColor: colors.grey },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  remove: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(20,23,31,0.75)', alignItems: 'center', justifyContent: 'center' },
+  removeText: { color: '#fff', fontSize: 17, lineHeight: 20, fontWeight: '700' },
+  full: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' },
+  close: { color: '#fff', textAlign: 'center', paddingVertical: 24, fontSize: 15 },
+})

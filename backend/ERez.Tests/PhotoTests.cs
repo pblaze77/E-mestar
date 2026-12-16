@@ -1,0 +1,185 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ERez.Api.Dtos;
+using ERez.Api.Services;
+
+namespace ERez.Tests;
+
+/// <summary>Najmanji JPEG-ovi sastavljeni od segmenata, za provjeru čišćenja i pravila pristupa.</summary>
+public static class TestJpeg
+{
+    public static byte[] Segment(byte marker, params byte[] payload)
+    {
+        var length = payload.Length + 2;
+        return new byte[] { 0xFF, marker, (byte)(length >> 8), (byte)length }.Concat(payload).ToArray();
+    }
+
+    public static byte[] Build(int width = 8, int height = 8, byte[]? extra = null, byte[]? trailing = null) =>
+        new byte[] { 0xFF, 0xD8 }
+            .Concat(Segment(0xE0, Encoding.ASCII.GetBytes("JFIF\0").Concat(new byte[] { 1, 1, 0, 0, 1, 0, 1, 0, 0 }).ToArray()))
+            .Concat(extra ?? Array.Empty<byte>())
+            .Concat(Segment(0xC0, 8, (byte)(height >> 8), (byte)height, (byte)(width >> 8), (byte)width, 1, 1, 0x11, 0))
+            .Concat(Segment(0xDA, 1, 1, 0, 0, 63, 0))
+            .Concat(new byte[] { 0x12, 0xFF, 0x00, 0x34, 0xFF, 0xD0, 0x56 })
+            .Concat(new byte[] { 0xFF, 0xD9 })
+            .Concat(trailing ?? Array.Empty<byte>())
+            .ToArray();
+}
+
+public class JpegSanitizerTests
+{
+    [Fact]
+    public void ValidJpeg_WithoutMetadata_IsUnchanged()
+    {
+        var jpeg = TestJpeg.Build();
+        Assert.Equal(jpeg, JpegSanitizer.Clean(jpeg));
+    }
+
+    [Fact]
+    public void ExifXmpCommentAndTrailingData_AreRemoved()
+    {
+        var exif = TestJpeg.Segment(0xE1, Encoding.ASCII.GetBytes("Exif\0\0GPS 45.81 15.98"));
+        var comment = TestJpeg.Segment(0xFE, Encoding.ASCII.GetBytes("Ilica 1"));
+        var dirty = TestJpeg.Build(extra: exif.Concat(comment).ToArray(), trailing: Encoding.ASCII.GetBytes("video"));
+        Assert.Equal(TestJpeg.Build(), JpegSanitizer.Clean(dirty));
+    }
+
+    [Fact]
+    public void ColorProfile_IsKept()
+    {
+        var icc = TestJpeg.Segment(0xE2, Encoding.ASCII.GetBytes("ICC_PROFILE\0profil"));
+        var jpeg = TestJpeg.Build(extra: icc);
+        Assert.Equal(jpeg, JpegSanitizer.Clean(jpeg));
+    }
+
+    [Theory]
+    [InlineData(0, 8)]
+    [InlineData(5000, 8)]
+    [InlineData(8, 5000)]
+    public void InvalidDimensions_AreRejected(int width, int height) =>
+        Assert.Null(JpegSanitizer.Clean(TestJpeg.Build(width, height)));
+
+    [Fact]
+    public void OtherContent_IsRejected()
+    {
+        Assert.Null(JpegSanitizer.Clean(Array.Empty<byte>()));
+        Assert.Null(JpegSanitizer.Clean(Encoding.ASCII.GetBytes("<html><script>alert(1)</script></html>")));
+        Assert.Null(JpegSanitizer.Clean(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 })); // bez slike
+    }
+
+    [Fact]
+    public void EveryTruncation_IsRejected_WithoutException()
+    {
+        var jpeg = TestJpeg.Build();
+        for (var i = 0; i < jpeg.Length; i++)
+            Assert.Null(JpegSanitizer.Clean(jpeg[..i]));
+    }
+}
+
+[Collection("api")]
+public class PhotoApiTests : IClassFixture<ApiFactory>
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    private readonly ApiFactory _factory;
+
+    public PhotoApiTests(ApiFactory factory) => _factory = factory;
+
+    private async Task<HttpClient> LoginAs(string name)
+    {
+        var client = _factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/auth/login", new { email = $"{name}@primjer.hr", password = "Lozinka123!" });
+        var auth = await res.Content.ReadFromJsonAsync<AuthResponse>(Json);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.Token);
+        return client;
+    }
+
+    private static async Task<int> NewJob(HttpClient client)
+    {
+        var res = await client.PostAsJsonAsync("/api/jobs", new
+        {
+            serviceCategoryId = 1, title = "Pukla cijev", description = "Vidi sliku", city = "Zagreb", urgency = "Urgent"
+        });
+        return (await res.Content.ReadFromJsonAsync<JobDto>(Json))!.Id;
+    }
+
+    private static Task<HttpResponseMessage> Upload(HttpClient client, int jobId, byte[] data)
+    {
+        var file = new ByteArrayContent(data);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+        return client.PostAsync($"/api/jobs/{jobId}/photos", new MultipartFormDataContent { { file, "file", "kvar.jpg" } });
+    }
+
+    private static async Task<int> PhotoId(HttpResponseMessage res) => (await res.Content.ReadFromJsonAsync<PhotoDto>(Json))!.Id;
+
+    [Fact]
+    public async Task Owner_AddsPhoto_ContractorSeesIt_OtherClientDoesNot()
+    {
+        var petra = await LoginAs("petra.maric");
+        var job = await NewJob(petra);
+        var upload = await Upload(petra, job, TestJpeg.Build(extra: TestJpeg.Segment(0xE1, Encoding.ASCII.GetBytes("Exif\0\0GPS"))));
+        Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
+        var id = await PhotoId(upload);
+
+        var ivan = await LoginAs("ivan.babic");
+        var seen = (await ivan.GetFromJsonAsync<List<JobDto>>("/api/jobs", Json))!.Single(j => j.Id == job);
+        Assert.Equal(new[] { id }, seen.PhotoIds!);
+        var photo = await ivan.GetAsync($"/api/photos/{id}");
+        Assert.Equal("image/jpeg", photo.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(TestJpeg.Build(), await photo.Content.ReadAsByteArrayAsync());
+
+        Assert.Equal(HttpStatusCode.OK, (await petra.GetAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await LoginAs("admin")).GetAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await LoginAs("ana.horvat")).GetAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await petra.GetAsync("/api/photos/999999")).StatusCode);
+    }
+
+    [Fact]
+    public async Task OnlyOwner_CanAddAndDelete()
+    {
+        var petra = await LoginAs("petra.maric");
+        var ana = await LoginAs("ana.horvat");
+        var job = await NewJob(petra);
+        var id = await PhotoId(await Upload(petra, job, TestJpeg.Build()));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await Upload(ana, job, TestJpeg.Build())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Upload(await LoginAs("ivan.babic"), job, TestJpeg.Build())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await ana.DeleteAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await petra.DeleteAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await petra.DeleteAsync($"/api/photos/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task InvalidFile_FourthPhoto_AndTooLarge_AreRejected()
+    {
+        var petra = await LoginAs("petra.maric");
+        var job = await NewJob(petra);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload(petra, job, Encoding.ASCII.GetBytes("nije slika"))).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await Upload(petra, job, new byte[PhotoService.MaxBytes + 1])).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Upload(petra, 999999, TestJpeg.Build())).StatusCode);
+
+        for (var i = 0; i < PhotoService.MaxPhotos; i++)
+            Assert.Equal(HttpStatusCode.Created, (await Upload(petra, job, TestJpeg.Build())).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Upload(petra, job, TestJpeg.Build())).StatusCode);
+    }
+
+    [Fact]
+    public async Task AfterCancel_PhotosAreLocked_AndOnlyContractorsWithOfferSeeThem()
+    {
+        var petra = await LoginAs("petra.maric");
+        var ivan = await LoginAs("ivan.babic");
+        var job = await NewJob(petra);
+        var id = await PhotoId(await Upload(petra, job, TestJpeg.Build()));
+        await ivan.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 40, note = "" });
+        await petra.PostAsJsonAsync($"/api/jobs/{job}/cancel", new { reason = "" });
+
+        Assert.Equal(HttpStatusCode.Conflict, (await Upload(petra, job, TestJpeg.Build())).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await petra.DeleteAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ivan.GetAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await LoginAs("marko.kovac")).GetAsync($"/api/photos/{id}")).StatusCode);
+    }
+}

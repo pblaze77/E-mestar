@@ -1,0 +1,262 @@
+import { useMemo, useState } from 'react'
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  api, eur, offersText, post, statusLabel, timeAgo, urgencyLabel,
+  type Category, type Job, type Offer, type Urgency,
+} from '../api'
+import { useAuth } from '../auth'
+import { useRootNavigation, type RootStackParamList } from '../navigation'
+import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, uploadPhoto } from '../photos'
+import {
+  Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice, positionLabel, pricePosition,
+  PriceRangeBox, s, Tag, usePriceRange,
+} from '../ui'
+
+export function MyJobsScreen() {
+  const { user } = useAuth()
+  const nav = useRootNavigation()
+  const [tab, setTab] = useState<'active' | 'done'>('active')
+  const jobs = useQuery({ queryKey: ['jobs', 'mine'], queryFn: () => api<Job[]>('/jobs/mine') })
+  const all = jobs.data ?? []
+  const active = all.filter(j => j.status === 'Open' || j.status === 'InProgress')
+  const done = all.filter(j => j.status === 'Completed' || j.status === 'Cancelled')
+
+  return (
+    <FlatList
+      style={s.screen}
+      contentContainerStyle={s.content}
+      data={tab === 'active' ? active : done}
+      keyExtractor={j => String(j.id)}
+      refreshControl={<RefreshControl refreshing={jobs.isRefetching} onRefresh={() => { void jobs.refetch() }} />}
+      ListHeaderComponent={
+        <View style={{ gap: 12 }}>
+          <Meta>Pozdrav, {user?.firstName}</Meta>
+          <View style={s.wrap}>
+            <Chip title={`Aktivni (${active.length})`} on={tab === 'active'} onPress={() => setTab('active')} />
+            <Chip title={`Završeni (${done.length})`} on={tab === 'done'} onPress={() => setTab('done')} />
+          </View>
+          {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
+          {jobs.isLoading ? <Loading /> : null}
+        </View>
+      }
+      ListEmptyComponent={jobs.data ? <Empty text="Ovdje još nema zahtjeva." /> : undefined}
+      renderItem={({ item: j }) => (
+        <Pressable onPress={() => nav.navigate('JobOffers', { jobId: j.id, title: j.title })}>
+          <Card>
+            <View style={s.row}><Tag>{j.serviceCategory}</Tag><Meta>{timeAgo(j.createdAt)}</Meta></View>
+            <Text style={s.h3}>{j.title}</Text>
+            <Meta>{j.city} · {urgencyLabel[j.urgency]} · {statusLabel[j.status]}</Meta>
+            {j.status === 'Open' && (
+              <Text style={{ fontWeight: '600', color: j.offerCount ? colors.ok : colors.muted }}>
+                {j.offerCount ? offersText(j.offerCount) : 'Čeka se ponuda'}
+              </Text>
+            )}
+          </Card>
+        </Pressable>
+      )}
+    />
+  )
+}
+
+export function NewJobScreen() {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  const nav = useRootNavigation()
+  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
+  const [categoryId, setCategoryId] = useState<number | null>(null)
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [city, setCity] = useState(user?.city ?? '')
+  const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
+  const [photos, setPhotos] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const range = usePriceRange(categoryId ?? undefined, city)
+
+  async function submit() {
+    setError(''); setBusy(true)
+    try {
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency })
+      // Zahtjev je već objavljen; ako slanje slike ne uspije, klijent je može dodati na stranici zahtjeva.
+      let photoError = ''
+      for (const uri of photos) {
+        try { await uploadPhoto(job.id, uri) } catch (e) { photoError = (e as Error).message }
+      }
+      await qc.invalidateQueries({ queryKey: ['jobs'] })
+      setTitle(''); setDescription(''); setCategoryId(null); setPhotos([])
+      if (photoError) Alert.alert('Zahtjev je objavljen', `Fotografija nije poslana: ${photoError}`)
+      nav.navigate('JobOffers', { jobId: job.id, title: job.title })
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      {error ? <Notice text={error} /> : null}
+      <Text style={s.label}>Vrsta usluge</Text>
+      <View style={s.wrap}>
+        {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
+      </View>
+      <Field label="Naslov" value={title} onChangeText={setTitle} maxLength={150} placeholder="npr. Curi slavina u kuhinji" />
+      <Field label="Opis" value={description} onChangeText={setDescription} maxLength={2000} multiline placeholder="Što se dogodilo, koliko je staro, ima li materijala" />
+      <Text style={s.label}>Fotografije kvara (nije obavezno, najviše {MAX_PHOTOS})</Text>
+      <LocalPhotos uris={photos} onRemove={uri => setPhotos(photos.filter(x => x !== uri))} />
+      <PhotoButtons count={photos.length} onAdd={uris => setPhotos(list => [...list, ...uris].slice(0, MAX_PHOTOS))} />
+      <Meta>Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</Meta>
+      <Field label="Mjesto" value={city} onChangeText={setCity} maxLength={100} />
+      <Text style={s.label}>Kada vam odgovara</Text>
+      <View style={s.wrap}>
+        {(Object.keys(urgencyLabel) as Urgency[]).map(u => <Chip key={u} title={urgencyLabel[u]} on={urgency === u} onPress={() => setUrgency(u)} />)}
+      </View>
+      {categoryId ? <Card><PriceRangeBox range={range.isLoading ? undefined : range.data} /></Card> : null}
+      <Button title={busy ? 'Objavljivanje…' : 'Objavi zahtjev'} primary disabled={busy || !categoryId || !title.trim() || !description.trim() || !city.trim()} onPress={submit} />
+    </ScrollView>
+  )
+}
+
+type OffersProps = NativeStackScreenProps<RootStackParamList, 'JobOffers'>
+
+export function JobOffersScreen({ route }: OffersProps) {
+  const { jobId } = route.params
+  const qc = useQueryClient()
+  const nav = useRootNavigation()
+  const [sort, setSort] = useState<'price' | 'rating'>('price')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [rating, setRating] = useState(5)
+  const [comment, setComment] = useState('')
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+
+  const job = useQuery({ queryKey: ['job', String(jobId)], queryFn: () => api<Job>(`/jobs/${jobId}`) })
+  const offers = useQuery({ queryKey: ['offers', String(jobId)], queryFn: () => api<Offer[]>(`/jobs/${jobId}/offers`) })
+  const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, jobId)
+
+  const sorted = useMemo(() => {
+    const list = [...(offers.data ?? [])]
+    return sort === 'price'
+      ? list.sort((a, b) => a.price - b.price)
+      : list.sort((a, b) => (b.contractorRating ?? 0) - (a.contractorRating ?? 0))
+  }, [offers.data, sort])
+
+  async function act(fn: () => Promise<unknown>, text: string) {
+    setMsg(null)
+    try {
+      await fn()
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['job', String(jobId)] }),
+        qc.invalidateQueries({ queryKey: ['offers', String(jobId)] }),
+        qc.invalidateQueries({ queryKey: ['jobs'] }),
+      ])
+      setMsg({ ok: true, text })
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message })
+    }
+  }
+
+  function accept(o: Offer) {
+    const others = (offers.data ?? []).filter(x => x.status === 'Pending' && x.id !== o.id).length
+    Alert.alert('Prihvatiti ponudu?', `Majstor ${o.contractorName}, ${eur(o.price)}. ${others ? 'Ostale ponude bit će odbijene i to' : 'To'} se ne može poništiti.`, [
+      { text: 'Odustani', style: 'cancel' },
+      { text: 'Prihvati', onPress: () => { void act(() => post(`/offers/${o.id}/accept`), 'Ponuda je prihvaćena.') } },
+    ])
+  }
+
+  function complete() {
+    Alert.alert('Je li posao obavljen?', 'Nakon potvrde zahtjev se zatvara i možete ocijeniti majstora.', [
+      { text: 'Odustani', style: 'cancel' },
+      { text: 'Da, završen je', onPress: () => { void act(() => post(`/jobs/${jobId}/complete`), 'Posao je označen završenim.') } },
+    ])
+  }
+
+  if (job.isLoading) return <Loading />
+  if (!job.data) return <View style={s.content}><Notice text={(job.error as Error | null)?.message ?? 'Zahtjev nije pronađen.'} /></View>
+  const j = job.data
+
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content}
+      refreshControl={<RefreshControl refreshing={offers.isRefetching} onRefresh={() => { void offers.refetch() }} />}>
+      <Card>
+        <View style={s.row}><Tag>{j.serviceCategory}</Tag><Tag tone={j.status === 'Completed' ? 'ok' : j.status === 'Open' ? 'accent' : 'grey'}>{statusLabel[j.status]}</Tag></View>
+        <Text style={s.body}>{j.description}</Text>
+        <PhotoStrip ids={j.photoIds} onRemove={j.status === 'Open' ? id => Alert.alert('Ukloniti fotografiju?', undefined, [
+          { text: 'Odustani', style: 'cancel' },
+          { text: 'Ukloni', style: 'destructive', onPress: () => { void act(() => deletePhoto(id), 'Fotografija je uklonjena.') } },
+        ]) : undefined} />
+        {j.status === 'Open' && j.photoIds.length < MAX_PHOTOS && (
+          <PhotoButtons count={j.photoIds.length} onAdd={uris => act(async () => { for (const uri of uris) await uploadPhoto(j.id, uri) }, 'Fotografije su dodane.')} />
+        )}
+        <Meta>{j.city} · {urgencyLabel[j.urgency]}</Meta>
+        <PriceRangeBox range={range.isLoading ? undefined : range.data} />
+        {j.status === 'InProgress' && <Button title="Označi kao završeno" primary onPress={complete} />}
+        {j.status === 'Cancelled' && <Notice text={`Zahtjev je otkazan${j.cancelReason ? `: ${j.cancelReason}` : '.'}`} />}
+        {(j.status === 'Open' || j.status === 'InProgress') && (cancelling ? (
+          <View style={{ gap: 10 }}>
+            <Field label="Razlog otkazivanja (vide ga majstori, nije obavezno)" value={cancelReason} onChangeText={setCancelReason} maxLength={500} />
+            <View style={[s.row, { justifyContent: 'flex-end' }]}>
+              <Button small title="Odustani" onPress={() => setCancelling(false)} />
+              <Button small primary title="Otkaži zahtjev" onPress={() =>
+                act(() => post(`/jobs/${j.id}/cancel`, { reason: cancelReason || null }), 'Zahtjev je otkazan. Majstori su obaviješteni.')
+                  .then(() => setCancelling(false))} />
+            </View>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => setCancelling(true)}>
+            <Text style={{ color: colors.danger, fontWeight: '600' }}>Otkaži zahtjev</Text>
+          </Pressable>
+        ))}
+      </Card>
+      {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
+
+      {j.status === 'Completed' && j.hasReview && <Meta>Ocijenili ste majstora za ovaj posao.</Meta>}
+      {j.status === 'Completed' && !j.hasReview && (
+        <Card>
+          <Text style={s.h3}>Ocijenite majstora</Text>
+          <View style={s.wrap}>{[1, 2, 3, 4, 5].map(n => <Chip key={n} title={'★'.repeat(n)} on={rating === n} onPress={() => setRating(n)} />)}</View>
+          <Field label="Komentar" value={comment} onChangeText={setComment} maxLength={1000} multiline />
+          <Button title="Pošalji recenziju" primary onPress={() => act(() => post('/contractors/reviews', { jobRequestId: j.id, rating, comment }), 'Hvala na recenziji.')} />
+        </Card>
+      )}
+
+      <View style={s.row}>
+        <Text style={s.h2}>Ponude ({sorted.length})</Text>
+        <View style={s.wrap}>
+          <Chip title="Cijena" on={sort === 'price'} onPress={() => setSort('price')} />
+          <Chip title="Ocjena" on={sort === 'rating'} onPress={() => setSort('rating')} />
+        </View>
+      </View>
+      {offers.isLoading ? <Loading /> : offers.error ? <Notice text={(offers.error as Error).message} /> : sorted.length === 0 ? <Empty text="Majstori još nisu poslali ponude." /> : null}
+      {sorted.map(o => {
+        const pos = range.data ? pricePosition(o.price, range.data) : null
+        return (
+          <Card key={o.id}>
+            <Pressable style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }} disabled={!o.contractorProfileId}
+              onPress={() => o.contractorProfileId && nav.navigate('ContractorProfile', { profileId: o.contractorProfileId, name: o.contractorName })}>
+              <Avatar name={o.contractorName} />
+              <View style={{ flex: 1 }}>
+                <Text style={[s.h3, { color: colors.accent }]}>{o.contractorName}</Text>
+                <Meta>{o.contractorRating ? `★ ${o.contractorRating.toFixed(1)} (${o.contractorReviewCount})` : 'Novi majstor'}{o.contractorVerified ? ' · Provjeren' : ''}</Meta>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                <Text style={s.price}>{eur(o.price)}</Text>
+                {pos && <Tag tone={pos === 'within' ? 'grey' : pos === 'below' ? 'ok' : 'warn'}>{positionLabel[pos]}</Tag>}
+              </View>
+            </Pressable>
+            {o.note ? <Text style={s.body}>{o.note}</Text> : null}
+            <View style={[s.row, { justifyContent: 'flex-end' }]}>
+              {o.status !== 'Pending' && <Tag tone={o.status === 'Accepted' ? 'ok' : 'grey'}>{o.status === 'Accepted' ? 'Prihvaćena' : 'Odbijena'}</Tag>}
+              <Button small title="Poruka" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: o.contractorId, name: o.contractorName })} />
+              {j.status === 'Open' && o.status === 'Pending' && (
+                <Button small primary title="Prihvati" onPress={() => accept(o)} />
+              )}
+            </View>
+          </Card>
+        )
+      })}
+    </ScrollView>
+  )
+}

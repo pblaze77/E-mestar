@@ -1,0 +1,274 @@
+import { useState } from 'react'
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  api, dateHr, eur, offersText, plural, post, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
+  type Category, type ContractorProfile, type Job,
+} from '../api'
+import { useAuth } from '../auth'
+import { useRootNavigation, type RootStackParamList } from '../navigation'
+import { PhotoStrip } from '../photos'
+import {
+  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
+  PriceRangeBox, s, Tag, usePriceRange,
+} from '../ui'
+
+/** Pretraga majstora (klijent): usluga, mjesto i dostupnost. */
+export function ContractorsScreen() {
+  const nav = useRootNavigation()
+  const [categoryId, setCategoryId] = useState<number | null>(null)
+  const [city, setCity] = useState('')
+  const [today, setToday] = useState(false)
+  const [urgent, setUrgent] = useState(false)
+  const [verifiedOnly, setVerifiedOnly] = useState(false)
+  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
+
+  const params = new URLSearchParams()
+  if (categoryId) params.set('categoryId', String(categoryId))
+  if (city) params.set('city', city)
+  if (today) params.set('availableOn', todayIso())
+  if (urgent) params.set('urgent', 'true')
+  if (verifiedOnly) params.set('verifiedOnly', 'true')
+  const list = useQuery({ queryKey: ['contractors', params.toString()], queryFn: () => api<ContractorProfile[]>(`/contractors?${params}`) })
+
+  return (
+    <FlatList
+      style={s.screen}
+      contentContainerStyle={s.content}
+      data={list.data ?? []}
+      keyExtractor={p => String(p.id)}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={
+        <View style={{ gap: 10 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <Chip title="Sve usluge" on={categoryId === null} onPress={() => setCategoryId(null)} />
+            {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
+          </ScrollView>
+          <Field label="Mjesto" value={city} onChangeText={setCity} placeholder="npr. Zaprešić" />
+          <View style={s.wrap}>
+            <Chip title="Dostupan danas" on={today} onPress={() => setToday(v => !v)} />
+            <Chip title="Hitne intervencije" on={urgent} onPress={() => setUrgent(v => !v)} />
+            <Chip title="Samo provjereni" on={verifiedOnly} onPress={() => setVerifiedOnly(v => !v)} />
+          </View>
+          {list.error ? <Notice text={(list.error as Error).message} /> : null}
+          {list.isLoading ? <Loading /> : null}
+        </View>
+      }
+      ListEmptyComponent={list.data ? <Empty text="Nema majstora za odabrane filtre." /> : undefined}
+      renderItem={({ item: p }) => (
+        <Pressable onPress={() => nav.navigate('ContractorProfile', { profileId: p.id, name: p.fullName })}>
+          <Card>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <Avatar name={p.fullName} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.h3}>{p.fullName}</Text>
+                <Meta>{p.averageRating ? `★ ${p.averageRating.toFixed(1)} (${p.reviewCount})` : 'Novi majstor'} · {p.serviceArea}</Meta>
+              </View>
+            </View>
+            <View style={s.wrap}>
+              {p.isVerified && <Tag tone="ok">Provjeren</Tag>}
+              <AvailabilityTag p={p} />
+              {p.acceptsUrgent && <Tag tone="warn">Hitno</Tag>}
+            </View>
+            <Meta>{p.services.map(x => x.category).join(', ')}</Meta>
+          </Card>
+        </Pressable>
+      )}
+    />
+  )
+}
+
+/** Javni profil majstora: dostupnost, cjenik i recenzije. */
+export function ProfileView({ p }: { p: ContractorProfile }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <Card>
+        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+          <Avatar name={p.fullName} size={64} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={s.h2}>{p.fullName}</Text>
+            <Meta>{p.serviceArea || p.city} · {p.yearsOfExperience} god. iskustva</Meta>
+            <Meta>{p.averageRating ? `★ ${p.averageRating.toFixed(1)} (${p.reviewCount} ${plural(p.reviewCount, 'recenzija', 'recenzije', 'recenzija')})` : 'Još nema recenzija'}</Meta>
+          </View>
+        </View>
+        <View style={s.wrap}>
+          {p.isVerified && <Tag tone="ok">Provjeren profil</Tag>}
+          <AvailabilityTag p={p} />
+          {p.acceptsUrgent && <Tag tone="warn">Prima hitne intervencije</Tag>}
+        </View>
+        <Text style={s.body}>{p.bio || 'Majstor još nije dodao opis.'}</Text>
+      </Card>
+
+      <Card>
+        <Text style={s.h3}>Dostupnost</Text>
+        <View style={s.row}><Meta>Radni dani</Meta><Text style={{ fontWeight: '600' }}>{workDaysText(p.workDays)}</Text></View>
+        {p.unavailableUntil && <View style={s.row}><Meta>Nedostupan do</Meta><Text style={{ fontWeight: '600' }}>{dateHr(p.unavailableUntil)}</Text></View>}
+      </Card>
+
+      <Card>
+        <Text style={s.h3}>Cjenik</Text>
+        {p.services.map(svc => {
+          const items = p.priceList.filter(i => i.categoryId === svc.categoryId)
+          return (
+            <View key={svc.categoryId} style={{ gap: 6 }}>
+              <View style={s.row}>
+                <Text style={{ fontWeight: '700' }}>{svc.category}</Text>
+                <Meta>{svc.priceFrom ? `od ${eur(svc.priceFrom)}` : 'po dogovoru'}</Meta>
+              </View>
+              {items.map(i => (
+                <View key={i.id} style={[s.row, { paddingLeft: 8 }]}>
+                  <Text style={[s.body, { flex: 1 }]}>{i.name} <Text style={s.meta}>({unitLabel[i.unit]})</Text></Text>
+                  <Text style={{ fontWeight: '600' }}>{eur(i.price)}</Text>
+                </View>
+              ))}
+            </View>
+          )
+        })}
+        {p.services.length === 0 && <Meta>Nema navedenih usluga.</Meta>}
+        <Meta>Konačna cijena dogovara se kroz ponudu za konkretan posao.</Meta>
+      </Card>
+
+      <Text style={s.h2}>Recenzije</Text>
+      {p.reviews.length === 0 && <Empty text="Još nema recenzija." />}
+      {p.reviews.map(r => (
+        <Card key={r.id}>
+          <Text style={{ fontWeight: '600' }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)} {r.clientName}</Text>
+          {r.comment ? <Text style={s.body}>{r.comment}</Text> : null}
+          <Meta>{dateHr(r.createdAt)}</Meta>
+        </Card>
+      ))}
+    </View>
+  )
+}
+
+type ProfileProps = NativeStackScreenProps<RootStackParamList, 'ContractorProfile'>
+
+export function ContractorProfileScreen({ route }: ProfileProps) {
+  const { profileId } = route.params
+  const { user } = useAuth()
+  const nav = useRootNavigation()
+  const profile = useQuery({ queryKey: ['contractor', String(profileId)], queryFn: () => api<ContractorProfile>(`/contractors/${profileId}`) })
+  if (profile.isLoading) return <Loading />
+  if (!profile.data) return <View style={s.content}><Notice text="Profil nije pronađen." /></View>
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <ProfileView p={profile.data} />
+      {user?.role === 'Client' && (
+        <Card>
+          <Text style={s.body}>Trebate popravak? Objavite zahtjev. Vide ga svi majstori, pa {profile.data.fullName} i drugi mogu poslati ponudu.</Text>
+          <Button title="Objavi zahtjev" primary onPress={() => nav.navigate('Tabs', { screen: 'NewJob' })} />
+        </Card>
+      )}
+    </ScrollView>
+  )
+}
+
+/** Poslovi u blizini (majstor): pretraga otvorenih zahtjeva i slanje ponude. */
+export function BrowseJobsScreen() {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  const nav = useRootNavigation()
+  const [categoryId, setCategoryId] = useState<number | null>(null)
+  const [city, setCity] = useState(user?.city ?? '')
+  const [openId, setOpenId] = useState<number | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
+
+  const params = new URLSearchParams()
+  if (categoryId) params.set('categoryId', String(categoryId))
+  if (city) params.set('city', city)
+  const jobs = useQuery({ queryKey: ['jobs', 'search', params.toString()], queryFn: () => api<Job[]>(`/jobs?${params}`) })
+
+  return (
+    <FlatList
+      style={s.screen}
+      contentContainerStyle={s.content}
+      data={jobs.data ?? []}
+      keyExtractor={j => String(j.id)}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={jobs.isRefetching} onRefresh={() => { void jobs.refetch() }} />}
+      ListHeaderComponent={
+        <View style={{ gap: 10 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <Chip title="Sve usluge" on={categoryId === null} onPress={() => setCategoryId(null)} />
+            {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
+          </ScrollView>
+          <Field label="Mjesto" value={city} onChangeText={setCity} />
+          {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
+          {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
+          {jobs.isLoading ? <Loading /> : null}
+        </View>
+      }
+      ListEmptyComponent={jobs.data ? <Empty text="Nema otvorenih poslova za odabrane filtre." /> : undefined}
+      renderItem={({ item: j }) => (
+        <Card>
+          <View style={s.row}><Tag>{j.serviceCategory}</Tag><Meta>{timeAgo(j.createdAt)}</Meta></View>
+          <Text style={s.h3}>{j.title}</Text>
+          <Text style={s.body}>{j.description}</Text>
+          <PhotoStrip ids={j.photoIds} />
+          <Meta style={j.urgency === 'Urgent' ? { color: colors.warn, fontWeight: '600' } : undefined}>
+            {j.city} · {urgencyLabel[j.urgency]} · {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
+          </Meta>
+          {openId === j.id ? (
+            <OfferForm job={j} onCancel={() => setOpenId(null)} onSent={async price => {
+              setOpenId(null)
+              setMsg({ ok: true, text: `Ponuda od ${eur(price)} je poslana.` })
+              await qc.invalidateQueries({ queryKey: ['jobs'] })
+            }} />
+          ) : (
+            <View style={[s.row, { justifyContent: 'flex-end' }]}>
+              <Button small title="Poruke" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: j.clientId, name: j.clientName })} />
+              {j.hasMyOffer
+                ? <Tag tone="ok">Ponuda poslana</Tag>
+                : <Button small primary title="Pošalji ponudu" onPress={() => { setOpenId(j.id); setMsg(null) }} />}
+            </View>
+          )}
+        </Card>
+      )}
+    />
+  )
+}
+
+function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; onSent: (price: number) => void }) {
+  const [price, setPrice] = useState('')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const range = usePriceRange(job.serviceCategoryId, job.city, job.id)
+
+  async function send() {
+    setError('')
+    const value = Number(price.replace(',', '.'))
+    try {
+      await post(`/jobs/${job.id}/offers`, { price: value, note })
+      onSent(value)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: colors.grey, paddingTop: 12 }}>
+      <PriceRangeBox range={range.isLoading ? undefined : range.data} />
+      {error ? <Notice text={error} /> : null}
+      <Field label="Cijena (€)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+      <Field label="Napomena" value={note} onChangeText={setNote} maxLength={1000} multiline placeholder="Što je uključeno u cijenu, kada možete doći" />
+      <View style={[s.row, { justifyContent: 'flex-end' }]}>
+        <Button small title="Odustani" onPress={onCancel} />
+        <Button small primary title="Pošalji" disabled={!price} onPress={send} />
+      </View>
+    </View>
+  )
+}
+
+/** Majstorov pregled vlastitog profila; uređivanje cjenika i dostupnosti je u web aplikaciji. */
+export function MyProfileScreen() {
+  const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content}
+      refreshControl={<RefreshControl refreshing={profile.isRefetching} onRefresh={() => { void profile.refetch() }} />}>
+      <Meta>Ovako klijenti vide vaš profil. Cjenik, dostupnost i provjeru profila uređujete u web aplikaciji.</Meta>
+      {profile.isLoading ? <Loading /> : profile.data ? <ProfileView p={profile.data} /> : <Notice text="Profil nije pronađen." />}
+    </ScrollView>
+  )
+}

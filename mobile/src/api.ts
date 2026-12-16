@@ -1,0 +1,180 @@
+import * as SecureStore from 'expo-secure-store'
+
+/**
+ * Adresa ERez API-ja. Na mobitelu s Expo Go upišite IP adresu računala u datoteku .env, npr.
+ * EXPO_PUBLIC_API_URL=http://192.168.1.20:5080
+ * Android emulator do računala dolazi preko 10.0.2.2.
+ */
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:5080').replace(/\/$/, '')
+
+export type Role = 'Client' | 'Contractor' | 'Admin'
+export type Urgency = 'Urgent' | 'ThisWeek' | 'Flexible'
+export type JobStatus = 'Open' | 'InProgress' | 'Completed' | 'Cancelled'
+export type OfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Withdrawn'
+export type PriceUnit = 'Fixed' | 'PerHour' | 'PerSquareMeter' | 'PerPiece'
+
+export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role }
+export interface AuthResponse { token: string; user: User; expiresAt: string; refreshToken?: string | null }
+export interface Category { id: number; name: string }
+export interface Job {
+  id: number; title: string; description: string; city: string; urgency: Urgency; status: JobStatus
+  serviceCategoryId: number; serviceCategory: string; clientId: number; clientName: string
+  createdAt: string; offerCount: number; cancelReason: string | null; photoIds: number[]; hasReview: boolean; hasMyOffer: boolean
+}
+export interface MyOffer {
+  id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; jobStatus: JobStatus
+  clientId: number; clientName: string; price: number; note: string; status: OfferStatus; createdAt: string
+  cancelReason: string | null; photoIds: number[]
+}
+export interface Notification { type: string; text: string; jobId: number | null; fromUserId: number | null }
+export interface Offer {
+  id: number; jobRequestId: number; contractorId: number; contractorName: string; contractorProfileId: number | null
+  price: number; note: string; status: OfferStatus; contractorRating: number | null
+  contractorReviewCount: number; contractorVerified: boolean; createdAt: string
+}
+export interface Message { id: number; jobRequestId: number; senderId: number; senderName: string; recipientId: number; content: string; sentAt: string }
+export interface Conversation {
+  jobRequestId: number; jobTitle: string; withUserId: number; withName: string
+  lastMessage: string; lastFromMe: boolean; lastAt: string; unread: number
+}
+export interface PriceListItem { id: number; categoryId: number; category: string; name: string; unit: PriceUnit; price: number }
+export interface ContractorProfile {
+  id: number; userId: number; fullName: string; city: string; bio: string; yearsOfExperience: number
+  serviceArea: string; isVerified: boolean; averageRating: number | null; reviewCount: number
+  services: { categoryId: number; category: string; priceFrom: number | null }[]
+  reviews: { id: number; clientName: string; rating: number; comment: string; createdAt: string }[]
+  workDays: number; acceptsUrgent: boolean; unavailableUntil: string | null
+  isAvailableToday: boolean; nextAvailableDay: string | null
+  priceList: PriceListItem[]
+}
+export interface PriceRange {
+  categoryId: number; category: string; city: string | null; cityOnly: boolean
+  sampleSize: number; min: number; low: number; median: number; high: number; max: number
+}
+
+/*
+ * Sesija: pristupni token (15 min) drži se u memoriji, a refresh token u šifriranoj pohrani uređaja
+ * (SecureStore). Zaglavlje X-Client: mobile kaže API-ju da refresh token vrati u tijelu odgovora,
+ * jer mobilna aplikacija ne koristi kolačiće.
+ */
+const REFRESH_KEY = 'erez.refresh'
+let accessToken: string | null = null
+let expiresAt = 0
+let refreshing: Promise<AuthResponse | null> | null = null
+const expiredListeners = new Set<() => void>()
+
+export const session = {
+  async set(r: AuthResponse | null) {
+    accessToken = r?.token ?? null
+    expiresAt = r ? new Date(r.expiresAt).getTime() : 0
+    if (r?.refreshToken) await SecureStore.setItemAsync(REFRESH_KEY, r.refreshToken)
+    else if (!r) await SecureStore.deleteItemAsync(REFRESH_KEY)
+  },
+  storedRefreshToken: () => SecureStore.getItemAsync(REFRESH_KEY),
+  onExpired(fn: () => void) { expiredListeners.add(fn); return () => { expiredListeners.delete(fn) } },
+}
+
+const clientHeader = { 'X-Client': 'mobile' }
+const baseHeaders = { 'Content-Type': 'application/json', ...clientHeader }
+
+/** Obnavlja sesiju spremljenim refresh tokenom; istodobni pozivi dijele isti zahtjev. */
+export function refreshSession(): Promise<AuthResponse | null> {
+  refreshing ??= (async () => {
+    const refreshToken = await session.storedRefreshToken()
+    if (!refreshToken) return null
+    try {
+      const res = await fetch(`${API_URL}/api/auth/refresh`, { method: 'POST', headers: baseHeaders, body: JSON.stringify({ refreshToken }) })
+      if (res.status === 401) { await session.set(null); return null }
+      if (!res.ok) return null
+      const r = (await res.json()) as AuthResponse
+      await session.set(r)
+      return r
+    } catch {
+      return null // poslužitelj nedostupan: token ostaje spremljen za sljedeći pokušaj
+    }
+  })().finally(() => { refreshing = null })
+  return refreshing
+}
+
+export async function getAccessToken(): Promise<string | null> {
+  if (accessToken && Date.now() < expiresAt - 30_000) return accessToken
+  return (await refreshSession())?.token ?? null
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message) }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+  const isAuthCall = path.startsWith('/auth/') && path !== '/auth/me'
+  const token = isAuthCall ? null : await getAccessToken()
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}/api${path}`, {
+      ...init,
+      headers: {
+        ...(init.body instanceof FormData ? clientHeader : baseHeaders), // za FormData fetch sam dodaje granicu dijelova
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers as Record<string, string> | undefined),
+      },
+    })
+  } catch {
+    throw new ApiError(0, `Poslužitelj nije dostupan (${API_URL}). Provjerite adresu i jesu li računalo i mobitel na istoj mreži.`)
+  }
+  if (res.status === 401 && !isAuthCall) {
+    if (!retried && await refreshSession()) return api<T>(path, init, true)
+    await session.set(null)
+    expiredListeners.forEach(fn => fn())
+  }
+  if (!res.ok) {
+    let message = 'Došlo je do pogreške.'
+    try {
+      const body = await res.json()
+      message = body.message ?? (body.errors ? Object.values(body.errors).flat().join(' ') : message)
+    } catch { /* tijelo nije JSON */ }
+    if (res.status === 401 && !isAuthCall) message = 'Prijava je istekla, prijavite se ponovno.'
+    throw new ApiError(res.status, message)
+  }
+  if (res.status === 204) return undefined as T
+  return res.json() as Promise<T>
+}
+
+export const post = <T,>(path: string, body?: unknown) =>
+  api<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+
+export const getOptional = async <T,>(path: string) => (await api<T | undefined>(path)) ?? null
+
+export const urgencyLabel: Record<Urgency, string> = { Urgent: 'Hitno', ThisWeek: 'Ovaj tjedan', Flexible: 'Po dogovoru' }
+export const statusLabel: Record<JobStatus, string> = { Open: 'Otvoren', InProgress: 'U izvršenju', Completed: 'Završen', Cancelled: 'Otkazan' }
+export const unitLabel: Record<PriceUnit, string> = { Fixed: 'paušalno', PerHour: 'po satu', PerSquareMeter: 'po m²', PerPiece: 'po komadu' }
+
+const dayShort = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned']
+export const workDaysText = (mask: number) => dayShort.filter((_, i) => mask & (1 << i)).join(', ') || 'nije navedeno'
+
+export const todayIso = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+export const dateHr = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split('-')
+  return `${Number(d)}. ${Number(m)}. ${y}.`
+}
+
+export function timeAgo(iso: string) {
+  const diff = (Date.now() - new Date(iso).getTime()) / 60000
+  if (diff < 60) return `prije ${Math.max(1, Math.round(diff))} min`
+  if (diff < 1440) return `prije ${Math.round(diff / 60)} h`
+  const d = Math.round(diff / 1440)
+  return d === 1 ? 'jučer' : `prije ${d} dana`
+}
+
+export const eur = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`
+
+/** Broj s imenicom u pravom obliku: 1 ponuda, 2 ponude, 5 ponuda, 11 ponuda, 21 ponuda. */
+export function plural(n: number, one: string, few: string, many: string) {
+  const last = n % 10
+  const teen = n % 100 >= 11 && n % 100 <= 14
+  return teen || last === 0 || last > 4 ? many : last === 1 ? one : few
+}
+export const offersText = (n: number) => `${n} ${plural(n, 'ponuda', 'ponude', 'ponuda')}`
+export const initials = (name: string) => name.split(' ').map(s => s[0]).join('')

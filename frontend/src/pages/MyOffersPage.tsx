@@ -1,0 +1,71 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, eur, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
+import { PhotoStrip } from '../PhotoStrip'
+
+const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
+const offerTone: Record<OfferStatus, string> = { Pending: '', Accepted: 'ok', Rejected: 'grey', Withdrawn: 'grey' }
+
+/** Majstorov pregled poslanih ponuda; ponudu koja čeka odluku može povući. */
+export default function MyOffersPage() {
+  const qc = useQueryClient()
+  const [tab, setTab] = useState<'active' | 'closed'>('active')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const offers = useQuery({ queryKey: ['my-offers'], queryFn: () => api<MyOffer[]>('/offers/mine') })
+
+  const all = offers.data ?? []
+  const isActive = (o: MyOffer) => o.status === 'Pending' || (o.status === 'Accepted' && o.jobStatus === 'InProgress')
+  const shown = all.filter(o => (tab === 'active') === isActive(o))
+
+  async function withdraw(o: MyOffer) {
+    if (!window.confirm(`Povući ponudu od ${eur(o.price)} za „${o.jobTitle}”?`)) return
+    setMsg(null)
+    try {
+      await post(`/offers/${o.id}/withdraw`)
+      await Promise.all([qc.invalidateQueries({ queryKey: ['my-offers'] }), qc.invalidateQueries({ queryKey: ['jobs'] })])
+      setMsg({ ok: true, text: 'Ponuda je povučena. Dok je zahtjev otvoren, možete poslati novu.' })
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message })
+    }
+  }
+
+  return (
+    <>
+      <div className="page-head"><h1>Moje ponude</h1></div>
+      <div className="chips" style={{ marginBottom: 18 }}>
+        <button className={`chip ${tab === 'active' ? 'on' : ''}`} onClick={() => setTab('active')}>Aktivne ({all.filter(isActive).length})</button>
+        <button className={`chip ${tab === 'closed' ? 'on' : ''}`} onClick={() => setTab('closed')}>Zatvorene ({all.filter(o => !isActive(o)).length})</button>
+      </div>
+      {msg && <div className={msg.ok ? 'success' : 'error'} role="status" style={{ marginBottom: 16 }}>{msg.text}</div>}
+      {offers.isLoading && <p>Učitavanje…</p>}
+      {offers.error && <div className="error" role="alert">{(offers.error as Error).message}</div>}
+      {offers.data && shown.length === 0 && <div className="empty">Ovdje nema ponuda.</div>}
+      <div className="grid">
+        {shown.map(o => (
+          <article key={o.id} className="card">
+            <div className="row">
+              <span className="tag">{o.serviceCategory}</span>
+              <span className="meta">{timeAgo(o.createdAt)}</span>
+            </div>
+            <h3>{o.jobTitle}</h3>
+            <span className="meta">{o.clientName} · {o.city} · zahtjev: {statusLabel[o.jobStatus].toLowerCase()}</span>
+            <p className="desc">{o.jobDescription}</p>
+            {o.jobStatus === 'Cancelled' && o.cancelReason && <p className="desc">Razlog otkazivanja: {o.cancelReason}</p>}
+            <PhotoStrip ids={o.photoIds} />
+            <div className="row">
+              <span className="price">{eur(o.price)}</span>
+              <span className={`tag ${offerTone[o.status]}`} style={{ alignSelf: 'center' }}>{offerLabel[o.status]}</span>
+            </div>
+            <div className="card-foot">
+              <Link to={`/poruke/${o.jobRequestId}/${o.clientId}`}>Poruke</Link>
+              {o.status === 'Pending' && o.jobStatus === 'Open' && (
+                <button className="btn small" onClick={() => withdraw(o)}>Povuci ponudu</button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </>
+  )
+}

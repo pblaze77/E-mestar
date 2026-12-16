@@ -1,0 +1,136 @@
+using System.ComponentModel.DataAnnotations;
+using ERez.Api.Models;
+
+namespace ERez.Api.Dtos;
+
+public record RegisterRequest(
+    [Required, EmailAddress, MaxLength(200)] string Email,
+    [Required, MinLength(8)] string Password,
+    [Required, MaxLength(100)] string FirstName,
+    [Required, MaxLength(100)] string LastName,
+    [Required, MaxLength(100)] string City,
+    [Required, EnumDataType(typeof(UserRole), ErrorMessage = "Nepostojeća uloga.")] UserRole Role,
+    [MaxLength(50, ErrorMessage = "Telefon može imati najviše 50 znakova.")] string? Phone);
+
+public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
+
+// Rasponi cijena zadani su kao double: Range(int, int) pretvara cijenu u Int32, pa prevelik broj završi iznimkom umjesto odgovorom 400.
+
+/// <summary>
+/// Token je kratkotrajni JWT. Web dobiva refresh token u HttpOnly kolačiću, a mobilna aplikacija
+/// (zaglavlje X-Client: mobile) u polju RefreshToken jer kolačiće ne koristi.
+/// </summary>
+public record AuthResponse(string Token, UserDto User, DateTime ExpiresAt = default, string? RefreshToken = null);
+
+public record RefreshRequest(string? RefreshToken);
+
+public record UserDto(int Id, string Email, string FirstName, string LastName, string City, UserRole Role);
+
+public record CategoryDto(int Id, string Name);
+
+public record CreateJobRequest(
+    [Required] int ServiceCategoryId,
+    [Required, MaxLength(150)] string Title,
+    [Required, MaxLength(2000)] string Description,
+    [Required, MaxLength(100)] string City,
+    [EnumDataType(typeof(Urgency), ErrorMessage = "Nepostojeća hitnost.")] Urgency Urgency);
+
+public record JobDto(
+    int Id, string Title, string Description, string City, Urgency Urgency, JobStatus Status,
+    int ServiceCategoryId, string ServiceCategory, int ClientId, string ClientName,
+    DateTime CreatedAt, int OfferCount, string? CancelReason = null,
+    List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false);
+
+public record PhotoDto(int Id);
+
+public record DailyCountDto(DateOnly Date, int Jobs);
+public record CategoryStatisticsDto(int CategoryId, string Category, int Jobs, int JobsWithOffer, int Offers, decimal? MedianPrice);
+
+/// <summary>Pokazatelji za zahtjeve objavljene od From do To (uključivo).</summary>
+public record StatisticsDto(
+    DateOnly From, DateOnly To, int Jobs, int JobsWithOffer, int Offers, int CompletedJobs,
+    double? AverageMinutesToFirstOffer, List<DailyCountDto> Daily, List<CategoryStatisticsDto> Categories);
+
+public record CancelJobRequest([MaxLength(500)] string? Reason);
+
+public record MyOfferDto(
+    int Id, int JobRequestId, string JobTitle, string JobDescription, string ServiceCategory, string City, JobStatus JobStatus,
+    int ClientId, string ClientName, decimal Price, string Note, OfferStatus Status, DateTime CreatedAt,
+    string? CancelReason, List<int> PhotoIds);
+
+public record CreateOfferRequest(
+    [Range(1d, 100000d, ErrorMessage = "Cijena mora biti između 1 i 100000 €.")] decimal Price, [MaxLength(1000)] string Note);
+
+public record OfferDto(
+    int Id, int JobRequestId, int ContractorId, string ContractorName, int? ContractorProfileId,
+    decimal Price, string Note, OfferStatus Status, double? ContractorRating, int ContractorReviewCount,
+    bool ContractorVerified, DateTime CreatedAt);
+
+public record SendMessageRequest([Required] int RecipientId, [Required, MaxLength(2000)] string Content);
+
+public record MessageDto(int Id, int JobRequestId, int SenderId, string SenderName, int RecipientId, string Content, DateTime SentAt);
+
+/// <summary>Jedan razgovor trenutnog korisnika: zahtjev, druga strana, zadnja poruka i broj nepročitanih.</summary>
+public record ConversationDto(
+    int JobRequestId, string JobTitle, int WithUserId, string WithName,
+    string LastMessage, bool LastFromMe, DateTime LastAt, int Unread);
+
+public record ContractorServiceDto(int CategoryId, string Category, decimal? PriceFrom);
+
+public record ReviewDto(int Id, string ClientName, int Rating, string Comment, DateTime CreatedAt);
+
+public record PriceListItemDto(int Id, int CategoryId, string Category, string Name, PriceUnit Unit, decimal Price);
+
+/// <summary>WorkDays je bitovna maska (ponedjeljak = 1 ... nedjelja = 64).</summary>
+public record ContractorProfileDto(
+    int Id, int UserId, string FullName, string City, string Bio, int YearsOfExperience,
+    string ServiceArea, bool IsVerified, double? AverageRating, int ReviewCount,
+    List<ContractorServiceDto> Services, List<ReviewDto> Reviews,
+    int WorkDays, bool AcceptsUrgent, DateOnly? UnavailableUntil, bool IsAvailableToday, DateOnly? NextAvailableDay,
+    List<PriceListItemDto> PriceList);
+
+public record UpdateProfileRequest(
+    [MaxLength(1000)] string Bio,
+    [Range(0, 60)] int YearsOfExperience,
+    [MaxLength(200)] string ServiceArea,
+    List<ContractorServiceInput> Services,
+    [Range(0, 127)] int WorkDays = (int)Models.WorkDays.Weekdays,
+    bool AcceptsUrgent = false,
+    DateOnly? UnavailableUntil = null,
+    List<PriceListItemInput>? PriceList = null);
+
+public record ContractorServiceInput(
+    int CategoryId,
+    [Range(0d, 100000d, ErrorMessage = "Okvirna cijena mora biti između 0 i 100000 €.")] decimal? PriceFrom);
+
+public record PriceListItemInput(
+    [Required] int CategoryId,
+    [Required, MaxLength(150)] string Name,
+    [EnumDataType(typeof(PriceUnit), ErrorMessage = "Nepostojeća jedinica cijene.")] PriceUnit Unit,
+    [Range(1d, 100000d, ErrorMessage = "Cijena stavke mora biti između 1 i 100000 €.")] decimal Price);
+
+public record CreateReviewRequest([Required] int JobRequestId, [Range(1, 5)] int Rating, [MaxLength(1000)] string Comment);
+
+/// <summary>Uobičajeni raspon cijena za vrstu usluge; CityOnly kaže je li izračunat samo iz ponuda u traženom mjestu.</summary>
+public record PriceRangeDto(
+    int CategoryId, string Category, string? City, bool CityOnly,
+    int SampleSize, decimal Min, decimal Low, decimal Median, decimal High, decimal Max);
+
+public record SubmitVerificationRequest(
+    [EnumDataType(typeof(BusinessType), ErrorMessage = "Nepostojeći oblik poslovanja.")] BusinessType BusinessType,
+    [Required, MaxLength(200)] string BusinessName,
+    [Required, StringLength(11, MinimumLength = 11)] string Oib,
+    [MaxLength(1000)] string? Note);
+
+public record VerificationDto(
+    int Id, int ContractorProfileId, string ContractorName, string ContractorEmail,
+    BusinessType BusinessType, string BusinessName, string Oib, string? Note,
+    VerificationStatus Status, DateTime SubmittedAt, DateTime? ReviewedAt, string? AdminNote);
+
+public record RejectVerificationRequest([Required, MaxLength(1000)] string Note);
+
+public record AdminReviewDto(
+    int Id, int ContractorProfileId, string ContractorName, string ClientName, string JobTitle,
+    int Rating, string Comment, DateTime CreatedAt, bool IsHidden, string? HiddenReason);
+
+public record HideReviewRequest([Required, MaxLength(500)] string Reason);

@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, eur, offersText, post, timeAgo, urgencyLabel, type Category, type Job } from '../api'
+import { useAuth } from '../auth'
+import { PhotoStrip } from '../PhotoStrip'
+import { PriceRangeBox, usePriceRange } from '../components'
+
+/** Majstoru uz obrazac ponude prikazuje koliko se za takav posao obično nudi. */
+function OfferRangeHint({ job }: { job: Job }) {
+  const range = usePriceRange(job.serviceCategoryId, job.city, job.id)
+  return <PriceRangeBox range={range.isLoading ? undefined : range.data} />
+}
+
+export default function BrowseJobsPage() {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  const [categoryId, setCategoryId] = useState('')
+  const [city, setCity] = useState(user?.city ?? '')
+  const [q, setQ] = useState('')
+  const [openId, setOpenId] = useState<number | null>(null)
+  const [offer, setOffer] = useState({ price: '', note: '' })
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
+  const params = new URLSearchParams()
+  if (categoryId) params.set('categoryId', categoryId)
+  if (city) params.set('city', city)
+  if (q) params.set('q', q)
+  const jobs = useQuery({ queryKey: ['jobs', 'search', params.toString()], queryFn: () => api<Job[]>(`/jobs?${params}`) })
+
+  async function send(jobId: number) {
+    setMsg(null)
+    try {
+      await post(`/jobs/${jobId}/offers`, { price: Number(offer.price), note: offer.note })
+      setMsg({ ok: true, text: `Ponuda od ${eur(Number(offer.price))} je poslana.` })
+      setOpenId(null); setOffer({ price: '', note: '' })
+      qc.invalidateQueries({ queryKey: ['jobs'] })
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message })
+    }
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">Majstorski račun · {user?.firstName}</div>
+          <h1>Poslovi u blizini</h1>
+        </div>
+      </div>
+      <div className="filters">
+        <input type="search" aria-label="Pretraga" placeholder="Pretražite poslove" value={q} onChange={e => setQ(e.target.value)} />
+        <select aria-label="Vrsta usluge" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
+          <option value="">Sve usluge</option>
+          {categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <input aria-label="Lokacija" placeholder="Lokacija" value={city} onChange={e => setCity(e.target.value)} style={{ flex: '0 1 200px' }} />
+      </div>
+      {msg && <div className={msg.ok ? 'success' : 'error'} style={{ marginBottom: 16 }}>{msg.text}</div>}
+      {jobs.error && <div className="error" role="alert">{(jobs.error as Error).message}</div>}
+      {jobs.data?.length === 0 && <div className="empty">Nema otvorenih poslova za odabrane filtre.</div>}
+      <div className="grid">
+        {jobs.data?.map(j => (
+          <article key={j.id} className="card">
+            <div className="row">
+              <span className="tag">{j.serviceCategory}</span>
+              <span className="meta">{timeAgo(j.createdAt)}</span>
+            </div>
+            <h3>{j.title}</h3>
+            <p className="desc">{j.description}</p>
+            <PhotoStrip ids={j.photoIds} />
+            <span className="meta" style={j.urgency === 'Urgent' ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>
+              {j.city} · {urgencyLabel[j.urgency]} · {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
+            </span>
+            {openId === j.id ? (
+              <div className="form" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
+                <OfferRangeHint job={j} />
+                <label className="field">Cijena (€)
+                  <input type="number" min={1} step="0.01" value={offer.price} onChange={e => setOffer({ ...offer, price: e.target.value })} />
+                </label>
+                <label className="field">Napomena
+                  <textarea maxLength={1000} value={offer.note} onChange={e => setOffer({ ...offer, note: e.target.value })} placeholder="Što je uključeno u cijenu, kada možete doći" />
+                </label>
+                <div className="row" style={{ justifyContent: 'flex-end' }}>
+                  <button className="btn small" onClick={() => setOpenId(null)}>Odustani</button>
+                  <button className="btn small primary" disabled={!offer.price} onClick={() => send(j.id)}>Pošalji ponudu</button>
+                </div>
+              </div>
+            ) : (
+              <div className="card-foot">
+                <Link to={`/poruke/${j.id}/${j.clientId}`}>Poruke</Link>
+                {j.hasMyOffer
+                  ? <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="tag ok" style={{ alignSelf: 'center' }}>Ponuda poslana</span><Link to="/moje-ponude">Moje ponude</Link></span>
+                  : <button className="btn small primary" onClick={() => { setOpenId(j.id); setMsg(null) }}>Pošalji ponudu</button>}
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,96 @@
+import { useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, post, urgencyLabel, type Category, type Job, type Urgency } from '../api'
+import { useAuth } from '../auth'
+import { MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
+import { PhotoInput, PhotoPreview } from '../PhotoStrip'
+
+export default function NewJobPage() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
+  const preselected = Number(useSearchParams()[0].get('usluga')) // s profila majstora koji nudi jednu uslugu
+  const [categoryId, setCategoryId] = useState<number | null>(preselected || null)
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [city, setCity] = useState(user?.city ?? '')
+  const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
+  const [photos, setPhotos] = useState<Blob[]>([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function addPhotos(files: File[]) {
+    setError('')
+    try {
+      const prepared = await Promise.all(files.slice(0, MAX_PHOTOS - photos.length).map(preparePhoto))
+      setPhotos(list => [...list, ...prepared].slice(0, MAX_PHOTOS))
+      if (files.length > MAX_PHOTOS - photos.length) setError(`Uz zahtjev idu najviše ${MAX_PHOTOS} fotografije, ostale su izostavljene.`)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!categoryId) { setError('Odaberite vrstu usluge.'); return }
+    setBusy(true); setError('')
+    try {
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency })
+      // Zahtjev je već objavljen, pa neuspjelo slanje slike ne smije vratiti korisnika na obrazac.
+      let photoError = ''
+      for (const photo of photos) {
+        try { await uploadPhoto(job.id, photo) } catch (err) { photoError = (err as Error).message }
+      }
+      await qc.invalidateQueries({ queryKey: ['jobs'] })
+      navigate(`/zahtjevi/${job.id}`, { state: photoError ? { photoError } : null })
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div style={{ maxWidth: 640 }}>
+      <div className="page-head"><h1>Novi zahtjev</h1></div>
+      <form className="form card" onSubmit={submit} style={{ padding: 24 }}>
+        {error && <div className="error" role="alert">{error}</div>}
+        <div className="field">Vrsta usluge
+          <div className="chips">
+            {categories.map(c => (
+              <button type="button" key={c.id} className={`chip ${categoryId === c.id ? 'on' : ''}`} onClick={() => setCategoryId(c.id)}>{c.name}</button>
+            ))}
+          </div>
+        </div>
+        <label className="field">Naslov
+          <input required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} placeholder="npr. Curi slavina u kuhinji" />
+        </label>
+        <label className="field">Opis problema
+          <textarea required maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} placeholder="Što se dogodilo, od kada, ima li dodatnih detalja" />
+        </label>
+        <div className="field">Fotografije kvara (nije obavezno, najviše {MAX_PHOTOS})
+          {photos.length > 0 && (
+            <div className="photos">
+              {photos.map((p, i) => <PhotoPreview key={i} photo={p} index={i} onRemove={() => setPhotos(photos.filter(x => x !== p))} />)}
+            </div>
+          )}
+          <PhotoInput label="Dodaj fotografije" disabled={busy || photos.length >= MAX_PHOTOS} onPick={addPhotos} />
+          <span className="hint">Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</span>
+        </div>
+        <label className="field">Lokacija
+          <input required maxLength={100} value={city} onChange={e => setCity(e.target.value)} />
+        </label>
+        <div className="field">Kada vam odgovara
+          <div className="chips">
+            {(Object.keys(urgencyLabel) as Urgency[]).map(u => (
+              <button type="button" key={u} className={`chip ${urgency === u ? 'on' : ''}`} onClick={() => setUrgency(u)}>{urgencyLabel[u]}</button>
+            ))}
+          </div>
+        </div>
+        <button className="btn primary" disabled={busy}>{busy ? 'Objavljivanje…' : 'Objavi zahtjev'}</button>
+      </form>
+    </div>
+  )
+}

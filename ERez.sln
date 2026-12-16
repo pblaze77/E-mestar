@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "backend", "backend", "{4CB59870-9FB5-4DA4-855F-05960CBB79CA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ERez.Api", "backend\ERez.Api\ERez.Api.csproj", "{B2F9C31C-7834-4AD1-871A-CA18855CEB83}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ERez.Tests", "backend\ERez.Tests\ERez.Tests.csproj", "{26A2DF2E-62A2-46FD-AB89-26E899F50FAB}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B2F9C31C-7834-4AD1-871A-CA18855CEB83}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B2F9C31C-7834-4AD1-871A-CA18855CEB83}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B2F9C31C-7834-4AD1-871A-CA18855CEB83}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B2F9C31C-7834-4AD1-871A-CA18855CEB83}.Release|Any CPU.Build.0 = Release|Any CPU
+		{26A2DF2E-62A2-46FD-AB89-26E899F50FAB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{26A2DF2E-62A2-46FD-AB89-26E899F50FAB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{26A2DF2E-62A2-46FD-AB89-26E899F50FAB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{26A2DF2E-62A2-46FD-AB89-26E899F50FAB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B2F9C31C-7834-4AD1-871A-CA18855CEB83} = {4CB59870-9FB5-4DA4-855F-05960CBB79CA}
+		{26A2DF2E-62A2-46FD-AB89-26E899F50FAB} = {4CB59870-9FB5-4DA4-855F-05960CBB79CA}
+	EndGlobalSection
+EndGlobal
