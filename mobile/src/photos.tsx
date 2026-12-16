@@ -66,15 +66,31 @@ export function PhotoButtons({ count, onAdd }: { count: number; onAdd: (uris: st
   )
 }
 
-function Thumb({ source, label, onRemove }: { source: { uri: string; headers?: Record<string, string> }; label: string; onRemove?: () => void }) {
+function Thumb({ source, label, onRemove, renew }: {
+  source: { uri: string; headers?: Record<string, string> }; label: string; onRemove?: () => void
+  /** Obnavlja token za sliku s poslužitelja; vraća true ako je token nov, pa se slika učitava ponovno. */
+  renew?: () => Promise<boolean>
+}) {
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
+
+  async function show() {
+    await renew?.() // token je možda istekao otkad je zaslon otvoren
+    setOpen(true)
+  }
+
+  async function onError() {
+    if (await renew?.()) return
+    setFailed(true)
+    setOpen(false)
+  }
+
   return (
     <View>
-      <Pressable accessibilityRole="imagebutton" accessibilityLabel={label} disabled={failed} onPress={() => setOpen(true)}>
+      <Pressable accessibilityRole="imagebutton" accessibilityLabel={label} disabled={failed} onPress={() => { void show() }}>
         {failed
           ? <View style={[p.thumb, p.center]}><Meta>Nije dostupna</Meta></View>
-          : <Image source={source} style={p.thumb} onError={() => setFailed(true)} />}
+          : <Image source={source} style={p.thumb} onError={() => { void onError() }} />}
       </Pressable>
       {onRemove && (
         <Pressable accessibilityRole="button" accessibilityLabel={`Ukloni: ${label}`} hitSlop={10} style={p.remove} onPress={onRemove}>
@@ -83,7 +99,7 @@ function Thumb({ source, label, onRemove }: { source: { uri: string; headers?: R
       )}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable accessibilityLabel="Zatvori fotografiju" style={p.full} onPress={() => setOpen(false)}>
-          <Image source={source} style={{ flex: 1 }} resizeMode="contain" />
+          <Image source={source} style={{ flex: 1 }} resizeMode="contain" onError={() => { void onError() }} />
           <Text style={p.close}>Dodirnite za zatvaranje</Text>
         </Pressable>
       </Modal>
@@ -111,11 +127,19 @@ export function PhotoStrip({ ids, onRemove }: { ids: number[]; onRemove?: (id: n
     void getAccessToken().then(t => { if (current) setToken(t) })
     return () => { current = false }
   }, [key])
+
+  async function renew() {
+    const fresh = await getAccessToken()
+    if (!fresh || fresh === token) return false
+    setToken(fresh)
+    return true
+  }
+
   if (ids.length === 0 || !token) return null
   return (
     <View style={p.strip}>
       {ids.map((id, i) => (
-        <Thumb key={id} label={`Fotografija kvara ${i + 1}`} onRemove={onRemove && (() => onRemove(id))}
+        <Thumb key={id} label={`Fotografija kvara ${i + 1}`} renew={renew} onRemove={onRemove && (() => onRemove(id))}
           source={{ uri: `${API_URL}/api/photos/${id}`, headers: { Authorization: `Bearer ${token}` } }} />
       ))}
     </View>
