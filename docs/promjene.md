@@ -28,6 +28,7 @@ Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Rou
 ## Mobilna aplikacija
 
 - Ako je token istekao dok je zaslon bio otvoren, aplikacija ga obnavlja i ponovno učitava fotografiju. Prije bi se prikazalo „Nije dostupna”.
+- Expo je na verziji 58.1.4. Paket `minimatch`, koji koristi Expov alat `@expo/fingerprint`, u `package.json` je (pod `overrides`) postavljen na 11.0.8 ili noviji, jer Expo još povlači verziju s dvije poznate ranjivosti. Kad Expo prijeđe na ispravljenu verziju, taj unos treba ukloniti.
 
 ## CI i Docker
 
@@ -48,7 +49,6 @@ Obnova tokena za fotografije nema vlastiti automatski test i nije isprobana na m
 
 ## Otvoreno
 
-- `npm` u mobilnoj aplikaciji prijavljuje 3 ranjivosti srednje razine. Ponuđeni `npm audit fix --force` ne treba pokretati, jer može instalirati verzije koje nisu usklađene s Expom.
 - ESLint 9 u web aplikaciji više nije podržan, pa ga treba nadograditi.
 
 ## Commitovi
