@@ -1,0 +1,62 @@
+# Sažetak promjena
+
+Stanje: 18. prosinca 2026., commit `e9b0e87`.
+
+Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Router 7. Funkcije su ostale iste, osim
+što mobilna aplikacija sada sama obnavlja istekli token pri prikazu fotografija. Svi testovi prolaze.
+
+## Verzije
+
+| Dio | Prije | Sada |
+|---|---|---|
+| .NET (API, testovi, Docker, CI) | 8 | 10 |
+| ASP.NET Core i EF Core paketi | 8.0.11 | 10.0.16 |
+| Npgsql za EF Core | 8.0.11 | 10.0.4 |
+| Swashbuckle (Swagger) | 6.6.2 | 10.3.1 |
+| xUnit | 2.4.2 | 2.9.3 |
+| Vite | 5 | 8 |
+| React Router | 6 | 7 |
+| `@vitejs/plugin-react` | 4 | 6 |
+
+## Backend
+
+- `Program.cs` je prilagođen novim verzijama: postavke Swaggera i popis mreža kojima API vjeruje iza proxyja.
+- Paket `Microsoft.Bcl.Cryptography` izričito je postavljen na 10.0.16 zbog sigurnosne ispravke (GHSA-jhxf-6qff-p2jg).
+- U dva testna razreda ispravljene su samo oznake za vrijednosti koje mogu biti `null`. Što testovi provjeravaju nije mijenjano.
+- Shema u `launchSettings.json` učitava se preko HTTPS-a, pa VS Code više ne prikazuje upozorenje.
+
+## Mobilna aplikacija
+
+- Ako je token istekao dok je zaslon bio otvoren, aplikacija ga obnavlja i ponovno učitava fotografiju. Prije bi se prikazalo „Nije dostupna”.
+
+## CI i Docker
+
+- GitHub akcije su na novijim verzijama: `checkout` 7, `setup-node` 7, `setup-dotnet` 6 i `upload-artifact` 7.
+- Upute za produkciju koriste zaseban naziv projekta (`-p erez-prod`), pa se produkcijski kontejneri i baza ne miješaju s razvojnima.
+
+## Provjereno
+
+| Provjera | Rezultat |
+|---|---|
+| Backend testovi | 114 od 114 |
+| Prihvatni testovi (Playwright) | 19 od 19 |
+| Web: lint i build | bez grešaka (lint prikazuje 5 upozorenja) |
+| Mobilna aplikacija: provjera tipova | bez grešaka |
+| CI na GitHubu | sva četiri posla prolaze |
+
+Obnova tokena za fotografije nema vlastiti automatski test i nije isprobana na mobitelu.
+
+## Otvoreno
+
+- `npm` u mobilnoj aplikaciji prijavljuje 3 ranjivosti srednje razine. Ponuđeni `npm audit fix --force` ne treba pokretati, jer može instalirati verzije koje nisu usklađene s Expom.
+- ESLint 9 u web aplikaciji više nije podržan, pa ga treba nadograditi.
+
+## Commitovi
+
+| Commit | Datum | Opis |
+|---|---|---|
+| `f177a1d` | 16. 12. 2026. | Prvi commit: ERez na .NET 10 |
+| `aec4d68` | 16. 12. 2026. | Web: nadogradnja na Vite 8 i React Router 7 |
+| `b1ad00f` | 16. 12. 2026. | Mobilna aplikacija: obnova tokena pri učitavanju fotografija |
+| `f4cf501` | 16. 12. 2026. | CI: novije verzije GitHub akcija |
+| `e9b0e87` | 16. 12. 2026. | API: HTTPS adresa sheme u launchSettings.json |
