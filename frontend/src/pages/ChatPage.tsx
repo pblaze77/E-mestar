@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, post, type Job, type Message, type Offer } from '../api'
+import { useConversations } from '../conversations'
+import { LoadMore } from '../LoadMore'
+import { beforeFirst, usePaged } from '../paging'
 import { useAuth } from '../useAuth'
 import { useRealtimeConnected } from '../useRealtimeConnected'
 
@@ -11,19 +14,27 @@ export default function ChatPage() {
   const qc = useQueryClient()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
-  const end = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const fromBottom = useRef(0)
   const live = useRealtimeConnected()
 
   const job = useQuery({ queryKey: ['job', jobId], queryFn: () => api<Job>(`/jobs/${jobId}`) })
   const offers = useQuery({ queryKey: ['offers', jobId], queryFn: () => api<Offer[]>(`/jobs/${jobId}/offers`) })
-  const thread = useQuery({
-    queryKey: ['messages', jobId, userId],
-    queryFn: () => api<Message[]>(`/jobs/${jobId}/messages?withUserId=${userId}`),
-    // Nove poruke stižu kroz SignalR; ako veza ne radi, poruke se dohvaćaju svakih 10 sekundi.
-    refetchInterval: live ? false : 10_000,
-  })
+  // Nove poruke stižu kroz SignalR; ako veza ne radi, poruke se dohvaćaju svakih 10 sekundi.
+  const thread = usePaged<Message>(['messages', jobId, userId], `/jobs/${jobId}/messages?withUserId=${userId}`, beforeFirst, live ? false : 10_000)
+  // Prvi dio sadrži najnovije poruke, a svaki sljedeći starije.
+  const messages = thread.data && [...thread.data.pages].reverse().flatMap(p => p.items)
+  const conversations = useConversations()
 
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [thread.data?.length])
+  // Starije poruke dodaju se na vrh, a pogled ostaje na istoj poruci. Nova poruka na dnu pomiče razgovor do kraja.
+  const firstId = messages?.[0]?.id
+  const lastId = messages?.[messages.length - 1]?.id
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = body.current.scrollHeight - fromBottom.current
+  }, [firstId])
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = body.current.scrollHeight
+  }, [lastId])
 
   // Dohvat razgovora označava poruke pročitanima, pa treba osvježiti i broj nepročitanih u navigaciji.
   useEffect(() => {
@@ -33,7 +44,8 @@ export default function ChatPage() {
   const other = Number(userId)
   const offer = offers.data?.find(o => o.contractorId === other || o.contractorId === user?.id)
   const otherName = job.data?.clientId === other ? job.data.clientName 
-    : offer?.contractorName ?? thread.data?.find(m => m.senderId === other)?.senderName ?? 'Sugovornik'
+    : offer?.contractorName ?? messages?.find(m => m.senderId === other)?.senderName
+      ?? conversations.data?.find(c => c.jobRequestId === Number(jobId) && c.withUserId === other)?.withName ?? 'Sugovornik'
 
   async function send(e: FormEvent) {
     e.preventDefault()
@@ -61,16 +73,16 @@ export default function ChatPage() {
             </span>
           </div>
         </div>
-        <div className="chat-body">
+        <div className="chat-body" ref={body} onScroll={e => { fromBottom.current = e.currentTarget.scrollHeight - e.currentTarget.scrollTop }}>
           {thread.error && <div className="error" role="alert">{(thread.error as Error).message}</div>}
-          {thread.data?.length === 0 && <div className="meta" style={{ textAlign: 'center', color: 'var(--muted)' }}>Još nema poruka.</div>}
-          {thread.data?.map(m => (
+          <LoadMore list={thread} label="Starije poruke" />
+          {messages?.length === 0 && <div className="meta" style={{ textAlign: 'center', color: 'var(--muted)' }}>Još nema poruka.</div>}
+          {messages?.map(m => (
             <div key={m.id} className={`bubble ${m.senderId === user?.id ? 'mine' : ''}`}>
               {m.content}
               <time dateTime={m.sentAt}>{new Date(m.sentAt).toLocaleTimeString('hr-HR', { hour: '2-digit', minute: '2-digit' })}</time>
             </div>
           ))}
-          <div ref={end} />
         </div>
         {error && <div className="error" style={{ margin: '0 12px' }}>{error}</div>}
         <form className="chat-form" onSubmit={send}>

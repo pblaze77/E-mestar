@@ -125,7 +125,7 @@ public class PhotoApiTests : IClassFixture<ApiFactory>
         var id = await PhotoId(upload);
 
         var ivan = await LoginAs("ivan.babic");
-        var seen = (await ivan.GetFromJsonAsync<List<JobDto>>("/api/jobs", Json))!.Single(j => j.Id == job);
+        var seen = (await ivan.GetFromJsonAsync<PageDto<JobDto>>("/api/jobs", Json))!.Items.Single(j => j.Id == job);
         Assert.Equal(new[] { id }, seen.PhotoIds!);
         var photo = await ivan.GetAsync($"/api/photos/{id}");
         Assert.Equal("image/jpeg", photo.Content.Headers.ContentType!.MediaType);

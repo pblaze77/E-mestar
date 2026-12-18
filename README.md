@@ -142,6 +142,17 @@ cd backend/ERez.Api && dotnet run --urls http://localhost:5080
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
+## Straničenje
+
+Popis poslova, popis majstora i poruke u razgovoru API vraća u dijelovima, u obliku `{ items, hasMore }`.
+Zadano je 20 stavki, a parametrom `take` može se zatražiti najviše 50.
+
+| Ruta | Sljedeći dio |
+|---|---|
+| `GET /api/jobs` | `beforeId`: Id zadnjeg prikazanog posla |
+| `GET /api/jobs/{id}/messages?withUserId=…` | `beforeId`: Id najstarije prikazane poruke (prvo stižu najnovije) |
+| `GET /api/contractors` | `skip`: broj već prikazanih majstora |
+
 ## Testovi i pokrivenost
 
 Integracijski testovi koriste zasebnu bazu `erez_test` na istom PostgreSQL poslužitelju.
@@ -152,9 +163,9 @@ dotnet test --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCol
 reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:coverage -reporttypes:Html
 ```
 
-Bez automatski generiranih migracija pokrivenost je 96,6 % linija i 84,0 % grananja (114 testova).
+Bez automatski generiranih migracija pokrivenost je 96,8 % linija i 83,8 % grananja (118 testova).
 
-Prihvatni testovi (Playwright, 19 scenarija) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
+Prihvatni testovi (Playwright, 21 scenarij) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
 a plan testiranja s korisnicima i upitnik SUS u [docs/testiranje/testiranje-s-korisnicima.md](docs/testiranje/testiranje-s-korisnicima.md).
 
 ## Struktura

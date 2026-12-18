@@ -115,7 +115,7 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
         var job = await created.Content.ReadFromJsonAsync<JobDto>(Json);
 
         var marko = await LoginAs("marko.kovac@primjer.hr");
-        var search = await marko.GetFromJsonAsync<List<JobDto>>("/api/jobs?categoryId=1&city=zapre", Json);
+        var search = (await marko.GetFromJsonAsync<PageDto<JobDto>>("/api/jobs?categoryId=1&city=zapre", Json))!.Items;
         Assert.Contains(search!, j => j.Id == job!.Id);
 
         var offer = await marko.PostAsJsonAsync($"/api/jobs/{job!.Id}/offers", new { price = 40, note = "Zamjena mehanizma" });
@@ -157,12 +157,12 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
     public async Task ContractorSearch_FiltersByUrgentAndAvailableDay()
     {
         var ana = await LoginAs("ana.horvat@primjer.hr");
-        var urgent = await ana.GetFromJsonAsync<List<ContractorProfileDto>>("/api/contractors?urgent=true", Json);
+        var urgent = (await ana.GetFromJsonAsync<PageDto<ContractorProfileDto>>("/api/contractors?urgent=true", Json))!.Items;
         Assert.Contains(urgent!, p => p.FullName == "Marko Kovač");
         Assert.DoesNotContain(urgent!, p => p.FullName == "Ivan Babić");
 
         // 20.12.2026. je nedjelja: radi samo Tomislav.
-        var sunday = await ana.GetFromJsonAsync<List<ContractorProfileDto>>("/api/contractors?availableOn=2026-12-20", Json);
+        var sunday = (await ana.GetFromJsonAsync<PageDto<ContractorProfileDto>>("/api/contractors?availableOn=2026-12-20", Json))!.Items;
         Assert.Contains(sunday!, p => p.FullName == "Tomislav Perić");
         Assert.DoesNotContain(sunday!, p => p.FullName == "Marko Kovač");
     }
@@ -246,7 +246,7 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
     public async Task Admin_RevokesVerification_AndRestoresHiddenReview()
     {
         var admin = await LoginAs("admin@primjer.hr");
-        var marko = (await admin.GetFromJsonAsync<List<ContractorProfileDto>>("/api/contractors", Json))!.First(p => p.FullName == "Marko Kovač");
+        var marko = (await admin.GetFromJsonAsync<PageDto<ContractorProfileDto>>("/api/contractors", Json))!.Items.First(p => p.FullName == "Marko Kovač");
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/admin/contractors/{marko.Id}/revoke-verification", null)).StatusCode);
         Assert.False((await admin.GetFromJsonAsync<ContractorProfileDto>($"/api/contractors/{marko.Id}", Json))!.IsVerified);
 
@@ -320,7 +320,7 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
         var job = await petra.GetFromJsonAsync<JobDto>($"/api/jobs/{created.Id}", Json);
         Assert.Equal(JobStatus.Cancelled, job!.Status);
         Assert.Equal("Riješeno", job.CancelReason);
-        Assert.DoesNotContain((await ivan.GetFromJsonAsync<List<JobDto>>("/api/jobs", Json))!, j => j.Id == created.Id);
+        Assert.DoesNotContain((await ivan.GetFromJsonAsync<PageDto<JobDto>>("/api/jobs", Json))!.Items, j => j.Id == created.Id);
     }
 
     [Fact]
@@ -371,7 +371,7 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
         var send = await ana.PostAsJsonAsync($"/api/jobs/{tap.Id}/messages", new { recipientId = markoId, content = "Srijeda odgovara." });
         Assert.Equal(HttpStatusCode.Created, send.StatusCode);
 
-        var thread = (await ana.GetFromJsonAsync<List<MessageDto>>($"/api/jobs/{tap.Id}/messages?withUserId={markoId}", Json))!;
+        var thread = (await ana.GetFromJsonAsync<PageDto<MessageDto>>($"/api/jobs/{tap.Id}/messages?withUserId={markoId}", Json))!.Items;
         Assert.Equal("Srijeda odgovara.", thread.Last().Content);
         Assert.True(thread.Zip(thread.Skip(1)).All(p => p.First.SentAt <= p.Second.SentAt));
     }

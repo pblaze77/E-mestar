@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, post, type Message } from '../api'
+import { useQueryClient } from '@tanstack/react-query'
+import { post, type Message } from '../api'
 import { useAuth } from '../auth'
 import { useRealtimeConnected } from '../realtime'
 import type { RootStackParamList } from '../navigation'
-import { Button, colors, Empty, Notice, s } from '../ui'
+import { beforeFirst, loadNext, usePaged } from '../paging'
+import { Button, colors, Empty, ListFooter, Notice, s } from '../ui'
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>
 
@@ -18,12 +19,9 @@ export default function ChatScreen({ route }: Props) {
   const live = useRealtimeConnected()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
-  const list = useRef<FlatList<Message>>(null)
-  const thread = useQuery({
-    queryKey: ['messages', jobId, userId],
-    queryFn: () => api<Message[]>(`/jobs/${jobId}/messages?withUserId=${userId}`),
-    refetchInterval: live ? false : 10_000,
-  })
+  const thread = usePaged<Message>(['messages', jobId, userId], `/jobs/${jobId}/messages?withUserId=${userId}`, beforeFirst, live ? false : 10_000)
+  // Popis je okrenut: najnovija poruka je prva i na dnu zaslona, a starije se učitavaju listanjem prema gore.
+  const messages = thread.data?.pages.flatMap(p => [...p.items].reverse()) ?? []
 
   // Dohvat razgovora označava poruke pročitanima, pa treba osvježiti i broj nepročitanih.
   useEffect(() => {
@@ -45,14 +43,19 @@ export default function ChatScreen({ route }: Props) {
 
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      {messages.length === 0 && (
+        <View style={s.content}>
+          {thread.data ? <Empty text="Još nema poruka. Napišite prvu." /> : thread.error ? <Notice text={(thread.error as Error).message} /> : null}
+        </View>
+      )}
       <FlatList
-        ref={list}
+        inverted
         style={{ flex: 1 }}
-        contentContainerStyle={[s.content, { flexGrow: 1 }]}
-        data={thread.data ?? []}
+        contentContainerStyle={s.content}
+        data={messages}
         keyExtractor={m => String(m.id)}
-        onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-        ListEmptyComponent={thread.data ? <Empty text="Još nema poruka. Napišite prvu." /> : thread.error ? <Notice text={(thread.error as Error).message} /> : undefined}
+        onEndReached={loadNext(thread)}
+        ListFooterComponent={<ListFooter list={thread} />}
         renderItem={({ item: m }) => {
           const mine = m.senderId === user?.id
           return (

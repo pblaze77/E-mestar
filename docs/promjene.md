@@ -1,9 +1,10 @@
 # Sažetak promjena
 
-Stanje: 18. prosinca 2026., commit `e9b0e87`.
+Stanje: 19. prosinca 2026.
 
-Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Router 7. Funkcije su ostale iste, osim
-što mobilna aplikacija sada sama obnavlja istekli token pri prikazu fotografija. Svi testovi prolaze.
+Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Router 7. Nova su dva
+ponašanja: dugi se popisi učitavaju u dijelovima, a mobilna aplikacija sama obnavlja istekli token pri prikazu
+fotografija. Svi testovi prolaze.
 
 ## Verzije
 
@@ -27,14 +28,18 @@ Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Rou
 - U dva testna razreda ispravljene su samo oznake za vrijednosti koje mogu biti `null`. Što testovi provjeravaju nije mijenjano.
 - Shema u `launchSettings.json` učitava se preko HTTPS-a, pa VS Code više ne prikazuje upozorenje.
 
+- Popis poslova, popis majstora i poruke u razgovoru vraćaju se po 20 stavki. Odgovor tih ruta više nije obična lista, nego `{ items, hasMore }`, pa stariju mobilnu aplikaciju treba ponovno učitati.
+
 ## Web aplikacija
 
+- Na popisima poslova i majstora postoji gumb „Učitaj još”, a u razgovoru „Starije poruke”. Razgovor se otvara na najnovijim porukama.
 - ESLint je nadograđen s verzije 9 na 10, zajedno s dodacima. Lint više ne prikazuje ni greške ni upozorenja.
 - Hookovi i pomoćne funkcije premješteni su iz datoteka s komponentama u `useAuth.ts`, `useRealtimeConnected.ts` i `prices.ts`.
 - Prikaz fotografija i obrazac „Moj profil” uređeni su prema novim pravilima za React. Za korisnika rade isto kao prije.
 
 ## Mobilna aplikacija
 
+- Poslovi, majstori i starije poruke učitavaju se sami pri pomicanju popisa.
 - Ako je token istekao dok je zaslon bio otvoren, aplikacija ga obnavlja i ponovno učitava fotografiju. Prije bi se prikazalo „Nije dostupna”.
 - Expo je na verziji 58.1.4. Paket `minimatch`, koji koristi Expov alat `@expo/fingerprint`, u `package.json` je (pod `overrides`) postavljen na 11.0.8 ili noviji, jer Expo još povlači verziju s dvije poznate ranjivosti. Kad Expo prijeđe na ispravljenu verziju, taj unos treba ukloniti.
 
@@ -47,13 +52,14 @@ Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Rou
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 114 od 114 |
-| Prihvatni testovi (Playwright) | 19 od 19 |
+| Backend testovi | 118 od 118 |
+| Prihvatni testovi (Playwright) | 21 od 21 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |
 
-Obnova tokena za fotografije nema vlastiti automatski test i nije isprobana na mobitelu.
+Obnova tokena za fotografije nema vlastiti automatski test i nije isprobana na mobitelu. Na mobitelu još nije isprobano ni
+učitavanje popisa u dijelovima.
 
 ## Commitovi
 

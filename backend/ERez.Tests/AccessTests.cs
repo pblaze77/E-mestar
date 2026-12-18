@@ -201,7 +201,7 @@ public class AccessTests : IClassFixture<ApiFactory>
         await ivan.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 35.5, note = "" });
 
         async Task<bool> Marked(HttpClient client) =>
-            (await client.GetFromJsonAsync<List<JobDto>>("/api/jobs", Json))!.Single(j => j.Id == job).HasMyOffer;
+            (await client.GetFromJsonAsync<PageDto<JobDto>>("/api/jobs", Json))!.Items.Single(j => j.Id == job).HasMyOffer;
         Assert.True(await Marked(ivan));
         Assert.False(await Marked(marko));
 

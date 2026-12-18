@@ -8,9 +8,10 @@ import {
 } from '../api'
 import { useAuth } from '../auth'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
+import { afterCount, afterLast, loadNext, usePaged } from '../paging'
 import { PhotoStrip } from '../photos'
 import {
-  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
+  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, ListFooter, Loading, Meta, Notice,
   PriceRangeBox, s, Tag, usePriceRange,
 } from '../ui'
 
@@ -30,13 +31,15 @@ export function ContractorsScreen() {
   if (today) params.set('availableOn', todayIso())
   if (urgent) params.set('urgent', 'true')
   if (verifiedOnly) params.set('verifiedOnly', 'true')
-  const list = useQuery({ queryKey: ['contractors', params.toString()], queryFn: () => api<ContractorProfile[]>(`/contractors?${params}`) })
+  const list = usePaged<ContractorProfile>(['contractors', params.toString()], `/contractors?${params}`, afterCount)
 
   return (
     <FlatList
       style={s.screen}
       contentContainerStyle={s.content}
-      data={list.data ?? []}
+      data={list.data?.pages.flatMap(p => p.items) ?? []}
+      onEndReached={loadNext(list)}
+      ListFooterComponent={<ListFooter list={list} />}
       keyExtractor={p => String(p.id)}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
@@ -178,13 +181,15 @@ export function BrowseJobsScreen() {
   const params = new URLSearchParams()
   if (categoryId) params.set('categoryId', String(categoryId))
   if (city) params.set('city', city)
-  const jobs = useQuery({ queryKey: ['jobs', 'search', params.toString()], queryFn: () => api<Job[]>(`/jobs?${params}`) })
+  const jobs = usePaged<Job>(['jobs', 'search', params.toString()], `/jobs?${params}`, afterLast)
 
   return (
     <FlatList
       style={s.screen}
       contentContainerStyle={s.content}
-      data={jobs.data ?? []}
+      data={jobs.data?.pages.flatMap(p => p.items) ?? []}
+      onEndReached={loadNext(jobs)}
+      ListFooterComponent={<ListFooter list={jobs} />}
       keyExtractor={j => String(j.id)}
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={jobs.isRefetching} onRefresh={() => { void jobs.refetch() }} />}

@@ -28,17 +28,29 @@ public class JobsController : ApiControllerBase
     public async Task<IEnumerable<CategoryDto>> Categories() =>
         await _db.ServiceCategories.OrderBy(c => c.Id).Select(c => new CategoryDto(c.Id, c.Name)).ToListAsync();
 
-    /// <summary>Pretraga otvorenih zahtjeva prema vrsti usluge, lokaciji i tekstu (za majstore).</summary>
+    /// <summary>
+    /// Pretraga otvorenih zahtjeva prema vrsti usluge, lokaciji i tekstu (za majstore), najnoviji prvi.
+    /// Za sljedeći dio popisa beforeId je oznaka zadnjeg dohvaćenog zahtjeva, pa novi zahtjevi ne pomiču popis.
+    /// </summary>
     [Authorize(Roles = $"{nameof(UserRole.Contractor)},{nameof(UserRole.Admin)}")]
     [HttpGet("jobs")]
-    public async Task<IEnumerable<JobDto>> Search([FromQuery] int? categoryId, [FromQuery] string? city, [FromQuery] string? q)
+    public async Task<ActionResult<PageDto<JobDto>>> Search(
+        [FromQuery] int? categoryId, [FromQuery] string? city, [FromQuery] string? q,
+        [FromQuery] int? beforeId, [FromQuery] int take = Paging.DefaultSize)
     {
         var query = _db.JobRequests.Where(j => j.Status == JobStatus.Open);
         if (categoryId is not null) query = query.Where(j => j.ServiceCategoryId == categoryId);
         if (!string.IsNullOrWhiteSpace(city)) query = query.Where(j => EF.Functions.ILike(j.City, $"%{city.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(j => EF.Functions.ILike(j.Title, $"%{q.Trim()}%") || EF.Functions.ILike(j.Description, $"%{q.Trim()}%"));
-        return await Project(query.OrderByDescending(j => j.CreatedAt)).ToListAsync();
+        if (beforeId is not null)
+        {
+            // zahtjev u međuvremenu možda više nije otvoren, ali i dalje određuje mjesto na popisu
+            var last = await _db.JobRequests.Where(j => j.Id == beforeId).Select(j => (DateTime?)j.CreatedAt).FirstOrDefaultAsync();
+            if (last is null) return BadRequest(new { message = "Nepostojeći nastavak popisa." });
+            query = query.Where(j => j.CreatedAt < last || (j.CreatedAt == last && j.Id < beforeId));
+        }
+        return await Project(query.OrderByDescending(j => j.CreatedAt).ThenByDescending(j => j.Id)).ToPageAsync(take);
     }
 
     [HttpGet("jobs/mine")]

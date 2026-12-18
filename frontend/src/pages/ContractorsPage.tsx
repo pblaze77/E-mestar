@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, todayIso, type Category, type ContractorProfile } from '../api'
 import { AvailabilityTag } from '../components'
+import { LoadMore } from '../LoadMore'
+import { afterCount, usePaged } from '../paging'
 
 export default function ContractorsPage() {
   const [categoryId, setCategoryId] = useState('')
@@ -17,7 +19,8 @@ export default function ContractorsPage() {
   if (day) params.set('availableOn', day)
   if (urgent) params.set('urgent', 'true')
   if (verifiedOnly) params.set('verifiedOnly', 'true')
-  const list = useQuery({ queryKey: ['contractors', params.toString()], queryFn: () => api<ContractorProfile[]>(`/contractors?${params}`) })
+  const list = usePaged<ContractorProfile>(['contractors', params.toString()], `/contractors?${params}`, afterCount)
+  const shown = list.data?.pages.flatMap(p => p.items)
 
   return (
     <>
@@ -38,9 +41,9 @@ export default function ContractorsPage() {
         <button className={`chip ${verifiedOnly ? 'on' : ''}`} aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly(v => !v)}>Samo provjereni</button>
       </div>
       {list.error && <div className="error" role="alert">{(list.error as Error).message}</div>}
-      {list.data?.length === 0 && <div className="empty">Nema majstora za odabrane filtre.</div>}
+      {shown?.length === 0 && <div className="empty">Nema majstora za odabrane filtre.</div>}
       <div className="grid">
-        {list.data?.map(p => (
+        {shown?.map(p => (
           <Link key={p.id} to={`/majstori/${p.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
             <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
               <div className="avatar">{p.fullName.split(' ').map(s => s[0]).join('')}</div>
@@ -58,6 +61,7 @@ export default function ContractorsPage() {
           </Link>
         ))}
       </div>
+      <LoadMore list={list} />
     </>
   )
 }

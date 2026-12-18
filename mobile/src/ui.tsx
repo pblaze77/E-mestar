@@ -58,6 +58,13 @@ export function Loading() {
   return <View style={{ padding: 32 }}><ActivityIndicator color={colors.accent} /></View>
 }
 
+/** Podnožje popisa koji se učitava u dijelovima. */
+export function ListFooter({ list }: { list: { isFetchingNextPage: boolean; isFetchNextPageError: boolean; fetchNextPage: () => unknown } }) {
+  if (list.isFetchingNextPage) return <Loading />
+  if (list.isFetchNextPageError) return <Button small title="Učitavanje nije uspjelo. Pokušajte ponovno" onPress={() => { list.fetchNextPage() }} />
+  return null
+}
+
 export function Empty({ text }: { text: string }) {
   return <Text style={s.empty}>{text}</Text>
 }

@@ -282,6 +282,54 @@ test.describe('Z4 Poruke prije ponude', () => {
   })
 })
 
+test.describe('Straničenje dugih popisa', () => {
+  test('PT-20 majstor učitava ostatak dugog popisa poslova', async ({ page }) => {
+    const client = await apiAs(await apiRegister('Client'))
+    const title = unique('Dug popis')
+    for (let i = 1; i <= 25; i++) await createJob(client, { title: `${title} br. ${i}.` })
+
+    await login(page, users.ivan)
+    await page.goto('/poslovi')
+    await page.getByLabel('Pretraga').fill(title)
+    const cards = page.locator('article.card', { hasText: title })
+    await expect(cards).toHaveCount(20)
+    await expect(cards.first()).toContainText('br. 25.')
+    await page.getByRole('button', { name: 'Učitaj još' }).click()
+    await expect(cards).toHaveCount(25)
+    await expect(cards.last()).toContainText('br. 1.')
+    await expect(page.getByRole('button', { name: 'Učitaj još' })).toHaveCount(0)
+  })
+
+  test('PT-21 razgovor prikazuje najnovije poruke, a starije na zahtjev', async ({ page }) => {
+    const client = await apiAs(await apiRegister('Client'))
+    const ivan = await apiAs(users.ivan)
+    const job = await createJob(client, { title: unique('Dug razgovor') })
+    for (let i = 1; i <= 25; i++) {
+      const res = await ivan.api.post(`/api/jobs/${job.id}/messages`, { data: { recipientId: client.id, content: `Poruka br. ${i}.` } })
+      expect(res.ok()).toBeTruthy()
+    }
+
+    await login(page, client.email)
+    await page.goto(`/poruke/${job.id}/${ivan.id}`)
+    const bubbles = page.locator('.bubble')
+    await expect(bubbles).toHaveCount(20)
+    await expect(bubbles.last()).toContainText('br. 25.')
+    await expect(bubbles.last()).toBeInViewport()
+
+    await page.getByRole('button', { name: 'Starije poruke' }).click()
+    await expect(bubbles).toHaveCount(25)
+    await expect(bubbles.first()).toContainText('br. 1.')
+    // pogled ostaje na poruci koja je prije bila prva
+    await expect(page.locator('.bubble', { hasText: 'br. 6.' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Starije poruke' })).toHaveCount(0)
+
+    await page.getByLabel('Poruka', { exact: true }).fill('Hvala na svemu.')
+    await page.getByRole('button', { name: 'Pošalji' }).click()
+    await expect(page.locator('.bubble', { hasText: 'Hvala na svemu.' })).toBeInViewport()
+    await expect(bubbles).toHaveCount(26)
+  })
+})
+
 test.describe('Z5 Ocjenjivanje i recenzije', () => {
   test('PT-09 klijent ocjenjuje majstora nakon završenog posla', async ({ page }) => {
     const ana = await apiAs(users.ana)

@@ -27,27 +27,35 @@ public class ContractorsController : ApiControllerBase
     /// <summary>
     /// Pretraga majstora prema vrsti usluge, lokaciji i dostupnosti.
     /// availableOn vraća samo majstore koji rade tog dana, urgent samo one koji primaju hitne intervencije,
-    /// verifiedOnly samo provjerene profile.
+    /// verifiedOnly samo provjerene profile. Provjereni i bolje ocijenjeni su prvi; skip je broj već dohvaćenih.
     /// </summary>
     [HttpGet]
-    public async Task<IEnumerable<ContractorProfileDto>> Search(
+    public async Task<PageDto<ContractorProfileDto>> Search(
         [FromQuery] int? categoryId, [FromQuery] string? city,
-        [FromQuery] DateOnly? availableOn, [FromQuery] bool urgent = false, [FromQuery] bool verifiedOnly = false)
+        [FromQuery] DateOnly? availableOn, [FromQuery] bool urgent = false, [FromQuery] bool verifiedOnly = false,
+        [FromQuery] int skip = 0, [FromQuery] int take = Paging.DefaultSize)
     {
-        var q = Profiles();
+        IQueryable<ContractorProfile> q = _db.ContractorProfiles;
         if (categoryId is not null) q = q.Where(p => p.Services.Any(s => s.ServiceCategoryId == categoryId));
         if (!string.IsNullOrWhiteSpace(city))
             q = q.Where(p => EF.Functions.ILike(p.ServiceArea, $"%{city.Trim()}%") || EF.Functions.ILike(p.User.City, $"%{city.Trim()}%"));
         if (urgent) q = q.Where(p => p.AcceptsUrgent);
         if (verifiedOnly) q = q.Where(p => p.IsVerified);
 
-        var list = await q.ToListAsync();
-        if (availableOn is { } day) list = list.Where(p => Availability.IsAvailableOn(p, day)).ToList();
+        // Poredak i dostupnost računaju se iz osnovnih podataka, a cijeli profili dohvaćaju se samo za traženi dio popisa.
+        var found = await q.AsNoTracking()
+            .Select(p => new { Profile = p, Rating = p.Reviews.Where(r => !r.IsHidden).Average(r => (double?)r.Rating) ?? 0 })
+            .ToListAsync();
+        if (availableOn is { } day) found = found.Where(x => Availability.IsAvailableOn(x.Profile, day)).ToList();
+
+        var size = Paging.Size(take);
+        var start = Math.Max(skip, 0);
+        var ids = found.OrderByDescending(x => x.Profile.IsVerified).ThenByDescending(x => Math.Round(x.Rating, 1)).ThenBy(x => x.Profile.Id)
+            .Skip(start).Take(size).Select(x => x.Profile.Id).ToList();
 
         var today = Availability.Today();
-        return list.Select(p => ToDto(p, today))
-            .OrderByDescending(p => p.IsVerified)
-            .ThenByDescending(p => p.AverageRating ?? 0);
+        var page = (await Profiles().Where(p => ids.Contains(p.Id)).ToListAsync()).ToDictionary(p => p.Id);
+        return new(ids.Where(page.ContainsKey).Select(id => ToDto(page[id], today)).ToList(), found.Count - start > size);
     }
 
     [HttpGet("{id:int}")]

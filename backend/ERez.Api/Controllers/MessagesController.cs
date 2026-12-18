@@ -45,9 +45,13 @@ public class MessagesController : ApiControllerBase
             $"{m.Other.FirstName} {m.Other.LastName}", m.Content, m.FromMe, m.SentAt, unread[m.Id]));
     }
 
-    /// <summary>Razgovor trenutnog korisnika s drugom stranom u okviru jednog zahtjeva.</summary>
+    /// <summary>
+    /// Razgovor trenutnog korisnika s drugom stranom u okviru jednog zahtjeva. Vraća najnovije poruke, poredane od starije
+    /// prema novijoj. Za starije poruke beforeId je oznaka najstarije dohvaćene.
+    /// </summary>
     [HttpGet]
-    public async Task<IEnumerable<MessageDto>> Thread(int jobId, [FromQuery] int withUserId)
+    public async Task<ActionResult<PageDto<MessageDto>>> Thread(
+        int jobId, [FromQuery] int withUserId, [FromQuery] int? beforeId, [FromQuery] int take = Paging.DefaultSize)
     {
         var me = CurrentUserId;
         var unread = await _db.Messages
@@ -56,13 +60,21 @@ public class MessagesController : ApiControllerBase
         unread.ForEach(m => m.IsRead = true);
         await _db.SaveChangesAsync();
 
-        return await _db.Messages
-            .Where(m => m.JobRequestId == jobId &&
-                        ((m.SenderId == me && m.RecipientId == withUserId) || (m.SenderId == withUserId && m.RecipientId == me)))
-            .OrderBy(m => m.SentAt)
+        var thread = _db.Messages.Where(m => m.JobRequestId == jobId &&
+            ((m.SenderId == me && m.RecipientId == withUserId) || (m.SenderId == withUserId && m.RecipientId == me)));
+        var older = thread;
+        if (beforeId is not null)
+        {
+            var last = await thread.Where(m => m.Id == beforeId).Select(m => (DateTime?)m.SentAt).FirstOrDefaultAsync();
+            if (last is null) return BadRequest(new { message = "Nepostojeći nastavak popisa." });
+            older = thread.Where(m => m.SentAt < last || (m.SentAt == last && m.Id < beforeId));
+        }
+        var page = await older.OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id)
             .Select(m => new MessageDto(m.Id, m.JobRequestId, m.SenderId,
                 m.Sender.FirstName + " " + m.Sender.LastName, m.RecipientId, m.Content, m.SentAt))
-            .ToListAsync();
+            .ToPageAsync(take);
+        page.Items.Reverse();
+        return page;
     }
 
     [HttpPost]

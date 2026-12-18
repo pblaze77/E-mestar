@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, offersText, post, timeAgo, urgencyLabel, type Category, type Job } from '../api'
 import { useAuth } from '../useAuth'
+import { LoadMore } from '../LoadMore'
+import { afterLast, usePaged } from '../paging'
 import { PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox } from '../components'
 import { usePriceRange } from '../prices'
@@ -28,7 +30,8 @@ export default function BrowseJobsPage() {
   if (categoryId) params.set('categoryId', categoryId)
   if (city) params.set('city', city)
   if (q) params.set('q', q)
-  const jobs = useQuery({ queryKey: ['jobs', 'search', params.toString()], queryFn: () => api<Job[]>(`/jobs?${params}`) })
+  const jobs = usePaged<Job>(['jobs', 'search', params.toString()], `/jobs?${params}`, afterLast)
+  const shown = jobs.data?.pages.flatMap(p => p.items)
 
   async function send(jobId: number) {
     setMsg(null)
@@ -60,9 +63,9 @@ export default function BrowseJobsPage() {
       </div>
       {msg && <div className={msg.ok ? 'success' : 'error'} style={{ marginBottom: 16 }}>{msg.text}</div>}
       {jobs.error && <div className="error" role="alert">{(jobs.error as Error).message}</div>}
-      {jobs.data?.length === 0 && <div className="empty">Nema otvorenih poslova za odabrane filtre.</div>}
+      {shown?.length === 0 && <div className="empty">Nema otvorenih poslova za odabrane filtre.</div>}
       <div className="grid">
-        {jobs.data?.map(j => (
+        {shown?.map(j => (
           <article key={j.id} className="card">
             <div className="row">
               <span className="tag">{j.serviceCategory}</span>
@@ -99,6 +102,7 @@ export default function BrowseJobsPage() {
           </article>
         ))}
       </div>
+      <LoadMore list={jobs} />
     </>
   )
 }

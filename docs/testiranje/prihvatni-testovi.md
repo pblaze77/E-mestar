@@ -26,6 +26,8 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-14 | Postoji račun | pet puta upiše pogrešnu lozinku | račun je privremeno zaključan, i za ispravnu lozinku |
 | | PT-18 | Ana ima zahtjev s ponudom | drugi klijent otvori njegovu adresu, a drugi majstor zatraži ponude | klijent dobiva poruku da nema pristup, a majstor ne vidi tuđu ponudu |
 | | PT-19 | API vraća pogrešku | majstor otvori popis poslova | vidi poruku o pogrešci, a ne prazan popis |
+| Dugi popisi (nije u prijavi teme) | PT-20 | Postoji 25 poslova s istim naslovom | majstor otvori popis i odabere „Učitaj još” | prvo vidi 20 najnovijih, a zatim svih 25 |
+| | PT-21 | Razgovor ima 25 poruka | klijent ga otvori i odabere „Starije poruke” | prvo vidi 20 najnovijih, a nakon učitavanja starijih ostaje na istom mjestu u razgovoru |
 | Dodatno (nije u prijavi teme) | PT-16 | Postoje zahtjevi i ponude iz različitih razdoblja | administrator otvori statistiku i promijeni razdoblje | brojke odgovaraju razdoblju i rastu nakon novog zahtjeva i ponude, a klijent nema pristup |
 
 Hashiranje lozinki ne vidi se kroz sučelje. Lozinke se spremaju BCrypt algoritmom (`AuthController`, `AuthService`).
@@ -50,8 +52,8 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-16. prosinca 2026., lokalno u Dockeru: svih 19 scenarija prolazi, izvedeno dvaput zaredom nad istom bazom (38 od 38).
+19. prosinca 2026., lokalno u Dockeru: prolazi svih 21 scenarija.
 
-Prvo izvođenje otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
+Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek
 nakon učitavanja, a kasnija osvježavanja ne diraju nespremljene izmjene.
