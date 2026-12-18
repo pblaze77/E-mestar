@@ -7,7 +7,7 @@ import { useAuth } from '../auth'
 import { useRealtimeConnected } from '../realtime'
 import type { RootStackParamList } from '../navigation'
 import { beforeFirst, loadNext, usePaged } from '../paging'
-import { Button, colors, Empty, ListFooter, Notice, s } from '../ui'
+import { Button, colors, Empty, ListFooter, Loading, Notice, s } from '../ui'
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>
 
@@ -45,7 +45,7 @@ export default function ChatScreen({ route }: Props) {
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       {messages.length === 0 && (
         <View style={s.content}>
-          {thread.data ? <Empty text="Još nema poruka. Napišite prvu." /> : thread.error ? <Notice text={(thread.error as Error).message} /> : null}
+          {thread.data ? <Empty text="Još nema poruka. Napišite prvu." /> : thread.error ? <Notice text={(thread.error as Error).message} /> : <Loading />}
         </View>
       )}
       <FlatList

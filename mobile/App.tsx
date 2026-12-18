@@ -75,7 +75,7 @@ function Root() {
   if (loading) return <Loading />
   const signedIn = user && user.role !== 'Admin'
   return (
-    <Stack.Navigator screenOptions={{ headerTintColor: colors.accent, headerTitleStyle: { color: colors.text } }}>
+    <Stack.Navigator screenOptions={{ headerBackTitle: 'Natrag', headerTintColor: colors.accent, headerTitleStyle: { color: colors.text } }}>
       {!signedIn ? (
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
       ) : (
