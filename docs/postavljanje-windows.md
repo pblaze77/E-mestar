@@ -102,7 +102,7 @@ docker compose up -d
 |---|---|
 | `File 'expo/tsconfig.base' not found` | Paketi nisu instalirani: `npm.cmd ci` u mapi `mobile`. Ako greška ostane, u VS Codeu otvorite neku `.ts` datoteku i pokrenite **TypeScript: Restart TS Server** (`Ctrl+Shift+P`). |
 | `Cannot find name 'process'` ili `'Buffer'` u `e2e` | Paketi nisu instalirani: `npm.cmd ci` u mapi `e2e`. U `e2e/tsconfig.json` mora ostati `"types": ["node"]`. |
-| `Cannot find name 'node:assert'` u datoteci iz `node_modules` | Nije greška projekta. Zatvorite tu datoteku. |
+| `Cannot find name 'node:assert'`, `Duplicate identifier 'PropertyDecorator'` ili slična greška u datoteci iz `node_modules` | Nije greška projekta. Zatvorite tu datoteku. Ako greška ostane, pokrenite **TypeScript: Restart TS Server** (`Ctrl+Shift+P`). |
 | `node` ili `npm` nije prepoznat | Node.js nije instaliran ili VS Code nije ponovno pokrenut nakon instalacije. |
 | `failed to connect to the docker API` | Docker Desktop nije pokrenut. |
 | Dio backend testova pada uz grešku `Npgsql` pri spajanju | Baza nije pokrenuta: `docker compose up -d --wait db`. |
