@@ -75,6 +75,9 @@ Radni tok `.github/workflows/ci.yml` pokreće se na svaki push i pull request:
 | mobile | TypeScript i Android bundle (Expo) |
 | docker | gradi i pokreće cijeli sustav te provjerava HTTP, HTTPS, sigurnosna zaglavlja i prijavu, a zatim izvodi prihvatne testove |
 
+Dependabot (`.github/dependabot.yml`) jednom mjesečno otvara pull requestove s novim verzijama paketa. Pakete čiju verziju
+određuje Expo ne dira, nego se oni nadograđuju naredbom `npx expo install --fix` u mapi `mobile`.
+
 ## Funkcije povjerenja i transparentnosti cijena
 
 - **Dostupnost majstora:** radni dani, primanje hitnih intervencija i razdoblje nedostupnosti. Pretraga majstora filtrira po danu (`availableOn`), hitnosti (`urgent`) i provjerenim profilima (`verifiedOnly`).
