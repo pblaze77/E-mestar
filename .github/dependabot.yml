@@ -12,6 +12,9 @@ updates:
       timezone: Europe/Zagreb
     open-pull-requests-limit: 3
     groups:
+      # moraju imati istu glavnu verziju, pa i velike nadogradnje stižu zajedno
+      eslint:
+        patterns: [eslint, "@eslint/js"]
       web:
         update-types: [minor, patch]
     ignore:
