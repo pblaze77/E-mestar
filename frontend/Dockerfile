@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build
 
 # Faza 2: posluživanje preko Nginxa (HTTP i HTTPS), koji /api i /hubs prosljeđuje backendu
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 RUN apk add --no-cache openssl && rm /etc/nginx/conf.d/default.conf
 COPY nginx/templates/ /etc/nginx/templates/
 COPY nginx/snippets/ /etc/nginx/snippets/
