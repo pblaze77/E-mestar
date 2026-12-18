@@ -12,7 +12,7 @@ import LoginScreen from './src/screens/LoginScreen'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
 import ConversationsScreen from './src/screens/ConversationsScreen'
-import { useConversations } from './src/conversations'
+import { useUnreadCount } from './src/conversations'
 import { RealtimeProvider } from './src/realtime'
 import { JobOffersScreen, MyJobsScreen, NewJobScreen } from './src/screens/ClientScreens'
 import { BrowseJobsScreen, ContractorProfileScreen, ContractorsScreen, MyProfileScreen } from './src/screens/ContractorScreens'
@@ -42,7 +42,7 @@ const tabOptions = {
 
 /** Ikone u donjoj traci su isključene, pa se broj nepročitanih poruka prikazuje u nazivu kartice. */
 function useMessagesOptions() {
-  const unread = useConversations().data?.reduce((sum, c) => sum + c.unread, 0)
+  const unread = useUnreadCount().data
   return { title: 'Poruke', tabBarLabel: unread ? `Poruke (${unread})` : 'Poruke' }
 }
 

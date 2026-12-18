@@ -330,6 +330,38 @@ test.describe('Straničenje dugih popisa', () => {
   })
 })
 
+test.describe('Straničenje razgovora', () => {
+  test('PT-22 klijent učitava ostatak popisa razgovora', async ({ page }) => {
+    const client = await apiAs(await apiRegister('Client'))
+    const ivan = await apiAs(users.ivan)
+    const title = unique('Razgovor')
+    for (let i = 1; i <= 22; i++) {
+      const job = await createJob(client, { title: `${title} br. ${i}.` })
+      const res = await ivan.api.post(`/api/jobs/${job.id}/messages`, { data: { recipientId: client.id, content: `Pitanje ${i}.` } })
+      expect(res.ok()).toBeTruthy()
+    }
+
+    await login(page, client.email)
+    const nav = page.getByRole('navigation', { name: 'Glavna navigacija' })
+    // broj nepročitanih obuhvaća i razgovore koji još nisu učitani
+    await expect(nav.getByLabel('Nepročitano: 22')).toBeVisible()
+    await page.goto('/poruke')
+    const list = page.locator('a.conversation')
+    await expect(list).toHaveCount(20)
+    await expect(list.first()).toContainText('br. 22.')
+    await page.getByRole('button', { name: 'Učitaj još' }).click()
+    await expect(list).toHaveCount(22)
+    await expect(page.getByRole('button', { name: 'Učitaj još' })).toHaveCount(0)
+
+    await list.last().click()
+    await expect(page).toHaveURL(/\/poruke\/\d+\/\d+$/)
+    await expect(list).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Ivan Babić' })).toBeVisible()
+    await expect(page.locator('.bubble')).toContainText('Pitanje 1.')
+    await expect(nav.getByLabel('Nepročitano: 21')).toBeVisible()
+  })
+})
+
 test.describe('Z5 Ocjenjivanje i recenzije', () => {
   test('PT-09 klijent ocjenjuje majstora nakon završenog posla', async ({ page }) => {
     const ana = await apiAs(users.ana)

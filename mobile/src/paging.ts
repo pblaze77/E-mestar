@@ -22,6 +22,8 @@ const lastPage = <T,>(pages: Page<T>[]) => pages[pages.length - 1].items
 
 /** Nastavak iza zadnjeg učitanog zapisa (popis poslova). */
 export const afterLast = (pages: Page<{ id: number }>[]) => `beforeId=${lastPage(pages)[lastPage(pages).length - 1].id}`
+/** Razgovori nakon zadnjeg učitanog, prema njegovoj zadnjoj poruci. */
+export const afterLastMessage = (pages: Page<{ lastMessageId: number }>[]) => `beforeId=${lastPage(pages)[lastPage(pages).length - 1].lastMessageId}`
 /** Nastavak prema broju učitanih zapisa (popis majstora). */
 export const afterCount = (pages: Page<unknown>[]) => `skip=${pages.reduce((n, p) => n + p.items.length, 0)}`
 /** Poruke prije najstarije učitane (razgovor). */

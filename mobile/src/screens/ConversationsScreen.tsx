@@ -2,7 +2,8 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { timeAgo } from '../api'
 import { useConversations } from '../conversations'
 import { useRootNavigation } from '../navigation'
-import { Avatar, Card, colors, Empty, Loading, Meta, Notice, s } from '../ui'
+import { loadNext } from '../paging'
+import { Avatar, Card, colors, Empty, ListFooter, Loading, Meta, Notice, s } from '../ui'
 
 /** Svi razgovori korisnika; nepročitani su istaknuti. */
 export default function ConversationsScreen() {
@@ -12,7 +13,9 @@ export default function ConversationsScreen() {
     <FlatList
       style={s.screen}
       contentContainerStyle={s.content}
-      data={list.data ?? []}
+      data={list.data?.pages.flatMap(p => p.items) ?? []}
+      onEndReached={loadNext(list)}
+      ListFooterComponent={<ListFooter list={list} />}
       keyExtractor={c => `${c.jobRequestId}-${c.withUserId}`}
       refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => { void list.refetch() }} />}
       ListHeaderComponent={list.error ? <Notice text={(list.error as Error).message} /> : list.isLoading ? <Loading /> : undefined}

@@ -17,7 +17,7 @@ import AdminReviewsPage from './pages/AdminReviewsPage'
 import AdminStatisticsPage from './pages/AdminStatisticsPage'
 import MyOffersPage from './pages/MyOffersPage'
 import ConversationsPage from './pages/ConversationsPage'
-import { useConversations } from './conversations'
+import { useUnreadCount } from './conversations'
 import { useRealtimeConnected } from './useRealtimeConnected'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Verification } from './api'
@@ -31,7 +31,7 @@ function PendingBadge() {
 }
 
 function UnreadBadge() {
-  const count = useConversations().data?.reduce((sum, c) => sum + c.unread, 0)
+  const count = useUnreadCount().data
   return count ? <span className="badge" aria-label={`Nepročitano: ${count}`}>{count}</span> : null
 }
 

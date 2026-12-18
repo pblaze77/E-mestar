@@ -162,4 +162,49 @@ public class PagingTests : IClassFixture<ApiFactory>
         // oznaka poruke iz drugog razgovora nije valjan nastavak
         Assert.Equal(HttpStatusCode.BadRequest, (await ana.GetAsync($"{url}&beforeId={foreign.Id}")).StatusCode);
     }
+
+    [Fact]
+    public async Task Conversations_ArePaged_AndUnreadCountCoversAll()
+    {
+        var (marko, markoId) = await LoginAs("marko.kovac");
+        var at = new DateTime(2026, 2, 1, 12, 0, 0, DateTimeKind.Utc);
+        await Save(db =>
+        {
+            var hash = db.Users.Single(u => u.Email == "ana.horvat@primjer.hr").PasswordHash;
+            db.Users.Add(new User { Email = "razgovori@primjer.hr", PasswordHash = hash, FirstName = "Rita", LastName = "Razgovor", City = "Split", Role = UserRole.Client });
+        });
+        var (rita, ritaId) = await LoginAs("razgovori");
+        // 25 razgovora po dvije poruke; noviji razgovori imaju manji Id, a po dva imaju isto vrijeme
+        await Save(db =>
+        {
+            for (var i = 0; i < 25; i++)
+            {
+                var job = Job(ritaId, "Razgovori", at, $"Razgovor {i}");
+                db.Messages.Add(new Message { JobRequest = job, SenderId = ritaId, RecipientId = markoId, Content = "Pitanje", SentAt = at.AddHours(-i / 2).AddMinutes(-5) });
+                db.SaveChanges();
+                db.Messages.Add(new Message { JobRequest = job, SenderId = markoId, RecipientId = ritaId, Content = $"Odgovor {i}", SentAt = at.AddHours(-i / 2) });
+                db.SaveChanges();
+            }
+        });
+
+        var first = await Page<ConversationDto>(rita, "/api/messages");
+        Assert.Equal((20, true), (first.Items.Count, first.HasMore));
+        Assert.All(first.Items, c => Assert.Equal((1, markoId, false), (c.Unread, c.WithUserId, c.LastFromMe)));
+        Assert.Equal(25, (await rita.GetFromJsonAsync<UnreadDto>("/api/messages/unread", Json))!.Count);
+
+        // nova poruka u zadnjem prikazanom razgovoru premješta ga na vrh, ali ne pomiče nastavak
+        var lastShown = first.Items[^1];
+        Assert.Equal(HttpStatusCode.Created, (await rita.PostAsJsonAsync($"/api/jobs/{lastShown.JobRequestId}/messages",
+            new { recipientId = markoId, content = "Još jedno pitanje" })).StatusCode);
+        var second = await Page<ConversationDto>(rita, $"/api/messages?beforeId={lastShown.LastMessageId}");
+        Assert.Equal((5, false), (second.Items.Count, second.HasMore));
+        var all = first.Items.Concat(second.Items).ToList();
+        Assert.Equal(25, all.Select(c => c.JobRequestId).Distinct().Count());
+        Assert.Equal(all.OrderByDescending(c => c.LastAt).ThenByDescending(c => c.LastMessageId).Select(c => c.JobRequestId), all.Select(c => c.JobRequestId));
+        Assert.Equal(lastShown.JobRequestId, (await Page<ConversationDto>(rita, "/api/messages")).Items[0].JobRequestId);
+
+        // tuđa poruka ne može biti nastavak
+        var (ivan, _) = await LoginAs("ivan.babic");
+        Assert.Equal(HttpStatusCode.BadRequest, (await ivan.GetAsync($"/api/messages?beforeId={lastShown.LastMessageId}")).StatusCode);
+    }
 }

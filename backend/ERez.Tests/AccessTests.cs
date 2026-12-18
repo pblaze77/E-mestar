@@ -94,7 +94,7 @@ public class AccessTests : IClassFixture<ApiFactory>
             await ivan.PostAsJsonAsync($"/api/jobs/{job}/messages", new { recipientId = petraId, content = text });
 
         async Task<ConversationDto?> Find(HttpClient client) =>
-            (await client.GetFromJsonAsync<List<ConversationDto>>("/api/messages", Json))!.SingleOrDefault(c => c.JobRequestId == job);
+            (await client.GetFromJsonAsync<PageDto<ConversationDto>>("/api/messages", Json))!.Items.SingleOrDefault(c => c.JobRequestId == job);
 
         var unread = (await Find(petra))!;
         Assert.Equal(2, unread.Unread);

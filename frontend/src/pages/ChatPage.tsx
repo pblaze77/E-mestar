@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, post, type Job, type Message, type Offer } from '../api'
-import { useConversations } from '../conversations'
 import { LoadMore } from '../LoadMore'
 import { beforeFirst, usePaged } from '../paging'
 import { useAuth } from '../useAuth'
@@ -24,7 +23,7 @@ export default function ChatPage() {
   const thread = usePaged<Message>(['messages', jobId, userId], `/jobs/${jobId}/messages?withUserId=${userId}`, beforeFirst, live ? false : 10_000)
   // Prvi dio sadrži najnovije poruke, a svaki sljedeći starije.
   const messages = thread.data && [...thread.data.pages].reverse().flatMap(p => p.items)
-  const conversations = useConversations()
+  const fromList = useLocation().state as { name?: string } | null
 
   // Starije poruke dodaju se na vrh, a pogled ostaje na istoj poruci. Nova poruka na dnu pomiče razgovor do kraja.
   const firstId = messages?.[0]?.id
@@ -45,7 +44,7 @@ export default function ChatPage() {
   const offer = offers.data?.find(o => o.contractorId === other || o.contractorId === user?.id)
   const otherName = job.data?.clientId === other ? job.data.clientName 
     : offer?.contractorName ?? messages?.find(m => m.senderId === other)?.senderName
-      ?? conversations.data?.find(c => c.jobRequestId === Number(jobId) && c.withUserId === other)?.withName ?? 'Sugovornik'
+      ?? fromList?.name ?? 'Sugovornik'
 
   async function send(e: FormEvent) {
     e.preventDefault()

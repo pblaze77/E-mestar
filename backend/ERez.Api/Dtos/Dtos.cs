@@ -76,7 +76,9 @@ public record MessageDto(int Id, int JobRequestId, int SenderId, string SenderNa
 /// <summary>Jedan razgovor trenutnog korisnika: zahtjev, druga strana, zadnja poruka i broj nepročitanih.</summary>
 public record ConversationDto(
     int JobRequestId, string JobTitle, int WithUserId, string WithName,
-    string LastMessage, bool LastFromMe, DateTime LastAt, int Unread);
+    int LastMessageId, string LastMessage, bool LastFromMe, DateTime LastAt, int Unread);
+
+public record UnreadDto(int Count);
 
 public record ContractorServiceDto(int CategoryId, string Category, decimal? PriceFrom);
 

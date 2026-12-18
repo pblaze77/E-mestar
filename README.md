@@ -90,7 +90,7 @@ određuje Expo ne dira, nego se oni nadograđuju naredbom `npx expo install --fi
 
 - **Otkazivanje zahtjeva:** klijent može otkazati otvoren zahtjev ili zahtjev u izvršenju (`POST /api/jobs/{id}/cancel`, razlog nije obavezan). Ponude koje čekaju odluku odbijaju se, a majstori dobivaju obavijest.
 - **Povlačenje ponude:** majstor može povući ponudu dok klijent nije odlučio (`POST /api/offers/{id}/withdraw`). Na istom zahtjevu poslije može poslati novu. Sve svoje ponude vidi na stranici „Moje ponude” (`GET /api/offers/mine`).
-- **Poruke:** majstor može pitati klijenta za detalje i prije ponude, dok je zahtjev otvoren. Nakon toga pišu samo majstori koji su poslali ponudu. Klijent odgovara majstoru koji je poslao ponudu ili mu se prvi javio. Stranica „Poruke” (`GET /api/messages`) prikazuje sve razgovore i broj nepročitanih poruka.
+- **Poruke:** majstor može pitati klijenta za detalje i prije ponude, dok je zahtjev otvoren. Nakon toga pišu samo majstori koji su poslali ponudu. Klijent odgovara majstoru koji je poslao ponudu ili mu se prvi javio. Stranica „Poruke” (`GET /api/messages`) prikazuje razgovore, najnovije prve, s brojem nepročitanih poruka u svakom. Ukupan broj nepročitanih vraća `GET /api/messages/unread`.
 - **Pristup zahtjevu i ponudama:** zahtjev vide njegov autor, administrator i majstori: svi dok je otvoren, a poslije samo oni koji su poslali ponudu ili poruku. Sve ponude vide autor i administrator, a majstor samo svoju. Drugi klijenti nemaju pristup.
 - **Obavijesti u stvarnom vremenu:** SignalR hub `/hubs/notifications` šalje obavijesti o novoj ponudi, prihvaćenoj ili odbijenoj ponudi, otkazanom ili završenom poslu, novoj poruci i ishodu provjere profila. Web i mobilna aplikacija tada osvježavaju pogođene podatke. Nginx prosljeđuje `/hubs/` s WebSocket zaglavljima.
 
@@ -144,13 +144,14 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 
 ## Straničenje
 
-Popis poslova, popis majstora i poruke u razgovoru API vraća u dijelovima, u obliku `{ items, hasMore }`.
+Popis poslova, popis majstora, popis razgovora i poruke u razgovoru API vraća u dijelovima, u obliku `{ items, hasMore }`.
 Zadano je 20 stavki, a parametrom `take` može se zatražiti najviše 50.
 
 | Ruta | Sljedeći dio |
 |---|---|
 | `GET /api/jobs` | `beforeId`: Id zadnjeg prikazanog posla |
 | `GET /api/jobs/{id}/messages?withUserId=…` | `beforeId`: Id najstarije prikazane poruke (prvo stižu najnovije) |
+| `GET /api/messages` | `beforeId`: Id zadnje poruke (`lastMessageId`) u zadnjem prikazanom razgovoru |
 | `GET /api/contractors` | `skip`: broj već prikazanih majstora |
 
 ## Testovi i pokrivenost
@@ -163,9 +164,9 @@ dotnet test --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCol
 reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:coverage -reporttypes:Html
 ```
 
-Bez automatski generiranih migracija pokrivenost je 96,8 % linija i 83,8 % grananja (118 testova).
+Bez automatski generiranih migracija pokrivenost je 96,8 % linija i 84,0 % grananja (119 testova).
 
-Prihvatni testovi (Playwright, 21 scenarij) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
+Prihvatni testovi (Playwright, 22 scenarija) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
 a plan testiranja s korisnicima i upitnik SUS u [docs/testiranje/testiranje-s-korisnicima.md](docs/testiranje/testiranje-s-korisnicima.md).
 
 ## Struktura

@@ -22,28 +22,38 @@ public class MessagesController : ApiControllerBase
         _notify = notify;
     }
 
-    /// <summary>Svi razgovori trenutnog korisnika, najnoviji prvi, s brojem nepročitanih poruka.</summary>
+    /// <summary>
+    /// Razgovori trenutnog korisnika, najnoviji prvi, s brojem nepročitanih poruka. Za nastavak popisa beforeId je
+    /// oznaka zadnje poruke u zadnjem dohvaćenom razgovoru.
+    /// </summary>
     [HttpGet("/api/messages")]
-    public async Task<IEnumerable<ConversationDto>> Conversations()
+    public async Task<ActionResult<PageDto<ConversationDto>>> Conversations(
+        [FromQuery] int? beforeId, [FromQuery] int take = Paging.DefaultSize)
     {
         var me = CurrentUserId;
-        var groups = await _db.Messages
-            .Where(m => m.SenderId == me || m.RecipientId == me)
+        var mine = _db.Messages.Where(m => m.SenderId == me || m.RecipientId == me);
+        var lastIds = mine
             .GroupBy(m => new { m.JobRequestId, OtherId = m.SenderId == me ? m.RecipientId : m.SenderId })
-            .Select(g => new { LastId = g.Max(m => m.Id), Unread = g.Count(m => m.RecipientId == me && !m.IsRead) })
-            .ToListAsync();
-        var unread = groups.ToDictionary(g => g.LastId, g => g.Unread);
-        var last = await _db.Messages.Where(m => unread.Keys.Contains(m.Id))
-            .OrderByDescending(m => m.SentAt)
-            .Select(m => new
-            {
-                m.Id, m.JobRequestId, m.JobRequest.Title, m.Content, m.SentAt, FromMe = m.SenderId == me,
-                Other = m.SenderId == me ? m.Recipient : m.Sender
-            })
-            .ToListAsync();
-        return last.Select(m => new ConversationDto(m.JobRequestId, m.Title, m.Other.Id,
-            $"{m.Other.FirstName} {m.Other.LastName}", m.Content, m.FromMe, m.SentAt, unread[m.Id]));
+            .Select(g => g.Max(m => m.Id));
+        var last = _db.Messages.Where(m => lastIds.Contains(m.Id));
+        if (beforeId is not null)
+        {
+            var at = await mine.Where(m => m.Id == beforeId).Select(m => (DateTime?)m.SentAt).FirstOrDefaultAsync();
+            if (at is null) return BadRequest(new { message = "Nepostojeći nastavak popisa." });
+            last = last.Where(m => m.SentAt < at || (m.SentAt == at && m.Id < beforeId));
+        }
+        return await last.OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id)
+            .Select(m => new { Message = m, m.JobRequest.Title, Other = m.SenderId == me ? m.Recipient : m.Sender })
+            .Select(x => new ConversationDto(x.Message.JobRequestId, x.Title, x.Other.Id,
+                x.Other.FirstName + " " + x.Other.LastName, x.Message.Id, x.Message.Content, x.Message.SenderId == me, x.Message.SentAt,
+                _db.Messages.Count(u => u.JobRequestId == x.Message.JobRequestId && u.SenderId == x.Other.Id && u.RecipientId == me && !u.IsRead)))
+            .ToPageAsync(take);
     }
+
+    /// <summary>Ukupan broj nepročitanih poruka u svim razgovorima.</summary>
+    [HttpGet("/api/messages/unread")]
+    public async Task<UnreadDto> Unread() =>
+        new(await _db.Messages.CountAsync(m => m.RecipientId == CurrentUserId && !m.IsRead));
 
     /// <summary>
     /// Razgovor trenutnog korisnika s drugom stranom u okviru jednog zahtjeva. Vraća najnovije poruke, poredane od starije

@@ -28,18 +28,19 @@ fotografija. Svi testovi prolaze.
 - U dva testna razreda ispravljene su samo oznake za vrijednosti koje mogu biti `null`. Što testovi provjeravaju nije mijenjano.
 - Shema u `launchSettings.json` učitava se preko HTTPS-a, pa VS Code više ne prikazuje upozorenje.
 
-- Popis poslova, popis majstora i poruke u razgovoru vraćaju se po 20 stavki. Odgovor tih ruta više nije obična lista, nego `{ items, hasMore }`, pa stariju mobilnu aplikaciju treba ponovno učitati.
+- Popis poslova, popis majstora, popis razgovora i poruke u razgovoru vraćaju se po 20 stavki. Odgovor tih ruta više nije obična lista, nego `{ items, hasMore }`, pa stariju mobilnu aplikaciju treba ponovno učitati.
+- Nova ruta `GET /api/messages/unread` vraća ukupan broj nepročitanih poruka, i za razgovore koji još nisu učitani.
 
 ## Web aplikacija
 
-- Na popisima poslova i majstora postoji gumb „Učitaj još”, a u razgovoru „Starije poruke”. Razgovor se otvara na najnovijim porukama.
+- Na popisima poslova, majstora i razgovora postoji gumb „Učitaj još”, a u razgovoru „Starije poruke”. Razgovor se otvara na najnovijim porukama.
 - ESLint je nadograđen s verzije 9 na 10, zajedno s dodacima. Lint više ne prikazuje ni greške ni upozorenja.
 - Hookovi i pomoćne funkcije premješteni su iz datoteka s komponentama u `useAuth.ts`, `useRealtimeConnected.ts` i `prices.ts`.
 - Prikaz fotografija i obrazac „Moj profil” uređeni su prema novim pravilima za React. Za korisnika rade isto kao prije.
 
 ## Mobilna aplikacija
 
-- Poslovi, majstori i starije poruke učitavaju se sami pri pomicanju popisa.
+- Poslovi, majstori, razgovori i starije poruke učitavaju se sami pri pomicanju popisa.
 - Ako je token istekao dok je zaslon bio otvoren, aplikacija ga obnavlja i ponovno učitava fotografiju. Prije bi se prikazalo „Nije dostupna”.
 - Expo je na verziji 58.1.4. Paket `minimatch`, koji koristi Expov alat `@expo/fingerprint`, u `package.json` je (pod `overrides`) postavljen na 11.0.8 ili noviji, jer Expo još povlači verziju s dvije poznate ranjivosti. Kad Expo prijeđe na ispravljenu verziju, taj unos treba ukloniti.
 
@@ -52,8 +53,8 @@ fotografija. Svi testovi prolaze.
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 118 od 118 |
-| Prihvatni testovi (Playwright) | 21 od 21 |
+| Backend testovi | 119 od 119 |
+| Prihvatni testovi (Playwright) | 22 od 22 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

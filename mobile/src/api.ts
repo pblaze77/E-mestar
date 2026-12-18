@@ -35,7 +35,7 @@ export interface Offer {
 export interface Message { id: number; jobRequestId: number; senderId: number; senderName: string; recipientId: number; content: string; sentAt: string }
 export interface Conversation {
   jobRequestId: number; jobTitle: string; withUserId: number; withName: string
-  lastMessage: string; lastFromMe: boolean; lastAt: string; unread: number
+  lastMessageId: number; lastMessage: string; lastFromMe: boolean; lastAt: string; unread: number
 }
 export interface PriceListItem { id: number; categoryId: number; category: string; name: string; unit: PriceUnit; price: number }
 export interface ContractorProfile {
