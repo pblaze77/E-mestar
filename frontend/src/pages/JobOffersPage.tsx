@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, post, statusLabel, urgencyLabel, type Job, type Offer } from '../api'
 import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoStrip } from '../PhotoStrip'
-import { positionLabel, pricePosition, PriceRangeBox, usePriceRange } from '../components'
+import { PriceRangeBox } from '../components'
+import { positionLabel, pricePosition, usePriceRange } from '../prices'
 
 type Sort = 'price' | 'rating'
 

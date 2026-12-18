@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, offersText, post, timeAgo, urgencyLabel, type Category, type Job } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../useAuth'
 import { PhotoStrip } from '../PhotoStrip'
-import { PriceRangeBox, usePriceRange } from '../components'
+import { PriceRangeBox } from '../components'
+import { usePriceRange } from '../prices'
 
 /** Majstoru uz obrazac ponude prikazuje koliko se za takav posao obično nudi. */
 function OfferRangeHint({ job }: { job: Job }) {

@@ -1,16 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { post, refreshSession, session, type AuthResponse, type User } from './api'
-
-interface AuthState {
-  user: User | null
-  loading: boolean
-  login: (email: string, password: string) => Promise<User>
-  register: (data: Record<string, unknown>) => Promise<User>
-  logout: () => Promise<void>
-}
-
-const AuthContext = createContext<AuthState | null>(null)
+import { AuthContext, type AuthState } from './useAuth'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
@@ -37,10 +28,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth mora biti unutar AuthProvidera')
-  return ctx
 }

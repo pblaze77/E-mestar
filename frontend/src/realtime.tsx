@@ -1,14 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { getAccessToken, type Notification } from './api'
-import { useAuth } from './auth'
+import { useAuth } from './useAuth'
+import { ConnectedContext } from './useRealtimeConnected'
 
 interface Toast extends Notification { id: number }
-
-const ConnectedContext = createContext(false)
-export const useRealtimeConnected = () => useContext(ConnectedContext)
 
 /** Koje podatke treba osvježiti kad stigne pojedina vrsta obavijesti. */
 function invalidate(qc: QueryClient, n: Notification) {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   api, businessTypeLabel, dateHr, days, getOptional, post, put, todayIso, unitLabel,
@@ -7,34 +7,37 @@ import {
 import { ProfileView } from './ContractorProfilePage'
 
 interface PriceRow { key: number; categoryId: number; name: string; unit: PriceUnit; price: string }
-let rowKey = 0
 
 export default function EditProfilePage() {
+  const mine = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
+  return (
+    <>
+      <div className="page-head"><h1>Moj profil</h1></div>
+      {mine.data
+        ? <ProfileForm profile={mine.data} />
+        : mine.error ? <div className="error">{(mine.error as Error).message}</div> : <p>Učitavanje…</p>}
+    </>
+  )
+}
+
+/**
+ * Obrazac se puni podacima s poslužitelja samo jednom, pri otvaranju. Kasnija osvježavanja (npr. obavijest o provjeri
+ * profila) ne smiju prebrisati izmjene koje korisnik još nije spremio.
+ */
+function ProfileForm({ profile }: { profile: ContractorProfile }) {
   const qc = useQueryClient()
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
-  const mine = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
-  const [bio, setBio] = useState('')
-  const [years, setYears] = useState(0)
-  const [area, setArea] = useState('')
-  const [prices, setPrices] = useState<Record<number, string>>({})
-  const [workDays, setWorkDays] = useState(31)
-  const [urgent, setUrgent] = useState(false)
-  const [awayUntil, setAwayUntil] = useState('')
-  const [rows, setRows] = useState<PriceRow[]>([])
+  const [bio, setBio] = useState(profile.bio)
+  const [years, setYears] = useState(profile.yearsOfExperience)
+  const [area, setArea] = useState(profile.serviceArea)
+  const [prices, setPrices] = useState<Record<number, string>>(() =>
+    Object.fromEntries(profile.services.map(s => [s.categoryId, s.priceFrom?.toString() ?? ''])))
+  const [workDays, setWorkDays] = useState(profile.workDays)
+  const [urgent, setUrgent] = useState(profile.acceptsUrgent)
+  const [awayUntil, setAwayUntil] = useState(profile.unavailableUntil ?? '')
+  const [rows, setRows] = useState<PriceRow[]>(() =>
+    profile.priceList.map((i, key) => ({ key, categoryId: i.categoryId, name: i.name, unit: i.unit, price: String(i.price) })))
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const [loaded, setLoaded] = useState(false)
-
-  // Obrazac se puni podacima s poslužitelja samo jednom. Kasnija osvježavanja (npr. obavijest o provjeri
-  // profila) ne smiju prebrisati izmjene koje korisnik još nije spremio.
-  useEffect(() => {
-    const p = mine.data
-    if (!p || loaded) return
-    setLoaded(true)
-    setBio(p.bio); setYears(p.yearsOfExperience); setArea(p.serviceArea)
-    setPrices(Object.fromEntries(p.services.map(s => [s.categoryId, s.priceFrom?.toString() ?? ''])))
-    setWorkDays(p.workDays); setUrgent(p.acceptsUrgent); setAwayUntil(p.unavailableUntil ?? '')
-    setRows(p.priceList.map(i => ({ key: ++rowKey, categoryId: i.categoryId, name: i.name, unit: i.unit, price: String(i.price) })))
-  }, [mine.data, loaded])
 
   const offered = (categories.data ?? []).filter(c => c.id in prices)
 
@@ -44,7 +47,7 @@ export default function EditProfilePage() {
     return next
   })
   const setRow = (key: number, patch: Partial<PriceRow>) => setRows(rs => rs.map(r => r.key === key ? { ...r, ...patch } : r))
-  const addRow = () => setRows(rs => [...rs, { key: ++rowKey, categoryId: offered[0]?.id ?? 0, name: '', unit: 'Fixed', price: '' }])
+  const addRow = () => setRows(rs => [...rs, { key: Math.max(-1, ...rs.map(r => r.key)) + 1, categoryId: offered[0]?.id ?? 0, name: '', unit: 'Fixed', price: '' }])
 
   async function save(e: FormEvent) {
     e.preventDefault(); setMsg(null)
@@ -63,18 +66,8 @@ export default function EditProfilePage() {
     }
   }
 
-  if (!loaded) {
-    return (
-      <>
-        <div className="page-head"><h1>Moj profil</h1></div>
-        {mine.error ? <div className="error">{(mine.error as Error).message}</div> : <p>Učitavanje…</p>}
-      </>
-    )
-  }
-
   return (
     <>
-      <div className="page-head"><h1>Moj profil</h1></div>
       <div className="two-col">
         <form className="main card form" onSubmit={save} style={{ padding: 24 }}>
           <label className="field">O meni<textarea maxLength={1000} value={bio} onChange={e => setBio(e.target.value)} /></label>
@@ -135,15 +128,13 @@ export default function EditProfilePage() {
           <button className="btn primary">Spremi profil</button>
         </form>
         <aside className="side">
-          <VerificationPanel verified={mine.data?.isVerified ?? false} />
+          <VerificationPanel verified={profile.isVerified} />
         </aside>
       </div>
-      {mine.data && (
-        <div style={{ marginTop: 32 }}>
-          <h2 style={{ fontSize: 18, marginBottom: 14, color: 'var(--muted)' }}>Ovako klijenti vide profil</h2>
-          <ProfileView p={mine.data} />
-        </div>
-      )}
+      <div style={{ marginTop: 32 }}>
+        <h2 style={{ fontSize: 18, marginBottom: 14, color: 'var(--muted)' }}>Ovako klijenti vide profil</h2>
+        <ProfileView p={profile} />
+      </div>
     </>
   )
 }

@@ -2,26 +2,26 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { apiBlob } from './api'
 
-/** Adresa za prikaz slike iz memorije; oslobađa se kad slika više nije na stranici. */
-function useObjectUrl(blob: Blob | undefined) {
-  const [url, setUrl] = useState<string>()
+/** Prikazuje sliku iz memorije u elementu <img>; adresa se oslobađa kad slika više nije na stranici. */
+function useBlobImage(blob: Blob | undefined) {
+  const img = useRef<HTMLImageElement>(null)
   useEffect(() => {
-    if (!blob) return
-    const u = URL.createObjectURL(blob)
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
+    if (!blob || !img.current) return
+    const url = URL.createObjectURL(blob)
+    img.current.src = url
+    return () => URL.revokeObjectURL(url)
   }, [blob])
-  return blob ? url : undefined
+  return img
 }
 
 function Photo({ id, alt, onOpen, onRemove }: { id: number; alt: string; onOpen: (url: string) => void; onRemove?: () => void }) {
   // Fotografija traži prijavu pa se ne može učitati običnim <img src>, nego zahtjevom s tokenom.
   const { data, isError } = useQuery({ queryKey: ['photo', id], queryFn: () => apiBlob(`/photos/${id}`), staleTime: Infinity })
-  const url = useObjectUrl(data)
+  const img = useBlobImage(data)
   return (
     <div className="photo">
-      {url
-        ? <button type="button" onClick={() => onOpen(url)} aria-label={`Povećaj: ${alt}`}><img src={url} alt={alt} /></button>
+      {data
+        ? <button type="button" onClick={() => img.current && onOpen(img.current.src)} aria-label={`Povećaj: ${alt}`}><img ref={img} alt={alt} /></button>
         : <span className="meta">{isError ? 'Nije dostupna' : 'Učitavanje…'}</span>}
       {onRemove && <button type="button" className="photo-remove" aria-label={`Ukloni: ${alt}`} onClick={onRemove}>×</button>}
     </div>
@@ -49,10 +49,10 @@ export function PhotoStrip({ ids, onRemove }: { ids: number[]; onRemove?: (id: n
 
 /** Pregled odabrane slike prije objave zahtjeva. */
 export function PhotoPreview({ photo, index, onRemove }: { photo: Blob; index: number; onRemove: () => void }) {
-  const url = useObjectUrl(photo)
+  const img = useBlobImage(photo)
   return (
     <div className="photo">
-      {url && <img src={url} alt={`Odabrana fotografija ${index + 1}`} />}
+      <img ref={img} alt={`Odabrana fotografija ${index + 1}`} />
       <button type="button" className="photo-remove" aria-label={`Ukloni fotografiju ${index + 1}`} onClick={onRemove}>×</button>
     </div>
   )

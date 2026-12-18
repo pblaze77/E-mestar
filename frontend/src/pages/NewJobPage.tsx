@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, post, urgencyLabel, type Category, type Job, type Urgency } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../useAuth'
 import { MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoPreview } from '../PhotoStrip'
 

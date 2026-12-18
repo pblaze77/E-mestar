@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, type Conversation } from './api'
-import { useRealtimeConnected } from './realtime'
+import { useRealtimeConnected } from './useRealtimeConnected'
 
 /** Razgovori prijavljenog korisnika. Osvježava ih SignalR obavijest, a bez veze se dohvaćaju svakih 30 sekundi. */
 export function useConversations() {

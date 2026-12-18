@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, dateHr, eur, plural, unitLabel, workDaysText, type ContractorProfile } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../useAuth'
 import { AvailabilityTag } from '../components'
 
 export function ProfileView({ p }: { p: ContractorProfile }) {

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, post, type Job, type Message, type Offer } from '../api'
-import { useAuth } from '../auth'
-import { useRealtimeConnected } from '../realtime'
+import { useAuth } from '../useAuth'
+import { useRealtimeConnected } from '../useRealtimeConnected'
 
 export default function ChatPage() {
   const { jobId, userId } = useParams()

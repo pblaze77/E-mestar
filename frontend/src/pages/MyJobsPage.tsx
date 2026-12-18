@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, offersText, statusLabel, timeAgo, urgencyLabel, type Job } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../useAuth'
 
 export default function MyJobsPage() {
   const { user } = useAuth()
