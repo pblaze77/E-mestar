@@ -17,6 +17,8 @@ Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Rou
 | Vite | 5 | 8 |
 | React Router | 6 | 7 |
 | `@vitejs/plugin-react` | 4 | 6 |
+| ESLint (web) | 9 | 10 |
+| TypeScript (web) | 5.6 | 6.0 |
 
 ## Backend
 
