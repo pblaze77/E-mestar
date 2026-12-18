@@ -17,6 +17,8 @@ docker compose up --build
 - web aplikacija: http://localhost:8080 ili https://localhost:8443
 - API i Swagger: http://localhost:5080/swagger
 
+Instalacija alata, provjere i česti problemi na Windowsu opisani su u [docs/postavljanje-windows.md](docs/postavljanje-windows.md).
+
 Za HTTPS u razvoju Nginx pri prvom pokretanju sam stvara samopotpisani certifikat (sprema se u Docker volumen `certs`).
 Preglednik zato prikaže upozorenje, koje treba jednom prihvatiti. Ako se aplikaciji pristupa s drugog uređaja,
 njegova adresa dodaje se u certifikat varijablom `CERT_HOSTS` (npr. `CERT_HOSTS=192.168.1.9`), uz `docker compose down -v`.
