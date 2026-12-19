@@ -30,7 +30,7 @@ export default function LoginPage() {
   return (
     <div className="auth-wrap">
       <form className="auth-card" onSubmit={submit}>
-        <div className="brand"><BrandMark />ERez</div>
+        <div className="brand"><BrandMark />E Meštar</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h1>Majstor za sitne popravke, bez traženja po oglasima</h1>
           <p>Objavite što treba popraviti i usporedite ponude majstora iz svog kraja.</p>

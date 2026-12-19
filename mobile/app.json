@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ERez",
+    "name": "M Meštar",
     "slug": "erez",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -27,8 +27,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "ERez koristi kameru za fotografiranje kvara uz zahtjev.",
-          "photosPermission": "ERez pristupa slikama koje odaberete za prikaz kvara uz zahtjev.",
+          "cameraPermission": "M Meštar koristi kameru za fotografiranje kvara uz zahtjev.",
+          "photosPermission": "M Meštar pristupa slikama koje odaberete za prikaz kvara uz zahtjev.",
           "microphonePermission": false
         }
       ]

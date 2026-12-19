@@ -31,7 +31,7 @@ export default function LoginScreen() {
           <View style={{ width: 76, height: 76, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="wrench" color="#fff" size={40} />
           </View>
-          <Text style={{ fontSize: 34, fontWeight: '800', letterSpacing: -0.8, color: colors.text }}>ERez</Text>
+          <Text style={{ fontSize: 34, fontWeight: '800', letterSpacing: -0.8, color: colors.text }}>M Meštar</Text>
           <Meta style={{ textAlign: 'center', fontSize: 16 }}>Majstori za sitne popravke u kućanstvu</Meta>
         </View>
         {error ? <Notice text={error} /> : null}

@@ -33,7 +33,7 @@ export default function RegisterPage() {
   return (
     <div className="auth-wrap">
       <form className="auth-card" onSubmit={submit}>
-        <div className="brand"><BrandMark />ERez</div>
+        <div className="brand"><BrandMark />E Meštar</div>
         <h1>Novi račun</h1>
         {error && <div className="error" role="alert">{error}</div>}
         <div className="field">Registriram se kao

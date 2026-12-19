@@ -61,7 +61,7 @@ function Shell({ children }: { children: ReactNode }) {
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/" className="brand"><BrandMark />ERez</Link>
+          <Link to="/" className="brand"><BrandMark />E Meštar</Link>
           <nav className="nav" aria-label="Glavna navigacija">
             {user?.role === 'Admin' ? (
               <>
