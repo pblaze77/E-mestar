@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, eur, offersText, post, timeAgo, urgencyLabel, type Category, type Job } from '../api'
+import { api, eur, offersText, plural, post, timeAgo, urgencyLabel, type Category, type Job } from '../api'
 import { useAuth } from '../useAuth'
-import { LoadMore } from '../LoadMore'
-import { afterLast, usePaged } from '../paging'
+import { Pagination } from '../Pagination'
+import { usePages } from '../paging'
 import { PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox } from '../components'
 import { usePriceRange } from '../prices'
@@ -30,8 +30,8 @@ export default function BrowseJobsPage() {
   if (categoryId) params.set('categoryId', categoryId)
   if (city) params.set('city', city)
   if (q) params.set('q', q)
-  const jobs = usePaged<Job>(['jobs', 'search', params.toString()], `/jobs?${params}`, afterLast)
-  const shown = jobs.data?.pages.flatMap(p => p.items)
+  const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
+  const shown = jobs.data?.items
 
   async function send(jobId: number) {
     setMsg(null)
@@ -52,6 +52,7 @@ export default function BrowseJobsPage() {
           <div className="eyebrow">Majstorski račun · {user?.firstName}</div>
           <h1>Poslovi u blizini</h1>
         </div>
+        {total > 0 && <span className="eyebrow">{total} {plural(total, 'posao', 'posla', 'poslova')}{pages > 1 && `, stranica ${page} od ${pages}`}</span>}
       </div>
       <div className="filters">
         <input type="search" aria-label="Pretraga" placeholder="Pretražite poslove" value={q} onChange={e => setQ(e.target.value)} />
@@ -102,7 +103,7 @@ export default function BrowseJobsPage() {
           </article>
         ))}
       </div>
-      <LoadMore list={jobs} />
+      <Pagination page={page} pages={pages} total={total} setPage={setPage} />
     </>
   )
 }

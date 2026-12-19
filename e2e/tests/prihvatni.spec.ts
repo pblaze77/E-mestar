@@ -322,7 +322,7 @@ test.describe('Z4 Poruke prije ponude', () => {
 })
 
 test.describe('Straničenje dugih popisa', () => {
-  test('PT-20 majstor učitava ostatak dugog popisa poslova', async ({ page }) => {
+  test('PT-20 majstor lista stranice popisa poslova', async ({ page }) => {
     const client = await apiAs(await apiRegister('Client'))
     const title = unique('Dug popis')
     for (let i = 1; i <= 25; i++) await createJob(client, { title: `${title} br. ${i}.` })
@@ -331,12 +331,45 @@ test.describe('Straničenje dugih popisa', () => {
     await page.goto('/poslovi')
     await page.getByLabel('Pretraga').fill(title)
     const cards = page.locator('article.card', { hasText: title })
-    await expect(cards).toHaveCount(20)
+    await expect(page.getByText('25 poslova, stranica 1 od 3')).toBeVisible()
+    await expect(cards).toHaveCount(12)
     await expect(cards.first()).toContainText('br. 25.')
-    await page.getByRole('button', { name: 'Učitaj još' }).click()
-    await expect(cards).toHaveCount(25)
-    await expect(cards.last()).toContainText('br. 1.')
-    await expect(page.getByRole('button', { name: 'Učitaj još' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Prethodna' })).toBeDisabled()
+
+    await page.getByRole('button', { name: 'Sljedeća' }).click()
+    await expect(cards.first()).toContainText('br. 13.')
+    await page.getByRole('button', { name: 'Stranica 3' }).click()
+    await expect(cards).toHaveCount(1)
+    await expect(cards).toContainText('br. 1.')
+    await expect(page.getByText('Prikazano 25–25 od 25')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sljedeća' })).toBeDisabled()
+
+    // promjena filtra vraća na prvu stranicu
+    await page.getByLabel('Pretraga').fill(`${title} br. 2`)
+    await expect(cards).toHaveCount(7)
+    await expect(page.getByRole('navigation', { name: 'Stranice' })).toHaveCount(0)
+  })
+
+  test('PT-26 klijent lista stranice majstora i vraća se s profila na istu stranicu', async ({ page }) => {
+    for (let i = 0; i < 13; i++) await apiRegister('Contractor', 'Split')
+    await login(page, users.petra)
+    await page.getByRole('link', { name: 'Majstori' }).click()
+    const cards = page.locator('a.card')
+    await expect(cards).toHaveCount(12)
+    await page.getByRole('button', { name: 'Stranica 2' }).click()
+    await expect(page).toHaveURL(/stranica=2/)
+    await expect(page.getByText(/Prikazano 13–/)).toBeVisible()
+    await expect(cards.filter({ hasText: 'Marko Kovač' })).toHaveCount(0)
+
+    await cards.first().click()
+    await expect(page).toHaveURL(/\/majstori\/\d+$/)
+    await page.goBack()
+    await expect(page.getByRole('button', { name: 'Stranica 2' })).toHaveAttribute('aria-current', 'page')
+
+    await page.getByLabel('Grad').selectOption('Zagreb')
+    await expect(page.getByRole('heading', { name: 'Majstori u Zagrebu' })).toBeVisible()
+    await expect(page).not.toHaveURL(/stranica=/)
+    await expect(cards.filter({ hasText: 'Hrvoje Novak' })).toBeVisible()
   })
 
   test('PT-21 razgovor prikazuje najnovije poruke, a starije na zahtjev', async ({ page }) => {

@@ -27,7 +27,7 @@ public class ContractorsController : ApiControllerBase
     /// <summary>
     /// Pretraga majstora prema vrsti usluge, lokaciji i dostupnosti.
     /// availableOn vraća samo majstore koji rade tog dana, urgent samo one koji primaju hitne intervencije,
-    /// verifiedOnly samo provjerene profile. Provjereni i bolje ocijenjeni su prvi; skip je broj već dohvaćenih.
+    /// verifiedOnly samo provjerene profile. Provjereni i bolje ocijenjeni su prvi; skip je broj preskočenih.
     /// </summary>
     [HttpGet]
     public async Task<PageDto<ContractorProfileDto>> Search(
@@ -55,7 +55,7 @@ public class ContractorsController : ApiControllerBase
 
         var today = Availability.Today();
         var page = (await Profiles().Where(p => ids.Contains(p.Id)).ToListAsync()).ToDictionary(p => p.Id);
-        return new(ids.Where(page.ContainsKey).Select(id => ToDto(page[id], today)).ToList(), found.Count - start > size);
+        return new(ids.Where(page.ContainsKey).Select(id => ToDto(page[id], today)).ToList(), found.Count - start > size, found.Count);
     }
 
     [HttpGet("{id:int}")]

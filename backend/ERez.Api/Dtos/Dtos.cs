@@ -28,8 +28,8 @@ public record UserDto(int Id, string Email, string FirstName, string LastName, s
 
 public record CategoryDto(int Id, string Name);
 
-/// <summary>Dio popisa; HasMore kaže postoji li još zapisa nakon njega.</summary>
-public record PageDto<T>(List<T> Items, bool HasMore);
+/// <summary>Dio popisa; HasMore kaže postoji li još zapisa nakon njega, a Total (gdje postoje brojevi stranica) koliko ih je ukupno.</summary>
+public record PageDto<T>(List<T> Items, bool HasMore, int? Total = null);
 
 public record CreateJobRequest(
     [Required] int ServiceCategoryId,

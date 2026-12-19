@@ -145,14 +145,15 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 ## Straničenje
 
 Popis poslova, popis majstora, popis razgovora i poruke u razgovoru API vraća u dijelovima, u obliku `{ items, hasMore }`.
+Poslovi i majstori imaju i `total` (ukupan broj), prema kojem se prikazuju brojevi stranica: 12 stavki na webu, 10 na mobitelu.
 Zadano je 20 stavki, a parametrom `take` može se zatražiti najviše 50.
 
-| Ruta | Sljedeći dio |
+| Ruta | Parametar za sljedeći dio |
 |---|---|
-| `GET /api/jobs` | `beforeId`: Id zadnjeg prikazanog posla |
+| `GET /api/jobs` | `skip`: broj preskočenih poslova |
 | `GET /api/jobs/{id}/messages?withUserId=…` | `beforeId`: Id najstarije prikazane poruke (prvo stižu najnovije) |
 | `GET /api/messages` | `beforeId`: Id zadnje poruke (`lastMessageId`) u zadnjem prikazanom razgovoru |
-| `GET /api/contractors` | `skip`: broj već prikazanih majstora |
+| `GET /api/contractors` | `skip`: broj preskočenih majstora |
 
 ## Testovi i pokrivenost
 
@@ -166,7 +167,7 @@ reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:cover
 
 Bez automatski generiranih migracija pokrivenost je 96,8 % linija i 84,0 % grananja (119 testova).
 
-Prihvatni testovi (Playwright, 25 scenarija) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
+Prihvatni testovi (Playwright, 26 scenarija) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
 a plan testiranja s korisnicima i upitnik SUS u [docs/testiranje/testiranje-s-korisnicima.md](docs/testiranje/testiranje-s-korisnicima.md).
 
 ## Struktura

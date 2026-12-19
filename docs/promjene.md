@@ -37,13 +37,15 @@ fotografija. Svi testovi prolaze.
 - Klijent nakon prijave bira grad (Zagreb ili Split). Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
 - Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
-- Na popisima poslova, majstora i razgovora postoji gumb „Učitaj još”, a u razgovoru „Starije poruke”. Razgovor se otvara na najnovijim porukama.
+- Poslovi i majstori podijeljeni su na stranice s brojevima, a iznad popisa piše ukupan broj. Povratak s profila majstora otvara istu stranicu i filtre.
+- Na popisu razgovora postoji gumb „Učitaj još”, a u razgovoru „Starije poruke”. Razgovor se otvara na najnovijim porukama.
 - ESLint je nadograđen s verzije 9 na 10, zajedno s dodacima. Lint više ne prikazuje ni greške ni upozorenja.
 - Hookovi i pomoćne funkcije premješteni su iz datoteka s komponentama u `useAuth.ts`, `useRealtimeConnected.ts` i `prices.ts`.
 - Prikaz fotografija i obrazac „Moj profil” uređeni su prema novim pravilima za React. Za korisnika rade isto kao prije.
 
 ## Mobilna aplikacija
 
+- Majstori i poslovi i ovdje su podijeljeni na stranice s brojevima.
 - Klijent i ovdje nakon prijave bira grad, a mijenja ga dodirom na naziv grada u zaglavlju.
 - Novi izgled: donja traka ima ikone, broj nepročitanih poruka stoji na ikoni, a „Novi zahtjev” je istaknut.
 - Svaka vrsta usluge ima svoju ikonu i boju (`src/icons.tsx`). Plava boja označava ono što se može dodirnuti, a ne vrstu usluge ili status.
@@ -66,7 +68,7 @@ fotografija. Svi testovi prolaze.
 | Provjera | Rezultat |
 |---|---|
 | Backend testovi | 119 od 119 |
-| Prihvatni testovi (Playwright) | 25 od 25 |
+| Prihvatni testovi (Playwright) | 26 od 26 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

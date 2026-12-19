@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,10 +11,11 @@ import { inCity } from '../city'
 import { successHaptic } from '../haptics'
 import { ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
-import { afterCount, afterLast, loadNext, usePaged } from '../paging'
+import { Pagination } from '../Pagination'
+import { usePages } from '../paging'
 import { PhotoStrip } from '../photos'
 import {
-  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, ListFooter, Loading, Meta, Notice,
+  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
   PriceRangeBox, s, Tag, usePriceRange,
 } from '../ui'
 
@@ -34,15 +35,17 @@ export function ContractorsScreen() {
   if (today) params.set('availableOn', todayIso())
   if (urgent) params.set('urgent', 'true')
   if (verifiedOnly) params.set('verifiedOnly', 'true')
-  const list = usePaged<ContractorProfile>(['contractors', params.toString()], `/contractors?${params}`, afterCount)
+  const { list, page, pages, total, setPage } = usePages<ContractorProfile>('contractors', `/contractors?${params}`)
+  const top = useRef<FlatList<ContractorProfile>>(null)
+  const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
 
   return (
     <FlatList
+      ref={top}
       style={s.screen}
       contentContainerStyle={s.content}
-      data={list.data?.pages.flatMap(p => p.items) ?? []}
-      onEndReached={loadNext(list)}
-      ListFooterComponent={<ListFooter list={list} />}
+      data={list.data?.items ?? []}
+      ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={p => String(p.id)}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
@@ -57,6 +60,7 @@ export function ContractorsScreen() {
           </ScrollView>
           {list.error ? <Notice text={(list.error as Error).message} /> : null}
           {list.isLoading ? <Loading /> : null}
+          {total > 0 && <Meta>{total} {plural(total, 'majstor', 'majstora', 'majstora')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta>}
         </View>
       }
       ListEmptyComponent={list.data ? <Empty text={`Nema majstora ${city ? inCity[city] : ''} za odabrane filtre.`} /> : undefined}
@@ -183,15 +187,17 @@ export function BrowseJobsScreen() {
   const params = new URLSearchParams()
   if (categoryId) params.set('categoryId', String(categoryId))
   if (city) params.set('city', city)
-  const jobs = usePaged<Job>(['jobs', 'search', params.toString()], `/jobs?${params}`, afterLast)
+  const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
+  const top = useRef<FlatList<Job>>(null)
+  const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
 
   return (
     <FlatList
+      ref={top}
       style={s.screen}
       contentContainerStyle={s.content}
-      data={jobs.data?.pages.flatMap(p => p.items) ?? []}
-      onEndReached={loadNext(jobs)}
-      ListFooterComponent={<ListFooter list={jobs} />}
+      data={jobs.data?.items ?? []}
+      ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={j => String(j.id)}
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={jobs.isRefetching} onRefresh={() => { void jobs.refetch() }} />}
@@ -205,6 +211,7 @@ export function BrowseJobsScreen() {
           {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
           {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
           {jobs.isLoading ? <Loading /> : null}
+          {total > 0 && <Meta>{total} {plural(total, 'posao', 'posla', 'poslova')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta>}
         </View>
       }
       ListEmptyComponent={jobs.data ? <Empty text="Nema otvorenih poslova za odabrane filtre." /> : undefined}

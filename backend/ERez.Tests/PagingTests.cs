@@ -45,34 +45,36 @@ public class PagingTests : IClassFixture<ApiFactory>
     private static async Task<PageDto<T>> Page<T>(HttpClient client, string url) => (await client.GetFromJsonAsync<PageDto<T>>(url, Json))!;
 
     [Fact]
-    public async Task Jobs_ContinueAfterLast_EvenWhenListChanges()
+    public async Task Jobs_ArePagedInStableOrder_WithTotal()
     {
         var (marko, _) = await LoginAs("marko.kovac");
         var (_, anaId) = await LoginAs("ana.horvat");
         const string city = "Straničenje";
         var at = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         // po dva zahtjeva imaju isto vrijeme objave, pa o poretku odlučuje i oznaka
-        await Save(db => db.JobRequests.AddRange(Enumerable.Range(0, 45).Select(i => Job(anaId, city, at.AddMinutes(i / 2), $"Posao {i}"))));
+        await Save(db =>
+        {
+            db.JobRequests.AddRange(Enumerable.Range(0, 45).Select(i => Job(anaId, city, at.AddMinutes(i / 2), $"Posao {i}")));
+            var closed = Job(anaId, city, at, "Zatvoren posao");
+            closed.Status = JobStatus.Cancelled;
+            db.JobRequests.Add(closed); // ne ulazi u ukupan broj
+        });
 
         var url = $"/api/jobs?city={city}";
         var first = await Page<JobDto>(marko, url);
-        Assert.Equal((20, true), (first.Items.Count, first.HasMore));
-
-        // novi zahtjev i zatvaranje zadnjeg prikazanog ne smiju pomaknuti nastavak
-        var lastId = first.Items[^1].Id;
-        await Save(db =>
-        {
-            db.JobRequests.Add(Job(anaId, city, at.AddDays(1), "Novi posao"));
-            db.JobRequests.Single(j => j.Id == lastId).Status = JobStatus.Cancelled;
-        });
-        var second = await Page<JobDto>(marko, $"{url}&beforeId={lastId}");
-        var third = await Page<JobDto>(marko, $"{url}&beforeId={second.Items[^1].Id}");
-        Assert.Equal((20, true), (second.Items.Count, second.HasMore));
-        Assert.Equal((5, false), (third.Items.Count, third.HasMore));
+        var second = await Page<JobDto>(marko, $"{url}&skip=20");
+        var third = await Page<JobDto>(marko, $"{url}&skip=40");
+        Assert.Equal((20, true, 45), (first.Items.Count, first.HasMore, first.Total));
+        Assert.Equal((20, true, 45), (second.Items.Count, second.HasMore, second.Total));
+        Assert.Equal((5, false, 45), (third.Items.Count, third.HasMore, third.Total));
 
         var all = first.Items.Concat(second.Items).Concat(third.Items).ToList();
         Assert.Equal(45, all.Select(j => j.Id).Distinct().Count());
         Assert.Equal(all.OrderByDescending(j => j.CreatedAt).ThenByDescending(j => j.Id).Select(j => j.Id), all.Select(j => j.Id));
+
+        var beyond = await Page<JobDto>(marko, $"{url}&skip=100");
+        Assert.Equal((0, false, 45), (beyond.Items.Count, beyond.HasMore, beyond.Total));
+        Assert.Equal(first.Items[0].Id, (await Page<JobDto>(marko, $"{url}&skip=-5")).Items[0].Id);
     }
 
     [Fact]
@@ -88,10 +90,9 @@ public class PagingTests : IClassFixture<ApiFactory>
         Assert.Equal(50, (await Page<JobDto>(marko, $"{url}&take=1000")).Items.Count);
         Assert.Single((await Page<JobDto>(marko, $"{url}&take=0")).Items);
         var first = await Page<JobDto>(marko, $"{url}&take=30");
-        var second = await Page<JobDto>(marko, $"{url}&take=30&beforeId={first.Items[^1].Id}");
+        var second = await Page<JobDto>(marko, $"{url}&take=30&skip=30");
         Assert.Equal((30, true), (first.Items.Count, first.HasMore));
         Assert.Equal((30, false), (second.Items.Count, second.HasMore));
-        Assert.Equal(HttpStatusCode.BadRequest, (await marko.GetAsync("/api/jobs?beforeId=999999")).StatusCode);
     }
 
     [Fact]
@@ -111,8 +112,8 @@ public class PagingTests : IClassFixture<ApiFactory>
         var url = $"/api/contractors?city={city}";
         var first = await Page<ContractorProfileDto>(client, url);
         var second = await Page<ContractorProfileDto>(client, $"{url}&skip=20");
-        Assert.Equal((20, true), (first.Items.Count, first.HasMore));
-        Assert.Equal((5, false), (second.Items.Count, second.HasMore));
+        Assert.Equal((20, true, 25), (first.Items.Count, first.HasMore, first.Total));
+        Assert.Equal((5, false, 25), (second.Items.Count, second.HasMore, second.Total));
         Assert.Equal(25, first.Items.Concat(second.Items).Select(p => p.Id).Distinct().Count());
         Assert.All(first.Items.Take(5), p => Assert.True(p.IsVerified));
         Assert.DoesNotContain(second.Items, p => p.IsVerified);
@@ -120,7 +121,7 @@ public class PagingTests : IClassFixture<ApiFactory>
         // dostupnost se provjerava prije straničenja: 20.12.2026. je nedjelja
         var sunday = await Page<ContractorProfileDto>(client, $"{url}&availableOn=2026-12-20&take=3");
         var rest = await Page<ContractorProfileDto>(client, $"{url}&availableOn=2026-12-20&take=3&skip=3");
-        Assert.Equal((3, true), (sunday.Items.Count, sunday.HasMore));
+        Assert.Equal((3, true, 5), (sunday.Items.Count, sunday.HasMore, sunday.Total));
         Assert.Equal((2, false), (rest.Items.Count, rest.HasMore));
         Assert.Empty((await Page<ContractorProfileDto>(client, $"{url}&skip=100")).Items);
     }
