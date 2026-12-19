@@ -111,7 +111,7 @@ public class JobsController : ApiControllerBase
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new MyOfferDto(
                 o.Id, o.JobRequestId, o.JobRequest.Title, o.JobRequest.Description, o.JobRequest.ServiceCategory.Name, o.JobRequest.City,
-                o.JobRequest.Status, o.JobRequest.ClientId, o.JobRequest.Client.FirstName + " " + o.JobRequest.Client.LastName,
+                o.JobRequest.PaymentMethod, o.JobRequest.Status, o.JobRequest.ClientId, o.JobRequest.Client.FirstName + " " + o.JobRequest.Client.LastName,
                 o.Price, o.Note, o.Status, o.CreatedAt, o.JobRequest.CancelReason,
                 o.JobRequest.Photos.OrderBy(p => p.Id).Select(p => p.Id).ToList()))
             .ToListAsync();
@@ -167,7 +167,7 @@ public class JobsController : ApiControllerBase
         o.CreatedAt));
 
     private IQueryable<JobDto> Project(IQueryable<JobRequest> q) => q.Select(j => new JobDto(
-        j.Id, j.Title, j.Description, j.City, j.Urgency, j.Status,
+        j.Id, j.Title, j.Description, j.City, j.Urgency, j.PaymentMethod, j.Status,
         j.ServiceCategoryId, j.ServiceCategory.Name, j.ClientId,
         j.Client.FirstName + " " + j.Client.LastName, j.CreatedAt,
         j.Offers.Count(o => o.Status != OfferStatus.Withdrawn), j.CancelReason,

@@ -34,6 +34,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-25 | Obnova sesije pri otvaranju stranice odgovara sporo | korisnik se prijavi prije nego što odgovor stigne | ostaje prijavljen |
 | | PT-26 | U Splitu je više od 12 majstora | klijent otvori drugu stranicu, pa profil majstora, i vrati se | opet je na drugoj stranici, a promjena grada vraća na prvu |
 | | PT-27 | Klijent je odabrao Split | upiše ime majstora bez kvačica, zatim ime majstora iz Zagreba, pa promijeni grad | nađe majstora i bez kvačica; majstor iz Zagreba prikaže se tek nakon promjene grada |
+| | PT-28 | Klijent je prijavljen | objavi zahtjev s plaćanjem gotovinom, a majstor pošalje ponudu | „Plaćanje: gotovina” piše klijentu na popisu i detaljima zahtjeva, a majstoru među poslovima i u njegovim ponudama |
 | | PT-23 | Postoji račun | pri prijavi klikne ikonu oka u polju lozinke, nastavi tipkati i ponovno je sakrije | lozinka se prikaže i sakrije, ikona se mijenja, a upisano ostaje |
 
 Hashiranje lozinki ne vidi se kroz sučelje. Lozinke se spremaju BCrypt algoritmom (`AuthController`, `AuthService`).
@@ -58,7 +59,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-19. prosinca 2026., lokalno u Dockeru: prolazi svih 27 scenarija.
+19. prosinca 2026., lokalno u Dockeru: prolazi svih 28 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

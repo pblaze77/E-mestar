@@ -23,6 +23,7 @@ fotografija. Svi testovi prolaze.
 
 ## Backend
 
+- Zahtjev ima način plaćanja (`paymentMethod`), zasad samo `Cash` (gotovina). Migracija ga upisuje i na postojeće zahtjeve.
 - Demo majstori Marko, Ivan i Tomislav sada su u Splitu, a u Zagrebu su tri nova: Hrvoje Novak, Dario Knežević i Goran Šarić.
 - `Program.cs` je prilagođen novim verzijama: postavke Swaggera i popis mreža kojima API vjeruje iza proxyja.
 - Paket `Microsoft.Bcl.Cryptography` izričito je postavljen na 10.0.16 zbog sigurnosne ispravke (GHSA-jhxf-6qff-p2jg).
@@ -37,6 +38,7 @@ fotografija. Svi testovi prolaze.
 - Klijent nakon prijave bira grad (Zagreb ili Split). Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
 - Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
+- U novom zahtjevu bira se način plaćanja (zasad samo gotovina). Vide ga klijent na svojem zahtjevu i majstor uz posao i ponudu (web i mobilna aplikacija).
 - Majstora se može potražiti po imenu, i bez kvačica (web i mobilna aplikacija).
 - Poslovi, majstori i razgovori podijeljeni su na stranice s brojevima, a iznad popisa piše ukupan broj. Povratak s profila majstora ili iz razgovora otvara istu stranicu.
 - U razgovoru postoji gumb „Starije poruke”. Razgovor se otvara na najnovijim porukama.
@@ -69,7 +71,7 @@ fotografija. Svi testovi prolaze.
 | Provjera | Rezultat |
 |---|---|
 | Backend testovi | 123 od 123 |
-| Prihvatni testovi (Playwright) | 27 od 27 |
+| Prihvatni testovi (Playwright) | 28 od 28 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

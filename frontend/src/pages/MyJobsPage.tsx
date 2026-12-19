@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api, offersText, statusLabel, timeAgo, urgencyLabel, type Job } from '../api'
+import { api, offersText, paymentText, statusLabel, timeAgo, urgencyLabel, type Job } from '../api'
 import { useAuth } from '../useAuth'
 
 export default function MyJobsPage() {
@@ -38,6 +38,7 @@ export default function MyJobsPage() {
             </div>
             <h3>{j.title}</h3>
             <span className="meta">{j.city} · {urgencyLabel[j.urgency]} · {statusLabel[j.status]}</span>
+            <span className="meta">{paymentText(j.paymentMethod)}</span>
             <div className="card-foot">
               {j.status === 'Open'
                 ? <span style={{ fontWeight: 600, color: j.offerCount ? 'var(--ok)' : 'var(--muted)' }}>

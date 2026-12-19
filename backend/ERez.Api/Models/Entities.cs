@@ -30,6 +30,12 @@ public enum Urgency
     Flexible = 2
 }
 
+/// <summary>Kako klijent plaća majstoru; zasad samo gotovinom.</summary>
+public enum PaymentMethod
+{
+    Cash = 0
+}
+
 /// <summary>Radni dani majstora kao bitovna maska (ponedjeljak = 1, nedjelja = 64).</summary>
 [Flags]
 public enum WorkDays
@@ -193,6 +199,7 @@ public class JobRequest
     public string Description { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;
     public Urgency Urgency { get; set; }
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Cash;
     public JobStatus Status { get; set; } = JobStatus.Open;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CancelledAt { get; set; }

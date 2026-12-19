@@ -9,6 +9,7 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:5080
 
 export type Role = 'Client' | 'Contractor' | 'Admin'
 export type Urgency = 'Urgent' | 'ThisWeek' | 'Flexible'
+export type PaymentMethod = 'Cash'
 export type JobStatus = 'Open' | 'InProgress' | 'Completed' | 'Cancelled'
 export type OfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Withdrawn'
 export type PriceUnit = 'Fixed' | 'PerHour' | 'PerSquareMeter' | 'PerPiece'
@@ -17,12 +18,12 @@ export interface User { id: number; email: string; firstName: string; lastName: 
 export interface AuthResponse { token: string; user: User; expiresAt: string; refreshToken?: string | null }
 export interface Category { id: number; name: string }
 export interface Job {
-  id: number; title: string; description: string; city: string; urgency: Urgency; status: JobStatus
+  id: number; title: string; description: string; city: string; urgency: Urgency; paymentMethod: PaymentMethod; status: JobStatus
   serviceCategoryId: number; serviceCategory: string; clientId: number; clientName: string
   createdAt: string; offerCount: number; cancelReason: string | null; photoIds: number[]; hasReview: boolean; hasMyOffer: boolean
 }
 export interface MyOffer {
-  id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; jobStatus: JobStatus
+  id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; paymentMethod: PaymentMethod; jobStatus: JobStatus
   clientId: number; clientName: string; price: number; note: string; status: OfferStatus; createdAt: string
   cancelReason: string | null; photoIds: number[]
 }
@@ -145,6 +146,8 @@ export const post = <T,>(path: string, body?: unknown) =>
 export const getOptional = async <T,>(path: string) => (await api<T | undefined>(path)) ?? null
 
 export const urgencyLabel: Record<Urgency, string> = { Urgent: 'Hitno', ThisWeek: 'Ovaj tjedan', Flexible: 'Po dogovoru' }
+export const paymentLabel: Record<PaymentMethod, string> = { Cash: 'Gotovina' }
+export const paymentText = (p: PaymentMethod) => `Plaćanje: ${paymentLabel[p].toLowerCase()}`
 export const statusLabel: Record<JobStatus, string> = { Open: 'Otvoren', InProgress: 'U izvršenju', Completed: 'Završen', Cancelled: 'Otkazan' }
 export const unitLabel: Record<PriceUnit, string> = { Fixed: 'paušalno', PerHour: 'po satu', PerSquareMeter: 'po m²', PerPiece: 'po komadu' }
 

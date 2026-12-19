@@ -34,7 +34,8 @@ public class MarketplaceService
             Title = req.Title.Trim(),
             Description = req.Description.Trim(),
             City = req.City.Trim(),
-            Urgency = req.Urgency
+            Urgency = req.Urgency,
+            PaymentMethod = req.PaymentMethod
         };
         _db.JobRequests.Add(job);
         await _db.SaveChangesAsync();

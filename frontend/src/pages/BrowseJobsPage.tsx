@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, eur, offersText, plural, post, timeAgo, urgencyLabel, type Category, type Job } from '../api'
+import { api, eur, offersText, paymentText, plural, post, timeAgo, urgencyLabel, type Category, type Job } from '../api'
 import { useAuth } from '../useAuth'
 import { Pagination } from '../Pagination'
 import { usePages } from '../paging'
@@ -78,6 +78,7 @@ export default function BrowseJobsPage() {
             <span className="meta" style={j.urgency === 'Urgent' ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>
               {j.city} · {urgencyLabel[j.urgency]} · {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
             </span>
+            <span className="meta">{paymentText(j.paymentMethod)}</span>
             {openId === j.id ? (
               <div className="form" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
                 <OfferRangeHint job={j} />

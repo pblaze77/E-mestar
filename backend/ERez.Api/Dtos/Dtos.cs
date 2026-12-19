@@ -36,10 +36,11 @@ public record CreateJobRequest(
     [Required, MaxLength(150)] string Title,
     [Required, MaxLength(2000)] string Description,
     [Required, MaxLength(100)] string City,
-    [EnumDataType(typeof(Urgency), ErrorMessage = "Nepostojeća hitnost.")] Urgency Urgency);
+    [EnumDataType(typeof(Urgency), ErrorMessage = "Nepostojeća hitnost.")] Urgency Urgency,
+    [EnumDataType(typeof(PaymentMethod), ErrorMessage = "Nepostojeći način plaćanja.")] PaymentMethod PaymentMethod = PaymentMethod.Cash);
 
 public record JobDto(
-    int Id, string Title, string Description, string City, Urgency Urgency, JobStatus Status,
+    int Id, string Title, string Description, string City, Urgency Urgency, PaymentMethod PaymentMethod, JobStatus Status,
     int ServiceCategoryId, string ServiceCategory, int ClientId, string ClientName,
     DateTime CreatedAt, int OfferCount, string? CancelReason = null,
     List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false);
@@ -57,7 +58,7 @@ public record StatisticsDto(
 public record CancelJobRequest([MaxLength(500)] string? Reason);
 
 public record MyOfferDto(
-    int Id, int JobRequestId, string JobTitle, string JobDescription, string ServiceCategory, string City, JobStatus JobStatus,
+    int Id, int JobRequestId, string JobTitle, string JobDescription, string ServiceCategory, string City, PaymentMethod PaymentMethod, JobStatus JobStatus,
     int ClientId, string ClientName, decimal Price, string Note, OfferStatus Status, DateTime CreatedAt,
     string? CancelReason, List<int> PhotoIds);
 

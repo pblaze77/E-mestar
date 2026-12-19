@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, post, urgencyLabel, type Category, type Job, type Urgency } from '../api'
+import { api, paymentLabel, post, urgencyLabel, type Category, type Job, type PaymentMethod, type Urgency } from '../api'
 import { cities, type City } from '../city'
 import { useAuth } from '../useAuth'
 import { MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
@@ -17,6 +17,7 @@ export default function NewJobPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash')
   const [photos, setPhotos] = useState<Blob[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,7 +38,7 @@ export default function NewJobPage() {
     if (!categoryId) { setError('Odaberite vrstu usluge.'); return }
     setBusy(true); setError('')
     try {
-      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency })
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod })
       // Zahtjev je već objavljen, pa neuspjelo slanje slike ne smije vratiti korisnika na obrazac.
       let photoError = ''
       for (const photo of photos) {
@@ -90,6 +91,14 @@ export default function NewJobPage() {
               <button type="button" key={u} className={`chip ${urgency === u ? 'on' : ''}`} onClick={() => setUrgency(u)}>{urgencyLabel[u]}</button>
             ))}
           </div>
+        </div>
+        <div className="field">Način plaćanja
+          <div className="chips">
+            {(Object.keys(paymentLabel) as PaymentMethod[]).map(p => (
+              <button type="button" key={p} className={`chip ${paymentMethod === p ? 'on' : ''}`} aria-pressed={paymentMethod === p} onClick={() => setPaymentMethod(p)}>{paymentLabel[p]}</button>
+            ))}
+          </div>
+          <span className="hint">Zasad je moguće samo plaćanje gotovinom. Majstor to vidi uz vaš zahtjev.</span>
         </div>
         <button className="btn primary" disabled={busy}>{busy ? 'Objavljivanje…' : 'Objavi zahtjev'}</button>
       </form>

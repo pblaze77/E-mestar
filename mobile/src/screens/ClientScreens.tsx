@@ -3,8 +3,8 @@ import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } fr
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, eur, offersText, post, ratingText, statusLabel, timeAgo, urgencyLabel,
-  type Category, type Job, type Offer, type Urgency,
+  api, eur, offersText, paymentLabel, paymentText, post, ratingText, statusLabel, timeAgo, urgencyLabel,
+  type Category, type Job, type Offer, type PaymentMethod, type Urgency,
 } from '../api'
 import { useAuth } from '../auth'
 import { cities } from '../city'
@@ -48,6 +48,7 @@ export function MyJobsScreen() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.h3}>{j.title}</Text>
                 <Meta>{j.city}, {urgencyLabel[j.urgency].toLowerCase()}</Meta>
+                <Meta>{paymentText(j.paymentMethod)}</Meta>
               </View>
             </View>
             {j.status === 'Open' && j.offerCount > 0 ? (
@@ -74,6 +75,7 @@ export function NewJobScreen() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash')
   const [photos, setPhotos] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -82,7 +84,7 @@ export function NewJobScreen() {
   async function submit() {
     setError(''); setBusy(true)
     try {
-      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency })
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod })
       // Zahtjev je već objavljen; ako slanje slike ne uspije, klijent je može dodati na stranici zahtjeva.
       let photoError = ''
       for (const uri of photos) {
@@ -128,6 +130,11 @@ export function NewJobScreen() {
       <View style={s.wrap}>
         {(Object.keys(urgencyLabel) as Urgency[]).map(u => <Chip key={u} title={urgencyLabel[u]} on={urgency === u} onPress={() => setUrgency(u)} />)}
       </View>
+      <Text style={s.label}>Način plaćanja</Text>
+      <View style={s.wrap}>
+        {(Object.keys(paymentLabel) as PaymentMethod[]).map(p => <Chip key={p} title={paymentLabel[p]} on={paymentMethod === p} onPress={() => setPaymentMethod(p)} />)}
+      </View>
+      <Meta>Zasad je moguće samo plaćanje gotovinom. Majstor to vidi uz vaš zahtjev.</Meta>
       {categoryId ? <Card><PriceRangeBox range={range.isLoading ? undefined : range.data} /></Card> : null}
     </ScrollView>
     <View style={{ padding: 12, paddingHorizontal: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
@@ -201,7 +208,7 @@ export function JobOffersScreen({ route }: OffersProps) {
       <Card>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <ServiceIcon name={j.serviceCategory} />
-          <View style={{ flex: 1 }}><Text style={s.h3}>{j.serviceCategory}</Text><Meta>{j.city}, {urgencyLabel[j.urgency].toLowerCase()}</Meta></View>
+          <View style={{ flex: 1 }}><Text style={s.h3}>{j.serviceCategory}</Text><Meta>{j.city}, {urgencyLabel[j.urgency].toLowerCase()}</Meta><Meta>{paymentText(j.paymentMethod)}</Meta></View>
           <Tag tone={j.status === 'Completed' ? 'ok' : 'grey'}>{statusLabel[j.status]}</Tag>
         </View>
         <Text style={s.body}>{j.description}</Text>

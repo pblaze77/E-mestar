@@ -1,5 +1,6 @@
 export type Role = 'Client' | 'Contractor' | 'Admin'
 export type Urgency = 'Urgent' | 'ThisWeek' | 'Flexible'
+export type PaymentMethod = 'Cash'
 export type JobStatus = 'Open' | 'InProgress' | 'Completed' | 'Cancelled'
 export type OfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Withdrawn'
 
@@ -7,12 +8,12 @@ export interface User { id: number; email: string; firstName: string; lastName: 
 export interface AuthResponse { token: string; user: User; expiresAt: string }
 export interface Category { id: number; name: string }
 export interface Job {
-  id: number; title: string; description: string; city: string; urgency: Urgency; status: JobStatus
+  id: number; title: string; description: string; city: string; urgency: Urgency; paymentMethod: PaymentMethod; status: JobStatus
   serviceCategoryId: number; serviceCategory: string; clientId: number; clientName: string
   createdAt: string; offerCount: number; cancelReason: string | null; photoIds: number[]; hasReview: boolean; hasMyOffer: boolean
 }
 export interface MyOffer {
-  id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; jobStatus: JobStatus
+  id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; paymentMethod: PaymentMethod; jobStatus: JobStatus
   clientId: number; clientName: string; price: number; note: string; status: OfferStatus; createdAt: string
   cancelReason: string | null; photoIds: number[]
 }
@@ -180,6 +181,8 @@ export const todayIso = () => {
 export const dateHr = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('hr-HR')
 
 export const urgencyLabel: Record<Urgency, string> = { Urgent: 'Hitno', ThisWeek: 'Ovaj tjedan', Flexible: 'Po dogovoru' }
+export const paymentLabel: Record<PaymentMethod, string> = { Cash: 'Gotovina' }
+export const paymentText = (p: PaymentMethod) => `Plaćanje: ${paymentLabel[p].toLowerCase()}`
 export const statusLabel: Record<JobStatus, string> = { Open: 'Otvoren', InProgress: 'U izvršenju', Completed: 'Završen', Cancelled: 'Otkazan' }
 
 export function timeAgo(iso: string) {

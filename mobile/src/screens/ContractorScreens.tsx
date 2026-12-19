@@ -3,7 +3,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'rea
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, dateHr, eur, offersText, plural, post, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
+  api, dateHr, eur, offersText, paymentText, plural, post, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
   type Category, type ContractorProfile, type Job,
 } from '../api'
 import { useAuth } from '../auth'
@@ -231,6 +231,7 @@ export function BrowseJobsScreen() {
           <Meta>
             {j.offerCount ? offersText(j.offerCount) : 'Još nema ponuda'}{j.urgency === 'Urgent' ? '' : `, ${urgencyLabel[j.urgency].toLowerCase()}`}
           </Meta>
+          <Meta>{paymentText(j.paymentMethod)}</Meta>
           {openId === j.id ? (
             <OfferForm job={j} onCancel={() => setOpenId(null)} onSent={async price => {
               successHaptic()

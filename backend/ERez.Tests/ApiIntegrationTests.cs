@@ -109,17 +109,19 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
         var ana = await LoginAs("ana.horvat@primjer.hr");
         var created = await ana.PostAsJsonAsync("/api/jobs", new
         {
-            serviceCategoryId = 1, title = "Vodokotlić pušta vodu", description = "Curi nakon ispiranja", city = "Zaprešić", urgency = "ThisWeek"
+            serviceCategoryId = 1, title = "Vodokotlić pušta vodu", description = "Curi nakon ispiranja", city = "Zaprešić", urgency = "ThisWeek", paymentMethod = "Cash"
         });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var job = await created.Content.ReadFromJsonAsync<JobDto>(Json);
 
         var marko = await LoginAs("marko.kovac@primjer.hr");
         var search = (await marko.GetFromJsonAsync<PageDto<JobDto>>("/api/jobs?categoryId=1&city=zapre", Json))!.Items;
-        Assert.Contains(search!, j => j.Id == job!.Id);
+        Assert.Equal(PaymentMethod.Cash, Assert.Single(search!, j => j.Id == job!.Id).PaymentMethod);
 
         var offer = await marko.PostAsJsonAsync($"/api/jobs/{job!.Id}/offers", new { price = 40, note = "Zamjena mehanizma" });
         Assert.Equal(HttpStatusCode.Created, offer.StatusCode);
+        var mine = (await marko.GetFromJsonAsync<List<MyOfferDto>>("/api/offers/mine", Json))!;
+        Assert.Equal(PaymentMethod.Cash, mine.Single(o => o.JobRequestId == job.Id).PaymentMethod);
 
         var offers = (await ana.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job.Id}/offers", Json))!;
         var accept = await ana.PostAsync($"/api/offers/{offers.Single().Id}/accept", null);

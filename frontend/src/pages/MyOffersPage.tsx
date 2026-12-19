@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, eur, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
+import { api, eur, paymentText, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
 import { PhotoStrip } from '../PhotoStrip'
 
 const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
@@ -50,6 +50,7 @@ export default function MyOffersPage() {
             </div>
             <h3>{o.jobTitle}</h3>
             <span className="meta">{o.clientName} · {o.city} · zahtjev: {statusLabel[o.jobStatus].toLowerCase()}</span>
+            <span className="meta">{paymentText(o.paymentMethod)}</span>
             <p className="desc">{o.jobDescription}</p>
             {o.jobStatus === 'Cancelled' && o.cancelReason && <p className="desc">Razlog otkazivanja: {o.cancelReason}</p>}
             <PhotoStrip ids={o.photoIds} />

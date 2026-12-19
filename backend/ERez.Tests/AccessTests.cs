@@ -139,6 +139,10 @@ public class AccessTests : IClassFixture<ApiFactory>
         var (ana, _) = await LoginAs("ana.horvat");
         var job = await ana.PostAsJsonAsync("/api/jobs", new { serviceCategoryId = 1, title = "X", description = "Y", city = "Z", urgency = value });
         Assert.Equal(HttpStatusCode.BadRequest, job.StatusCode);
+        var payment = await ana.PostAsJsonAsync("/api/jobs",
+            new { serviceCategoryId = 1, title = "X", description = "Y", city = "Z", urgency = "Urgent", paymentMethod = value });
+        Assert.Equal(HttpStatusCode.BadRequest, payment.StatusCode);
+        Assert.Contains("Nepostojeći način plaćanja.", await payment.Content.ReadAsStringAsync());
     }
 
     [Theory]

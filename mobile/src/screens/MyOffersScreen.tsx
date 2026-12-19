@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, FlatList, RefreshControl, Text, View } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, eur, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
+import { api, eur, paymentText, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
 import { useRootNavigation } from '../navigation'
 import { ServiceIcon } from '../icons'
 import { PhotoStrip } from '../photos'
@@ -65,6 +65,7 @@ export default function MyOffersScreen() {
           </View>
           <Text style={s.body}>{o.jobDescription}</Text>
           {o.jobStatus === 'Cancelled' && o.cancelReason ? <Text style={s.body}>Razlog otkazivanja: {o.cancelReason}</Text> : null}
+          <Meta>{paymentText(o.paymentMethod)}</Meta>
           <PhotoStrip ids={o.photoIds} />
           <View style={s.row}>
             <Text style={s.price}>{eur(o.price)}</Text>

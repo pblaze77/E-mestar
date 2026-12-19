@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, eur, post, statusLabel, urgencyLabel, type Job, type Offer } from '../api'
+import { api, eur, paymentText, post, statusLabel, urgencyLabel, type Job, type Offer } from '../api'
 import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox } from '../components'
@@ -128,6 +128,7 @@ export default function JobOffersPage() {
             <PhotoInput label="Dodaj fotografiju" onPick={files => void act(() => addPhotos(files, MAX_PHOTOS - j.photoIds.length), 'Fotografije su dodane.')} />
           )}
           <span className="meta">{j.city} · {urgencyLabel[j.urgency]}</span>
+          <span className="meta">{paymentText(j.paymentMethod)}</span>
           <div style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
             <PriceRangeBox range={range.isLoading ? undefined : range.data} />
           </div>
