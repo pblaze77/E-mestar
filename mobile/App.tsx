@@ -10,6 +10,7 @@ import { useRootNavigation, type RootStackParamList } from './src/navigation'
 import { Avatar, colors, Loading } from './src/ui'
 import { Icon, type IconName } from './src/icons'
 import AccountScreen from './src/screens/AccountScreen'
+import CityScreen from './src/screens/CityScreen'
 import LoginScreen from './src/screens/LoginScreen'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
@@ -44,13 +45,21 @@ const addIcon = () => (
   </View>
 )
 
-function AccountButton() {
-  const { user } = useAuth()
+/** Odabrani grad i račun klijenta, u zaglavlju svake kartice. */
+function ClientHeader() {
+  const { user, city } = useAuth()
   const nav = useRootNavigation()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Moj račun" hitSlop={6} onPress={() => nav.navigate('Account')} style={{ paddingHorizontal: 16 }}>
-      <Avatar name={`${user?.firstName} ${user?.lastName}`} size={38} />
-    </Pressable>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 16 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Grad: ${city}. Promijeni`} hitSlop={6} onPress={() => nav.navigate('City')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 38, paddingLeft: 9, paddingRight: 13, borderRadius: 19, backgroundColor: colors.accentSoft }}>
+        <Icon name="pin" color={colors.accent} size={18} />
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accent }}>{city}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Moj račun" hitSlop={6} onPress={() => nav.navigate('Account')}>
+        <Avatar name={`${user?.firstName} ${user?.lastName}`} size={38} />
+      </Pressable>
+    </View>
   )
 }
 
@@ -82,7 +91,7 @@ function ClientTabs() {
   const tabOptions = useTabOptions()
   const messages = useMessagesOptions()
   return (
-    <Tabs.Navigator screenOptions={{ ...tabOptions, headerRight: () => <AccountButton /> }}>
+    <Tabs.Navigator screenOptions={{ ...tabOptions, headerRight: () => <ClientHeader /> }}>
       <Tabs.Screen name="MyJobs" component={MyJobsScreen} options={{ title: 'Moji zahtjevi', tabBarLabel: 'Zahtjevi', tabBarIcon: icon('wrench') }} />
       <Tabs.Screen name="NewJob" component={NewJobScreen} options={{ title: 'Novi zahtjev', tabBarIcon: addIcon }} />
       <Tabs.Screen name="Messages" component={ConversationsScreen} options={messages} />
@@ -105,16 +114,19 @@ function ContractorTabs() {
 }
 
 function Root() {
-  const { user, loading } = useAuth()
+  const { user, loading, city } = useAuth()
   if (loading) return <Loading />
   const signedIn = user && user.role !== 'Admin'
   return (
     <Stack.Navigator screenOptions={{ headerBackTitle: 'Natrag', headerTintColor: colors.accent, headerTitleStyle: { color: colors.text }, headerStyle: { backgroundColor: colors.bg }, headerShadowVisible: false }}>
       {!signedIn ? (
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+      ) : user.role === 'Client' && !city ? (
+        <Stack.Screen name="ChooseCity" component={CityScreen} options={{ headerShown: false }} />
       ) : (
         <>
           <Stack.Screen name="Tabs" component={user.role === 'Contractor' ? ContractorTabs : ClientTabs} options={{ headerShown: false }} />
+          <Stack.Screen name="City" component={CityScreen} options={{ title: 'Promjena grada' }} />
           <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Moj račun' }} />
           <Stack.Screen name="JobOffers" component={JobOffersScreen} options={({ route }) => ({ title: route.params.title })} />
           <Stack.Screen name="ContractorProfile" component={ContractorProfileScreen} options={({ route }) => ({ title: route.params.name })} />

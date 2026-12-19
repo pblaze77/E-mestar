@@ -17,7 +17,7 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await page.getByLabel('Ime', { exact: true }).fill('Iva')
     await page.getByLabel('Prezime').fill('Test')
     await page.getByLabel('E-mail').fill(email)
-    await page.getByLabel('Grad').fill('Zagreb')
+    await page.getByLabel('Grad').selectOption('Zagreb')
     await page.getByLabel(/Lozinka/).fill(PASSWORD)
     await page.getByRole('button', { name: 'Registracija' }).click()
 
@@ -28,6 +28,19 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await expect(page).toHaveURL(/\/prijava$/)
 
     await login(page, email)
+    await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
+  })
+
+  test('PT-25 spora obnova sesije ne odjavljuje korisnika koji se upravo prijavio', async ({ page }) => {
+    const email = await apiRegister('Client')
+    let answered = 0
+    await page.route('**/api/auth/refresh', async route => {
+      await new Promise(ok => setTimeout(ok, 1500))
+      await route.fulfill({ status: 401 })
+      answered++
+    })
+    await login(page, email)
+    await expect.poll(() => answered).toBe(2) // stigla su oba zakašnjela odgovora
     await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
   })
 
@@ -63,7 +76,7 @@ test.describe('Polje za lozinku', () => {
     await expect(password).toHaveValue(PASSWORD)
     await expect(page).toHaveURL(/\/prijava$/)
     await page.getByRole('button', { name: 'Prijava', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'U kojem ste gradu' })).toBeVisible()
   })
 })
 
@@ -106,7 +119,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     await page.getByRole('button', { name: 'Vodoinstalater', exact: true }).click()
     await page.getByLabel('Naslov').fill(title)
     await page.getByLabel('Opis problema').fill('Slavina kapa cijelu noć, brtva je stara.')
-    await page.getByLabel('Lokacija').fill('Zagreb')
+    await page.getByLabel('Lokacija').selectOption('Zagreb')
     await page.getByRole('button', { name: 'Hitno', exact: true }).click()
     await page.getByRole('button', { name: 'Objavi zahtjev' }).click()
 
@@ -149,7 +162,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     await page.getByRole('button', { name: 'Vodoinstalater', exact: true }).click()
     await page.getByLabel('Naslov').fill(title)
     await page.getByLabel('Opis problema').fill('Voda curi na spoju, vidi sliku.')
-    await page.getByLabel('Lokacija').fill('Zagreb')
+    await page.getByLabel('Lokacija').selectOption('Split')
     await page.getByLabel('Dodaj fotografije').setInputFiles({ name: 'kvar.jpg', mimeType: 'image/jpeg', buffer: photo })
     await expect(page.getByAltText('Odabrana fotografija 1')).toBeVisible()
     await page.getByRole('button', { name: 'Objavi zahtjev' }).click()
@@ -435,6 +448,30 @@ test.describe('Z6 Pretraga izvođača prema dostupnosti i provjerenosti', () => 
     await page.getByRole('button', { name: 'Samo provjereni' }).click()
     await expect(card('Marko Kovač')).toBeVisible()
     await expect(card('Ivan Babić')).toHaveCount(0)
+  })
+
+  test('PT-24 klijent bira grad i vidi njegove majstore, a administrator sve', async ({ page, browser }) => {
+    const card = (p: typeof page, name: string) => p.locator('a.card', { hasText: name })
+    await login(page, await apiRegister('Client'), PASSWORD, 'Zagreb')
+    await page.goto('/majstori') // odabir ostaje i nakon ponovnog učitavanja
+    await expect(page.getByRole('heading', { name: 'Majstori u Zagrebu' })).toBeVisible()
+    await expect(card(page, 'Hrvoje Novak')).toBeVisible()
+    await expect(card(page, 'Marko Kovač')).toHaveCount(0)
+
+    await page.getByLabel('Grad').selectOption('Split')
+    await expect(card(page, 'Marko Kovač')).toBeVisible()
+    await expect(card(page, 'Hrvoje Novak')).toHaveCount(0)
+    await page.goto('/zahtjevi/novi')
+    await expect(page.getByLabel('Lokacija')).toHaveValue('Split')
+
+    const admin = await openAs(browser, users.admin)
+    await admin.page.goto('/majstori')
+    await expect(card(admin.page, 'Marko Kovač')).toBeVisible()
+    await expect(card(admin.page, 'Hrvoje Novak')).toBeVisible()
+    await admin.page.getByLabel('Grad').selectOption('Zagreb')
+    await expect(card(admin.page, 'Marko Kovač')).toHaveCount(0)
+    await expect(card(admin.page, 'Hrvoje Novak')).toBeVisible()
+    await admin.context.close()
   })
 
   test('PT-11 administrator provjerava novog majstora', async ({ page, browser }) => {

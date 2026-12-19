@@ -4,6 +4,8 @@ import { useNavigation } from '@react-navigation/native'
 export type RootStackParamList = {
   Login: undefined
   Tabs: { screen: string } | undefined
+  ChooseCity: undefined
+  City: undefined
   Account: undefined
   JobOffers: { jobId: number; title: string }
   ContractorProfile: { profileId: number; name: string }

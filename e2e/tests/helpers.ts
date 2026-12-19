@@ -18,12 +18,17 @@ export const unique = (text: string) => `${text} ${Date.now().toString(36).slice
 
 const baseURL = () => process.env.BASE_URL ?? 'https://localhost:8443'
 
-export async function login(page: Page, email: string, password = PASSWORD) {
+/** Prijava; klijent nakon nje bira grad. */
+export async function login(page: Page, email: string, password = PASSWORD, city: 'Zagreb' | 'Split' = 'Split') {
   await page.goto('/prijava')
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Lozinka').fill(password)
   await page.getByRole('button', { name: 'Prijava', exact: true }).click()
-  await page.waitForURL(url => !url.pathname.startsWith('/prijava'))
+  const question = page.getByRole('heading', { name: 'U kojem ste gradu' })
+  const nav = page.getByRole('navigation', { name: 'Glavna navigacija' })
+  await question.or(nav).waitFor()
+  if (await question.isVisible()) await page.getByRole('button', { name: city, exact: true }).click()
+  await nav.waitFor()
 }
 
 /** Novi preglednički kontekst (zasebni kolačići) s prijavljenim korisnikom. */
@@ -69,7 +74,7 @@ export async function createJob(client: ApiUser, data: { title: string; category
       serviceCategoryId: data.categoryId ?? category.vodoinstalater,
       title: data.title,
       description: 'Opis kvara za prihvatni test.',
-      city: data.city ?? 'Zagreb',
+      city: data.city ?? 'Split', // demo majstori Marko, Ivan i Tomislav rade u Splitu
       urgency: data.urgency ?? 'ThisWeek',
     },
   })

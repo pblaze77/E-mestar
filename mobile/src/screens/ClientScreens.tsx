@@ -7,6 +7,7 @@ import {
   type Category, type Job, type Offer, type Urgency,
 } from '../api'
 import { useAuth } from '../auth'
+import { cities } from '../city'
 import { successHaptic } from '../haptics'
 import { ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
@@ -65,19 +66,18 @@ export function MyJobsScreen() {
 }
 
 export function NewJobScreen() {
-  const { user } = useAuth()
+  const { city, chooseCity } = useAuth()
   const qc = useQueryClient()
   const nav = useRootNavigation()
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
   const [categoryId, setCategoryId] = useState<number | null>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [city, setCity] = useState(user?.city ?? '')
   const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
   const [photos, setPhotos] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const range = usePriceRange(categoryId ?? undefined, city)
+  const range = usePriceRange(categoryId ?? undefined, city ?? undefined)
 
   async function submit() {
     setError(''); setBusy(true)
@@ -122,7 +122,8 @@ export function NewJobScreen() {
       <LocalPhotos uris={photos} onRemove={uri => setPhotos(photos.filter(x => x !== uri))} />
       <PhotoButtons count={photos.length} onAdd={uris => setPhotos(list => [...list, ...uris].slice(0, MAX_PHOTOS))} />
       <Meta>Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</Meta>
-      <Field label="Mjesto" value={city} onChangeText={setCity} maxLength={100} />
+      <Text style={s.label}>Grad</Text>
+      <Segments value={city ?? cities[0]} onChange={chooseCity} items={cities.map(c => [c, c])} />
       <Text style={s.label}>Kada vam odgovara</Text>
       <View style={s.wrap}>
         {(Object.keys(urgencyLabel) as Urgency[]).map(u => <Chip key={u} title={urgencyLabel[u]} on={urgency === u} onPress={() => setUrgency(u)} />)}
@@ -130,7 +131,7 @@ export function NewJobScreen() {
       {categoryId ? <Card><PriceRangeBox range={range.isLoading ? undefined : range.data} /></Card> : null}
     </ScrollView>
     <View style={{ padding: 12, paddingHorizontal: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Button title={busy ? 'Objavljivanje…' : 'Objavi zahtjev'} primary disabled={busy || !categoryId || !title.trim() || !description.trim() || !city.trim()} onPress={submit} />
+      <Button title={busy ? 'Objavljivanje…' : 'Objavi zahtjev'} primary disabled={busy || !categoryId || !title.trim() || !description.trim() || !city} onPress={submit} />
     </View>
     </View>
   )

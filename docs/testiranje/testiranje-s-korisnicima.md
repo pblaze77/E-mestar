@@ -68,7 +68,7 @@ grad **Zagreb**, lozinka **TestLozinka1!**
 |---|---|---|
 | K1 | Otvorite novi račun kao klijent. | Prikazana je stranica „Moji zahtjevi”. |
 | K2 | U kuhinji vam curi slavina. Objavite zahtjev za vodoinstalatera u Zagrebu, posao može pričekati nekoliko dana. | Zahtjev je objavljen s vrstom „Vodoinstalater” i hitnošću „Ovaj tjedan”. |
-| K3 | Pronađite vodoinstalatera koji je provjeren i radi sljedećeg ponedjeljka. Koliko naplaćuje zamjenu kartuše slavine? | Sudionik koristi filtre, otvara profil Marka Kovača i kaže 35 €. |
+| K3 | U Splitu pronađite vodoinstalatera koji je provjeren i radi sljedećeg ponedjeljka. Koliko naplaćuje zamjenu kartuše slavine? | Sudionik promijeni grad u Split, koristi filtre, otvara profil Marka Kovača i kaže 35 €. |
 | K4 | *(Moderator pokreće `posalji-ponude.ps1` i kaže:)* Stigle su ponude za vaš zahtjev. Je li neka od njih skuplja nego što je uobičajeno? Prihvatite onu koju smatrate boljom. | Sudionik prepozna da je ponuda od 70 € iznad uobičajenog raspona i prihvati jednu ponudu. |
 | K5 | Pošaljite majstoru čiju ste ponudu prihvatili poruku s prijedlogom termina. | Poruka je poslana u razgovoru s tim majstorom. |
 | K6 | Majstor je obavio posao. Zatvorite zahtjev i ocijenite majstora. | Zahtjev je završen i recenzija poslana. |

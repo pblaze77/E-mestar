@@ -23,6 +23,7 @@ fotografija. Svi testovi prolaze.
 
 ## Backend
 
+- Demo majstori Marko, Ivan i Tomislav sada su u Splitu, a u Zagrebu su tri nova: Hrvoje Novak, Dario Knežević i Goran Šarić.
 - `Program.cs` je prilagođen novim verzijama: postavke Swaggera i popis mreža kojima API vjeruje iza proxyja.
 - Paket `Microsoft.Bcl.Cryptography` izričito je postavljen na 10.0.16 zbog sigurnosne ispravke (GHSA-jhxf-6qff-p2jg).
 - U dva testna razreda ispravljene su samo oznake za vrijednosti koje mogu biti `null`. Što testovi provjeravaju nije mijenjano.
@@ -33,6 +34,8 @@ fotografija. Svi testovi prolaze.
 
 ## Web aplikacija
 
+- Klijent nakon prijave bira grad (Zagreb ili Split). Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
+- Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
 - Na popisima poslova, majstora i razgovora postoji gumb „Učitaj još”, a u razgovoru „Starije poruke”. Razgovor se otvara na najnovijim porukama.
 - ESLint je nadograđen s verzije 9 na 10, zajedno s dodacima. Lint više ne prikazuje ni greške ni upozorenja.
@@ -41,6 +44,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Klijent i ovdje nakon prijave bira grad, a mijenja ga dodirom na naziv grada u zaglavlju.
 - Novi izgled: donja traka ima ikone, broj nepročitanih poruka stoji na ikoni, a „Novi zahtjev” je istaknut.
 - Svaka vrsta usluge ima svoju ikonu i boju (`src/icons.tsx`). Plava boja označava ono što se može dodirnuti, a ne vrstu usluge ili status.
 - Broj ponuda na popisu zahtjeva i cijena ponude su uočljiviji. „Otkaži zahtjev” premješten je na dno zaslona.
@@ -62,7 +66,7 @@ fotografija. Svi testovi prolaze.
 | Provjera | Rezultat |
 |---|---|
 | Backend testovi | 119 od 119 |
-| Prihvatni testovi (Playwright) | 23 od 23 |
+| Prihvatni testovi (Playwright) | 25 od 25 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

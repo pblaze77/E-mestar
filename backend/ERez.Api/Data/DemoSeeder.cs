@@ -17,14 +17,17 @@ public static class DemoSeeder
         var admin = U("admin@primjer.hr", "Admin", "ERez", "Zagreb", UserRole.Admin);
         var ana = U("ana.horvat@primjer.hr", "Ana", "Horvat", "Zaprešić", UserRole.Client);
         var petra = U("petra.maric@primjer.hr", "Petra", "Marić", "Zagreb", UserRole.Client);
-        var marko = U("marko.kovac@primjer.hr", "Marko", "Kovač", "Zaprešić", UserRole.Contractor);
-        var ivan = U("ivan.babic@primjer.hr", "Ivan", "Babić", "Zagreb", UserRole.Contractor);
-        var tomislav = U("tomislav.peric@primjer.hr", "Tomislav", "Perić", "Zaprešić", UserRole.Contractor);
+        var marko = U("marko.kovac@primjer.hr", "Marko", "Kovač", "Split", UserRole.Contractor);
+        var ivan = U("ivan.babic@primjer.hr", "Ivan", "Babić", "Split", UserRole.Contractor);
+        var tomislav = U("tomislav.peric@primjer.hr", "Tomislav", "Perić", "Split", UserRole.Contractor);
+        var hrvoje = U("hrvoje.novak@primjer.hr", "Hrvoje", "Novak", "Zagreb", UserRole.Contractor);
+        var dario = U("dario.knezevic@primjer.hr", "Dario", "Knežević", "Zagreb", UserRole.Contractor);
+        var goran = U("goran.saric@primjer.hr", "Goran", "Šarić", "Zagreb", UserRole.Contractor);
 
         marko.ContractorProfile = new ContractorProfile
         {
             Bio = "Popravci slavina, vodokotlića i odvoda, ugradnja sanitarija. Radim radnim danom i subotom prijepodne.",
-            YearsOfExperience = 6, ServiceArea = "Zaprešić i okolica", IsVerified = true,
+            YearsOfExperience = 6, ServiceArea = "Split i okolica", IsVerified = true,
             WorkDays = WorkDays.Weekdays | WorkDays.Saturday, AcceptsUrgent = true,
             Services = { new() { ServiceCategoryId = 1, PriceFrom = 35 } },
             PriceList =
@@ -39,7 +42,7 @@ public static class DemoSeeder
         ivan.ContractorProfile = new ContractorProfile
         {
             Bio = "Vodoinstalaterski i manji električarski radovi.",
-            YearsOfExperience = 3, ServiceArea = "Zagreb, Zaprešić",
+            YearsOfExperience = 3, ServiceArea = "Split, Solin, Kaštela",
             WorkDays = WorkDays.Weekdays,
             Services = { new() { ServiceCategoryId = 1, PriceFrom = 40 }, new() { ServiceCategoryId = 2, PriceFrom = 45 } },
             PriceList =
@@ -52,7 +55,7 @@ public static class DemoSeeder
         tomislav.ContractorProfile = new ContractorProfile
         {
             Bio = "Montaža namještaja i sitni popravci u kućanstvu.",
-            YearsOfExperience = 1, ServiceArea = "Zaprešić",
+            YearsOfExperience = 1, ServiceArea = "Split",
             WorkDays = WorkDays.Friday | WorkDays.Saturday | WorkDays.Sunday, AcceptsUrgent = true,
             Services = { new() { ServiceCategoryId = 5, PriceFrom = 25 }, new() { ServiceCategoryId = 1, PriceFrom = 40 } },
             PriceList =
@@ -63,7 +66,34 @@ public static class DemoSeeder
             }
         };
 
-        db.Users.AddRange(admin, ana, petra, marko, ivan, tomislav);
+        hrvoje.ContractorProfile = new ContractorProfile
+        {
+            Bio = "Vodoinstalater za stanove i kuće: curenja, odvodi i zamjena sanitarija.",
+            YearsOfExperience = 11, ServiceArea = "Zagreb i okolica",
+            WorkDays = WorkDays.Weekdays, AcceptsUrgent = true,
+            Services = { new() { ServiceCategoryId = 1, PriceFrom = 40 } },
+            PriceList =
+            {
+                new() { ServiceCategoryId = 1, Name = "Zamjena kartuše slavine", Unit = PriceUnit.PerPiece, Price = 40 },
+                new() { ServiceCategoryId = 1, Name = "Odčepljivanje odvoda", Unit = PriceUnit.Fixed, Price = 55 }
+            }
+        };
+        dario.ContractorProfile = new ContractorProfile
+        {
+            Bio = "Električarski radovi u stanovima, od utičnica do razvodne kutije.",
+            YearsOfExperience = 7, ServiceArea = "Zagreb", WorkDays = WorkDays.Weekdays,
+            Services = { new() { ServiceCategoryId = 2, PriceFrom = 30 } },
+            PriceList = { new() { ServiceCategoryId = 2, Name = "Zamjena utičnice ili prekidača", Unit = PriceUnit.PerPiece, Price = 30 } }
+        };
+        goran.ContractorProfile = new ContractorProfile
+        {
+            Bio = "Bojanje zidova i montaža namještaja.",
+            YearsOfExperience = 4, ServiceArea = "Zagreb, Velika Gorica", WorkDays = WorkDays.Weekdays | WorkDays.Saturday,
+            Services = { new() { ServiceCategoryId = 4, PriceFrom = 6 }, new() { ServiceCategoryId = 5, PriceFrom = 30 } },
+            PriceList = { new() { ServiceCategoryId = 4, Name = "Bojanje zidova", Unit = PriceUnit.PerSquareMeter, Price = 6 } }
+        };
+
+        db.Users.AddRange(admin, ana, petra, marko, ivan, tomislav, hrvoje, dario, goran);
         await db.SaveChangesAsync();
 
         var now = DateTime.UtcNow;

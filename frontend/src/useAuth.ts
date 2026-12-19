@@ -1,9 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { User } from './api'
+import type { City } from './city'
 
 export interface AuthState {
   user: User | null
   loading: boolean
+  /** Grad koji je klijent odabrao nakon prijave; null dok nije odabran. */
+  city: City | null
+  chooseCity: (city: City) => void
   login: (email: string, password: string) => Promise<User>
   register: (data: Record<string, unknown>) => Promise<User>
   logout: () => Promise<void>

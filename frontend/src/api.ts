@@ -69,6 +69,8 @@ export interface AdminReview {
  */
 let accessToken: string | null = null
 let expiresAt = 0
+let current: AuthResponse | null = null
+let changes = 0
 let refreshing: Promise<AuthResponse | null> | null = null
 const expiredListeners = new Set<() => void>()
 
@@ -76,6 +78,8 @@ try { localStorage.removeItem('erez.token') } catch { /* starije verzije čuvale
 
 export const session = {
   set(r: AuthResponse | null) {
+    current = r
+    changes++
     accessToken = r?.token ?? null
     expiresAt = r ? new Date(r.expiresAt).getTime() : 0
   },
@@ -87,10 +91,16 @@ export function refreshSession(): Promise<AuthResponse | null> {
   const once = () => fetch('/api/auth/refresh', { method: 'POST' })
     .then(async res => (res.ok ? (await res.json()) as AuthResponse : null))
     .catch(() => null)
+  const before = changes
   // Ako je druga kartica upravo obnovila sesiju, kolačić je već zamijenjen pa drugi pokušaj uspijeva.
   refreshing ??= once()
     .then(r => r ?? new Promise<AuthResponse | null>(ok => setTimeout(() => ok(once()), 400)))
-    .then(r => { session.set(r); return r })
+    .then(r => {
+      // Korisnik se u međuvremenu prijavio ili odjavio: zakašnjeli odgovor ne smije to poništiti.
+      if (changes !== before) return current
+      session.set(r)
+      return r
+    })
     .finally(() => { refreshing = null })
   return refreshing
 }

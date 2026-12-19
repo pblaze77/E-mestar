@@ -4,7 +4,7 @@ import { Avatar, Button, Card, Meta, s } from '../ui'
 
 /** Podaci prijavljenog klijenta i odjava. */
 export default function AccountScreen() {
-  const { user, logout } = useAuth()
+  const { user, city, logout } = useAuth()
   if (!user) return null
   const name = `${user.firstName} ${user.lastName}`
   return (
@@ -15,7 +15,7 @@ export default function AccountScreen() {
       </View>
       <Card>
         <View style={s.row}><Meta>E-mail</Meta><Text style={[s.body, { flexShrink: 1 }]}>{user.email}</Text></View>
-        <View style={s.row}><Meta>Mjesto</Meta><Text style={s.body}>{user.city}</Text></View>
+        <View style={s.row}><Meta>Grad</Meta><Text style={s.body}>{city}</Text></View>
       </Card>
       <Button title="Odjava" onPress={() => { void logout() }} />
     </ScrollView>

@@ -1,7 +1,9 @@
-import { Navigate, NavLink, Route, Routes, Link } from 'react-router-dom'
+import { Navigate, NavLink, Route, Routes, Link, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuth } from './useAuth'
 import type { Role } from './api'
+import { cities, type City } from './city'
+import CityPage from './pages/CityPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import MyJobsPage from './pages/MyJobsPage'
@@ -36,10 +38,12 @@ function UnreadBadge() {
 }
 
 function Guard({ role, children }: { role?: Role; children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, city } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="page">Učitavanje…</div>
   if (!user) return <Navigate to="/prijava" replace />
   if (role && user.role !== role) return <Navigate to="/" replace />
+  if (user.role === 'Client' && !city) return <Navigate to="/grad" replace state={{ from: location.pathname + location.search }} />
   return <Shell>{children}</Shell>
 }
 
@@ -54,7 +58,7 @@ export function BrandMark() {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const { user, logout } = useAuth()
+  const { user, logout, city, chooseCity } = useAuth()
   const live = useRealtimeConnected()
   const isContractor = user?.role === 'Contractor'
   return (
@@ -87,6 +91,11 @@ function Shell({ children }: { children: ReactNode }) {
             )}
           </nav>
           <div className="userbox">
+            {user?.role === 'Client' && city && (
+              <select className="city-select" aria-label="Grad" value={city} onChange={e => chooseCity(e.target.value as City)}>
+                {cities.map(c => <option key={c}>{c}</option>)}
+              </select>
+            )}
             <span className={`live-dot ${live ? 'on' : ''}`} title={live ? 'Obavijesti uživo su uključene' : 'Povezivanje za obavijesti…'} />
             <span>{user?.firstName} {user?.lastName} · {user ? roleLabel[user.role] : ''}</span>
             <button className="btn small" onClick={logout}>Odjava</button>
@@ -111,6 +120,7 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/prijava" element={<LoginPage />} />
       <Route path="/registracija" element={<RegisterPage />} />
+      <Route path="/grad" element={<CityPage />} />
       <Route path="/zahtjevi" element={<Guard role="Client"><MyJobsPage /></Guard>} />
       <Route path="/zahtjevi/novi" element={<Guard role="Client"><NewJobPage /></Guard>} />
       <Route path="/zahtjevi/:id" element={<Guard role="Client"><JobOffersPage /></Guard>} />

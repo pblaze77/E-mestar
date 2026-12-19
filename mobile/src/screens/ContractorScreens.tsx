@@ -7,6 +7,7 @@ import {
   type Category, type ContractorProfile, type Job,
 } from '../api'
 import { useAuth } from '../auth'
+import { inCity } from '../city'
 import { successHaptic } from '../haptics'
 import { ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
@@ -17,11 +18,11 @@ import {
   PriceRangeBox, s, Tag, usePriceRange,
 } from '../ui'
 
-/** Pretraga majstora (klijent): usluga, mjesto i dostupnost. */
+/** Pretraga majstora u odabranom gradu (klijent): usluga i dostupnost. */
 export function ContractorsScreen() {
+  const { city } = useAuth()
   const nav = useRootNavigation()
   const [categoryId, setCategoryId] = useState<number | null>(null)
-  const [city, setCity] = useState('')
   const [today, setToday] = useState(false)
   const [urgent, setUrgent] = useState(false)
   const [verifiedOnly, setVerifiedOnly] = useState(false)
@@ -46,7 +47,6 @@ export function ContractorsScreen() {
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
-          <Field label="Mjesto" value={city} onChangeText={setCity} placeholder="npr. Zaprešić" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             <Chip title="Danas" on={today} onPress={() => setToday(v => !v)} />
             <Chip title="Hitno" on={urgent} onPress={() => setUrgent(v => !v)} />
@@ -59,7 +59,7 @@ export function ContractorsScreen() {
           {list.isLoading ? <Loading /> : null}
         </View>
       }
-      ListEmptyComponent={list.data ? <Empty text="Nema majstora za odabrane filtre." /> : undefined}
+      ListEmptyComponent={list.data ? <Empty text={`Nema majstora ${city ? inCity[city] : ''} za odabrane filtre.`} /> : undefined}
       renderItem={({ item: p }) => (
         <Pressable onPress={() => nav.navigate('ContractorProfile', { profileId: p.id, name: p.fullName })}>
           <Card>

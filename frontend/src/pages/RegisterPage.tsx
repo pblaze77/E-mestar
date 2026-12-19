@@ -4,6 +4,7 @@ import { useAuth } from '../useAuth'
 import { BrandMark } from '../App'
 import { PasswordField } from '../PasswordField'
 import type { Role } from '../api'
+import { cities } from '../city'
 
 export default function RegisterPage() {
   const { user, register } = useAuth()
@@ -14,7 +15,7 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false)
 
   if (user) return <Navigate to="/" replace />
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value })
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value })
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -47,7 +48,12 @@ export default function RegisterPage() {
           <label className="field">Prezime<input required value={form.lastName} onChange={set('lastName')} /></label>
         </div>
         <label className="field">E-mail<input type="email" required value={form.email} onChange={set('email')} /></label>
-        <label className="field">Grad<input required value={form.city} onChange={set('city')} /></label>
+        <label className="field">Grad
+          <select required value={form.city} onChange={set('city')}>
+            <option value="" disabled>Odaberite grad</option>
+            {cities.map(c => <option key={c}>{c}</option>)}
+          </select>
+        </label>
         <PasswordField label="Lozinka (najmanje 8 znakova)" required autoComplete="new-password" value={form.password} onChange={set('password')} />
         <button className="btn primary" disabled={busy}>{busy ? 'Spremanje…' : 'Registracija'}</button>
         <p style={{ textAlign: 'center' }}>Već imate račun? <Link to="/prijava">Prijavite se</Link></p>

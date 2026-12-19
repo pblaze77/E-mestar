@@ -2,12 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, post, urgencyLabel, type Category, type Job, type Urgency } from '../api'
+import { cities, type City } from '../city'
 import { useAuth } from '../useAuth'
 import { MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoPreview } from '../PhotoStrip'
 
 export default function NewJobPage() {
-  const { user } = useAuth()
+  const { city, chooseCity } = useAuth()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
@@ -15,7 +16,6 @@ export default function NewJobPage() {
   const [categoryId, setCategoryId] = useState<number | null>(preselected || null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [city, setCity] = useState(user?.city ?? '')
   const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
   const [photos, setPhotos] = useState<Blob[]>([])
   const [error, setError] = useState('')
@@ -80,7 +80,9 @@ export default function NewJobPage() {
           <span className="hint">Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</span>
         </div>
         <label className="field">Lokacija
-          <input required maxLength={100} value={city} onChange={e => setCity(e.target.value)} />
+          <select required value={city ?? ''} onChange={e => chooseCity(e.target.value as City)}>
+            {cities.map(c => <option key={c}>{c}</option>)}
+          </select>
         </label>
         <div className="field">Kada vam odgovara
           <div className="chips">

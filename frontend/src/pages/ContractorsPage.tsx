@@ -2,13 +2,19 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, todayIso, type Category, type ContractorProfile } from '../api'
+import { cities, inCity, type City } from '../city'
 import { AvailabilityTag } from '../components'
 import { LoadMore } from '../LoadMore'
 import { afterCount, usePaged } from '../paging'
+import { useAuth } from '../useAuth'
 
+/** Klijent vidi majstore iz odabranog grada, a ostali (administrator) iz svih gradova uz filtar. */
 export default function ContractorsPage() {
+  const { user, city: chosen } = useAuth()
+  const isClient = user?.role === 'Client'
   const [categoryId, setCategoryId] = useState('')
-  const [city, setCity] = useState('')
+  const [filter, setFilter] = useState<City | ''>('')
+  const city = isClient ? chosen : filter
   const [day, setDay] = useState('')
   const [urgent, setUrgent] = useState(false)
   const [verifiedOnly, setVerifiedOnly] = useState(false)
@@ -24,14 +30,19 @@ export default function ContractorsPage() {
 
   return (
     <>
-      <div className="page-head"><h1>Majstori</h1></div>
+      <div className="page-head"><h1>Majstori{city ? ` ${inCity[city]}` : ''}</h1></div>
       <div className="filters">
         <select aria-label="Vrsta usluge" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
           <option value="">Sve usluge</option>
           {categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <input aria-label="Lokacija" placeholder="Lokacija" value={city} onChange={e => setCity(e.target.value)} />
-        <label className="check" style={{ gap: 6 }}>Dostupan na dan
+        {!isClient && (
+          <select aria-label="Grad" value={filter} onChange={e => setFilter(e.target.value as City | '')}>
+            <option value="">Svi gradovi</option>
+            {cities.map(c => <option key={c}>{c}</option>)}
+          </select>
+        )}
+        <label className="check" style={{ gap: 6, whiteSpace: 'nowrap' }}>Dostupan na dan
           <input type="date" aria-label="Dostupan na dan" min={todayIso()} value={day} onChange={e => setDay(e.target.value)} style={{ width: 'auto', height: 42 }} />
         </label>
       </div>
