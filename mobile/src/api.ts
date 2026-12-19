@@ -151,8 +151,7 @@ export const unitLabel: Record<PriceUnit, string> = { Fixed: 'paušalno', PerHou
 const dayShort = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned']
 export const workDaysText = (mask: number) => dayShort.filter((_, i) => mask & (1 << i)).join(', ') || 'nije navedeno'
 
-export const todayIso = () => {
-  const d = new Date()
+export const todayIso = (d = new Date()) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 export const dateHr = (iso: string) => {
@@ -168,6 +167,7 @@ export function timeAgo(iso: string) {
   return d === 1 ? 'jučer' : `prije ${d} dana`
 }
 
+export const ratingText = (n: number) => `★ ${n.toFixed(1).replace('.', ',')}`
 export const eur = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`
 
 /** Broj s imenicom u pravom obliku: 1 ponuda, 2 ponude, 5 ponuda, 11 ponuda, 21 ponuda. */

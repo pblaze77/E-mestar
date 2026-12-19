@@ -3,10 +3,12 @@ import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'rea
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, dateHr, eur, offersText, plural, post, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
+  api, dateHr, eur, offersText, plural, post, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
   type Category, type ContractorProfile, type Job,
 } from '../api'
 import { useAuth } from '../auth'
+import { successHaptic } from '../haptics'
+import { ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { afterCount, afterLast, loadNext, usePaged } from '../paging'
 import { PhotoStrip } from '../photos'
@@ -44,16 +46,15 @@ export function ContractorsScreen() {
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <Field label="Mjesto" value={city} onChangeText={setCity} placeholder="npr. Zaprešić" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+            <Chip title="Danas" on={today} onPress={() => setToday(v => !v)} />
+            <Chip title="Hitno" on={urgent} onPress={() => setUrgent(v => !v)} />
+            <Chip title="Provjereni" on={verifiedOnly} onPress={() => setVerifiedOnly(v => !v)} />
+            <View style={{ width: 1, marginVertical: 8, backgroundColor: colors.borderStrong }} />
             <Chip title="Sve usluge" on={categoryId === null} onPress={() => setCategoryId(null)} />
             {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
           </ScrollView>
-          <Field label="Mjesto" value={city} onChangeText={setCity} placeholder="npr. Zaprešić" />
-          <View style={s.wrap}>
-            <Chip title="Dostupan danas" on={today} onPress={() => setToday(v => !v)} />
-            <Chip title="Hitne intervencije" on={urgent} onPress={() => setUrgent(v => !v)} />
-            <Chip title="Samo provjereni" on={verifiedOnly} onPress={() => setVerifiedOnly(v => !v)} />
-          </View>
           {list.error ? <Notice text={(list.error as Error).message} /> : null}
           {list.isLoading ? <Loading /> : null}
         </View>
@@ -65,8 +66,8 @@ export function ContractorsScreen() {
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <Avatar name={p.fullName} />
               <View style={{ flex: 1 }}>
-                <Text style={s.h3}>{p.fullName}</Text>
-                <Meta>{p.averageRating ? `★ ${p.averageRating.toFixed(1)} (${p.reviewCount})` : 'Novi majstor'} · {p.serviceArea}</Meta>
+                <View style={s.row}><Text style={s.h3}>{p.fullName}</Text><Text style={{ fontSize: 16, fontWeight: '700' }}>{p.averageRating ? ratingText(p.averageRating) : ''}</Text></View>
+                <Meta>{p.services.map(x => x.category).join(', ')}</Meta>
               </View>
             </View>
             <View style={s.wrap}>
@@ -74,7 +75,7 @@ export function ContractorsScreen() {
               <AvailabilityTag p={p} />
               {p.acceptsUrgent && <Tag tone="warn">Hitno</Tag>}
             </View>
-            <Meta>{p.services.map(x => x.category).join(', ')}</Meta>
+            <Meta>{p.serviceArea}</Meta>
           </Card>
         </Pressable>
       )}
@@ -91,8 +92,8 @@ export function ProfileView({ p }: { p: ContractorProfile }) {
           <Avatar name={p.fullName} size={64} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.h2}>{p.fullName}</Text>
-            <Meta>{p.serviceArea || p.city} · {p.yearsOfExperience} god. iskustva</Meta>
-            <Meta>{p.averageRating ? `★ ${p.averageRating.toFixed(1)} (${p.reviewCount} ${plural(p.reviewCount, 'recenzija', 'recenzije', 'recenzija')})` : 'Još nema recenzija'}</Meta>
+            <Meta>{p.serviceArea || p.city}, {p.yearsOfExperience} god. iskustva</Meta>
+            <Meta>{p.averageRating ? `${ratingText(p.averageRating)} (${p.reviewCount} ${plural(p.reviewCount, 'recenzija', 'recenzije', 'recenzija')})` : 'Još nema recenzija'}</Meta>
           </View>
         </View>
         <View style={s.wrap}>
@@ -114,13 +115,14 @@ export function ProfileView({ p }: { p: ContractorProfile }) {
         {p.services.map(svc => {
           const items = p.priceList.filter(i => i.categoryId === svc.categoryId)
           return (
-            <View key={svc.categoryId} style={{ gap: 6 }}>
+            <View key={svc.categoryId} style={{ gap: 6, paddingVertical: 4 }}>
               <View style={s.row}>
-                <Text style={{ fontWeight: '700' }}>{svc.category}</Text>
+                <ServiceIcon name={svc.category} size={34} />
+                <Text style={[s.h3, { flex: 1 }]}>{svc.category}</Text>
                 <Meta>{svc.priceFrom ? `od ${eur(svc.priceFrom)}` : 'po dogovoru'}</Meta>
               </View>
               {items.map(i => (
-                <View key={i.id} style={[s.row, { paddingLeft: 8 }]}>
+                <View key={i.id} style={[s.row, { paddingLeft: 42 }]}>
                   <Text style={[s.body, { flex: 1 }]}>{i.name} <Text style={s.meta}>({unitLabel[i.unit]})</Text></Text>
                   <Text style={{ fontWeight: '600' }}>{eur(i.price)}</Text>
                 </View>
@@ -136,7 +138,7 @@ export function ProfileView({ p }: { p: ContractorProfile }) {
       {p.reviews.length === 0 && <Empty text="Još nema recenzija." />}
       {p.reviews.map(r => (
         <Card key={r.id}>
-          <Text style={{ fontWeight: '600' }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)} {r.clientName}</Text>
+          <View style={s.row}><Text style={s.h3}>{r.clientName}</Text><Text accessibilityLabel={`Ocjena ${r.rating} od 5`} style={{ fontSize: 16, letterSpacing: 1, color: colors.text }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text></View>
           {r.comment ? <Text style={s.body}>{r.comment}</Text> : null}
           <Meta>{dateHr(r.createdAt)}</Meta>
         </Card>
@@ -195,11 +197,11 @@ export function BrowseJobsScreen() {
       refreshControl={<RefreshControl refreshing={jobs.isRefetching} onRefresh={() => { void jobs.refetch() }} />}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <Field label="Mjesto" value={city} onChangeText={setCity} placeholder="npr. Zaprešić" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             <Chip title="Sve usluge" on={categoryId === null} onPress={() => setCategoryId(null)} />
             {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
           </ScrollView>
-          <Field label="Mjesto" value={city} onChangeText={setCity} />
           {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
           {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
           {jobs.isLoading ? <Loading /> : null}
@@ -208,25 +210,29 @@ export function BrowseJobsScreen() {
       ListEmptyComponent={jobs.data ? <Empty text="Nema otvorenih poslova za odabrane filtre." /> : undefined}
       renderItem={({ item: j }) => (
         <Card>
-          <View style={s.row}><Tag>{j.serviceCategory}</Tag><Meta>{timeAgo(j.createdAt)}</Meta></View>
-          <Text style={s.h3}>{j.title}</Text>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <ServiceIcon name={j.serviceCategory} size={50} />
+            <View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{j.title}</Text><Meta>{j.city}, {timeAgo(j.createdAt)}</Meta></View>
+            {j.urgency === 'Urgent' && <Tag tone="warn">Hitno</Tag>}
+          </View>
           <Text style={s.body}>{j.description}</Text>
           <PhotoStrip ids={j.photoIds} />
-          <Meta style={j.urgency === 'Urgent' ? { color: colors.warn, fontWeight: '600' } : undefined}>
-            {j.city} · {urgencyLabel[j.urgency]} · {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
+          <Meta>
+            {j.offerCount ? offersText(j.offerCount) : 'Još nema ponuda'}{j.urgency === 'Urgent' ? '' : `, ${urgencyLabel[j.urgency].toLowerCase()}`}
           </Meta>
           {openId === j.id ? (
             <OfferForm job={j} onCancel={() => setOpenId(null)} onSent={async price => {
+              successHaptic()
               setOpenId(null)
               setMsg({ ok: true, text: `Ponuda od ${eur(price)} je poslana.` })
               await qc.invalidateQueries({ queryKey: ['jobs'] })
             }} />
           ) : (
-            <View style={[s.row, { justifyContent: 'flex-end' }]}>
-              <Button small title="Poruke" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: j.clientId, name: j.clientName })} />
+            <View style={s.row}>
+              <Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: j.clientId, name: j.clientName })} />
               {j.hasMyOffer
                 ? <Tag tone="ok">Ponuda poslana</Tag>
-                : <Button small primary title="Pošalji ponudu" onPress={() => { setOpenId(j.id); setMsg(null) }} />}
+                : <View style={{ flex: 1 }}><Button primary title="Pošalji ponudu" onPress={() => { setOpenId(j.id); setMsg(null) }} /></View>}
             </View>
           )}
         </Card>

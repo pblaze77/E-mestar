@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native'
 import { useAuth } from '../auth'
 import { API_URL } from '../api'
+import { Icon } from '../icons'
 import { Button, colors, Field, Meta, Notice, PasswordField, s } from '../ui'
 
 export default function LoginScreen() {
@@ -27,18 +28,18 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={[s.content, { flexGrow: 1, justifyContent: 'center' }]} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontSize: 26, fontWeight: '700' }}>E</Text>
+          <View style={{ width: 76, height: 76, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="wrench" color="#fff" size={40} />
           </View>
-          <Text style={s.h1}>ERez</Text>
-          <Meta style={{ textAlign: 'center' }}>Majstori za sitne popravke u kućanstvu</Meta>
+          <Text style={{ fontSize: 34, fontWeight: '800', letterSpacing: -0.8, color: colors.text }}>ERez</Text>
+          <Meta style={{ textAlign: 'center', fontSize: 16 }}>Majstori za sitne popravke u kućanstvu</Meta>
         </View>
         {error ? <Notice text={error} /> : null}
         <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="ime@primjer.hr" />
         <PasswordField label="Lozinka" value={password} onChangeText={setPassword} autoComplete="password" />
         <Button title={busy ? 'Prijava…' : 'Prijava'} primary disabled={busy || !email || !password} onPress={submit} />
         <Meta style={{ textAlign: 'center', marginTop: 8 }}>Novi račun možete otvoriti u web aplikaciji.</Meta>
-        <Meta style={{ textAlign: 'center', fontSize: 11 }}>Poslužitelj: {API_URL}</Meta>
+        {__DEV__ ? <Meta style={{ textAlign: 'center', fontSize: 12 }}>Poslužitelj: {API_URL}</Meta> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   )

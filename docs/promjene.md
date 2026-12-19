@@ -41,6 +41,12 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Novi izgled: donja traka ima ikone, broj nepročitanih poruka stoji na ikoni, a „Novi zahtjev” je istaknut.
+- Svaka vrsta usluge ima svoju ikonu i boju (`src/icons.tsx`). Plava boja označava ono što se može dodirnuti, a ne vrstu usluge ili status.
+- Broj ponuda na popisu zahtjeva i cijena ponude su uočljiviji. „Otkaži zahtjev” premješten je na dno zaslona.
+- Klijent odjavu ima na zaslonu „Moj račun”, a majstor na kartici „Profil”.
+- Razgovor prikazuje datume, a popis razgovora je bez kartica.
+- Prihvaćanje i slanje ponude potvrđuje kratka vibracija (paket `expo-haptics`).
 - Polje za lozinku pri prijavi ima ikonu oka kao i web. Ikona je crtana paketom `react-native-svg`.
 - Poslovi, majstori, razgovori i starije poruke učitavaju se sami pri pomicanju popisa.
 - Ako je token istekao dok je zaslon bio otvoren, aplikacija ga obnavlja i ponovno učitava fotografiju. Prije bi se prikazalo „Nije dostupna”.

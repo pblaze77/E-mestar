@@ -3,11 +3,12 @@ import { Alert, FlatList, RefreshControl, Text, View } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
 import { useRootNavigation } from '../navigation'
+import { ServiceIcon } from '../icons'
 import { PhotoStrip } from '../photos'
-import { Button, Card, Chip, Empty, Loading, Meta, Notice, s, Tag } from '../ui'
+import { Button, Card, Empty, Loading, Meta, Notice, s, Segments, Tag } from '../ui'
 
 const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
-const offerTone: Record<OfferStatus, 'accent' | 'ok' | 'grey'> = { Pending: 'accent', Accepted: 'ok', Rejected: 'grey', Withdrawn: 'grey' }
+const offerTone: Record<OfferStatus, 'accent' | 'ok' | 'grey'> = { Pending: 'grey', Accepted: 'ok', Rejected: 'grey', Withdrawn: 'grey' }
 
 /** Majstorov pregled poslanih ponuda; ponudu koja čeka odluku može povući. */
 export default function MyOffersScreen() {
@@ -49,10 +50,7 @@ export default function MyOffersScreen() {
       refreshControl={<RefreshControl refreshing={offers.isRefetching} onRefresh={() => { void offers.refetch() }} />}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
-          <View style={s.wrap}>
-            <Chip title={`Aktivne (${active.length})`} on={tab === 'active'} onPress={() => setTab('active')} />
-            <Chip title={`Zatvorene (${closed.length})`} on={tab === 'closed'} onPress={() => setTab('closed')} />
-          </View>
+          <Segments value={tab} onChange={setTab} items={[['active', `Aktivne (${active.length})`], ['closed', `Zatvorene (${closed.length})`]]} />
           {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
           {offers.error ? <Notice text={(offers.error as Error).message} /> : null}
           {offers.isLoading ? <Loading /> : null}
@@ -61,9 +59,10 @@ export default function MyOffersScreen() {
       ListEmptyComponent={offers.data ? <Empty text="Ovdje nema ponuda." /> : undefined}
       renderItem={({ item: o }) => (
         <Card>
-          <View style={s.row}><Tag>{o.serviceCategory}</Tag><Meta>{timeAgo(o.createdAt)}</Meta></View>
-          <Text style={s.h3}>{o.jobTitle}</Text>
-          <Meta>{o.clientName} · {o.city} · zahtjev: {statusLabel[o.jobStatus].toLowerCase()}</Meta>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <ServiceIcon name={o.serviceCategory} size={50} />
+            <View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{o.jobTitle}</Text><Meta>{o.clientName}, {o.city}, {timeAgo(o.createdAt)}</Meta></View>
+          </View>
           <Text style={s.body}>{o.jobDescription}</Text>
           {o.jobStatus === 'Cancelled' && o.cancelReason ? <Text style={s.body}>Razlog otkazivanja: {o.cancelReason}</Text> : null}
           <PhotoStrip ids={o.photoIds} />
@@ -71,9 +70,9 @@ export default function MyOffersScreen() {
             <Text style={s.price}>{eur(o.price)}</Text>
             <Tag tone={offerTone[o.status]}>{offerLabel[o.status]}</Tag>
           </View>
-          <View style={[s.row, { justifyContent: 'flex-end' }]}>
-            <Button small title="Poruke" onPress={() => nav.navigate('Chat', { jobId: o.jobRequestId, userId: o.clientId, name: o.clientName })} />
-            {o.status === 'Pending' && o.jobStatus === 'Open' && <Button small title="Povuci ponudu" onPress={() => withdraw(o)} />}
+          <View style={s.row}>
+            <View style={{ flex: 1 }}><Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: o.jobRequestId, userId: o.clientId, name: o.clientName })} /></View>
+            {o.status === 'Pending' && o.jobStatus === 'Open' && <View style={{ flex: 1 }}><Button title="Povuci ponudu" onPress={() => withdraw(o)} /></View>}
           </View>
         </Card>
       )}

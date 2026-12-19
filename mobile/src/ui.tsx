@@ -20,7 +20,7 @@ const tagColors: Record<TagTone, [string, string]> = {
 }
 export function Tag({ children, tone = 'accent' }: { children: ReactNode; tone?: TagTone }) {
   const [bg, fg] = tagColors[tone]
-  return <Text style={[s.tag, { backgroundColor: bg, color: fg }]}>{children}</Text>
+  return <View><Text style={[s.tag, { backgroundColor: bg, color: fg }]}>{children}</Text></View>
 }
 
 export function Button({ title, onPress, primary, small, disabled }: {
@@ -39,6 +39,22 @@ export function Chip({ title, on, onPress }: { title: string; on: boolean; onPre
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[s.chip, on && s.chipOn]}>
       <Text style={[s.chipText, on && { color: colors.accent, fontWeight: '600' }]}>{title}</Text>
     </Pressable>
+  )
+}
+
+/** Prekidač između dva prikaza istog popisa. */
+export function Segments<T extends string>({ items, value, onChange, small }: {
+  items: [T, string][]; value: T; onChange: (value: T) => void; small?: boolean
+}) {
+  return (
+    <View style={s.segments}>
+      {items.map(([v, label]) => (
+        <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
+          style={[s.segment, !small && { flex: 1 }, v === value && { backgroundColor: '#fff' }]}>
+          <Text style={[s.segmentText, v === value && { color: colors.text }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
   )
 }
 
@@ -94,7 +110,7 @@ export function Empty({ text }: { text: string }) {
 export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   return (
     <View style={[s.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={{ color: colors.accent, fontWeight: '700', fontSize: size / 2.8 }}>{initials(name)}</Text>
+      <Text style={{ color: '#3a404c', fontWeight: '700', fontSize: size / 2.8 }}>{initials(name)}</Text>
     </View>
   )
 }
@@ -156,27 +172,30 @@ export const s = StyleSheet.create({
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
   h1: { fontSize: 24, fontWeight: '700', color: colors.text },
   h2: { fontSize: 18, fontWeight: '700', color: colors.text },
-  h3: { fontSize: 16, fontWeight: '600', color: colors.text },
+  h3: { fontSize: 17, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, lineHeight: 21, color: '#3a404c' },
-  meta: { fontSize: 13, color: colors.muted },
+  meta: { fontSize: 14, color: colors.muted },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tag: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '600', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10, overflow: 'hidden' },
-  btn: { height: 46, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  btnSmall: { height: 38, paddingHorizontal: 14 },
+  tag: { alignSelf: 'flex-start', fontSize: 13, fontWeight: '600', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10, overflow: 'hidden' },
+  btn: { height: 50, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { height: 44, paddingHorizontal: 14 },
   btnPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   btnText: { fontSize: 15, fontWeight: '600', color: colors.text },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', justifyContent: 'center' },
+  chip: { height: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', justifyContent: 'center' },
   chipOn: { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.accentSoft },
   chipText: { fontSize: 14, color: colors.text },
+  segments: { flexDirection: 'row', backgroundColor: '#e5e8ed', borderRadius: 13, padding: 3 },
+  segment: { height: 44, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontSize: 15, fontWeight: '600', color: colors.muted },
   label: { fontSize: 14, fontWeight: '600', color: colors.muted },
-  input: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', paddingHorizontal: 14, fontSize: 15, color: colors.text },
+  input: { height: 50, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', paddingHorizontal: 14, fontSize: 16, color: colors.text },
   eye: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   notice: { borderRadius: 12, padding: 12, fontSize: 14, overflow: 'hidden' },
   empty: { color: colors.muted, padding: 28, textAlign: 'center', backgroundColor: colors.card, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, borderRadius: 16 },
-  avatar: { backgroundColor: '#dce4f7', alignItems: 'center', justifyContent: 'center' },
+  avatar: { backgroundColor: '#e5e8ed', alignItems: 'center', justifyContent: 'center' },
   bar: { height: 10, borderRadius: 5, backgroundColor: colors.grey },
   barFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5, backgroundColor: '#b9cbf5' },
   barMedian: { position: 'absolute', top: -3, width: 3, height: 16, borderRadius: 2, backgroundColor: colors.accent },
-  price: { fontSize: 20, fontWeight: '700', color: colors.text },
+  price: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6, color: colors.text },
 })

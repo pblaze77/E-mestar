@@ -1,13 +1,15 @@
 import { StatusBar } from 'expo-status-bar'
-import { Pressable, Text } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { createBottomTabNavigator, type BottomTabNavigationOptions } from '@react-navigation/bottom-tabs'
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './src/auth'
-import type { RootStackParamList } from './src/navigation'
-import { colors, Loading } from './src/ui'
+import { useRootNavigation, type RootStackParamList } from './src/navigation'
+import { Avatar, colors, Loading } from './src/ui'
+import { Icon, type IconName } from './src/icons'
+import AccountScreen from './src/screens/AccountScreen'
 import LoginScreen from './src/screens/LoginScreen'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
@@ -32,40 +34,72 @@ function LogoutButton() {
   )
 }
 
-const tabOptions = {
-  headerRight: () => <LogoutButton />,
-  tabBarActiveTintColor: colors.accent,
-  tabBarInactiveTintColor: colors.muted,
-  tabBarLabelStyle: { fontSize: 12, fontWeight: '600' as const },
-  tabBarIconStyle: { display: 'none' as const },
+const icon = (name: IconName) => ({ focused, color }: { focused: boolean; color: string }) =>
+  <Icon name={name} color={color} size={26} fill={focused && name !== 'euro' ? colors.accentSoft : 'none'} width={focused ? 2.3 : 1.9} />
+
+/** Novi zahtjev je glavna radnja klijenta, pa je u traci istaknut. */
+const addIcon = () => (
+  <View style={{ width: 52, height: 40, marginTop: -8, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+    <Icon name="plus" color="#fff" size={26} width={2.6} />
+  </View>
+)
+
+function AccountButton() {
+  const { user } = useAuth()
+  const nav = useRootNavigation()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Moj račun" hitSlop={6} onPress={() => nav.navigate('Account')} style={{ paddingHorizontal: 16 }}>
+      <Avatar name={`${user?.firstName} ${user?.lastName}`} size={38} />
+    </Pressable>
+  )
 }
 
-/** Ikone u donjoj traci su isključene, pa se broj nepročitanih poruka prikazuje u nazivu kartice. */
+/** Visine trake i zaglavlja ovise o rubovima uređaja (izrez kamere i donja crta na iPhoneu). */
+function useTabOptions(): BottomTabNavigationOptions {
+  const insets = useSafeAreaInsets()
+  const bottom = Math.max(insets.bottom - 4, 8)
+  return {
+    tabBarActiveTintColor: colors.accent,
+    tabBarInactiveTintColor: colors.muted,
+    tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+    tabBarStyle: { height: 62 + bottom, paddingTop: 8, paddingBottom: bottom, backgroundColor: colors.card, borderTopColor: colors.border },
+    tabBarItemStyle: { gap: 3 },
+    tabBarBadgeStyle: { backgroundColor: '#d92d20', color: '#fff', fontWeight: '700', fontSize: 12 },
+    headerStyle: { backgroundColor: colors.bg, height: insets.top + 60 },
+    headerShadowVisible: false,
+    headerTitleAlign: 'left',
+    headerTitleStyle: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6, color: colors.text },
+  }
+}
+
+/** Broj nepročitanih poruka prikazuje se na ikoni. */
 function useMessagesOptions() {
   const unread = useUnreadCount().data
-  return { title: 'Poruke', tabBarLabel: unread ? `Poruke (${unread})` : 'Poruke' }
+  return { title: 'Poruke', tabBarIcon: icon('chat'), tabBarBadge: unread || undefined }
 }
 
 function ClientTabs() {
+  const tabOptions = useTabOptions()
   const messages = useMessagesOptions()
   return (
-    <Tabs.Navigator screenOptions={tabOptions}>
-      <Tabs.Screen name="MyJobs" component={MyJobsScreen} options={{ title: 'Moji zahtjevi' }} />
-      <Tabs.Screen name="NewJob" component={NewJobScreen} options={{ title: 'Novi zahtjev' }} />
+    <Tabs.Navigator screenOptions={{ ...tabOptions, headerRight: () => <AccountButton /> }}>
+      <Tabs.Screen name="MyJobs" component={MyJobsScreen} options={{ title: 'Moji zahtjevi', tabBarLabel: 'Zahtjevi', tabBarIcon: icon('wrench') }} />
+      <Tabs.Screen name="NewJob" component={NewJobScreen} options={{ title: 'Novi zahtjev', tabBarIcon: addIcon }} />
       <Tabs.Screen name="Messages" component={ConversationsScreen} options={messages} />
-      <Tabs.Screen name="Contractors" component={ContractorsScreen} options={{ title: 'Majstori' }} />
+      <Tabs.Screen name="Contractors" component={ContractorsScreen} options={{ title: 'Majstori', tabBarIcon: icon('person') }} />
     </Tabs.Navigator>
   )
 }
 
 function ContractorTabs() {
+  const tabOptions = useTabOptions()
   const messages = useMessagesOptions()
   return (
     <Tabs.Navigator screenOptions={tabOptions}>
-      <Tabs.Screen name="BrowseJobs" component={BrowseJobsScreen} options={{ title: 'Poslovi' }} />
-      <Tabs.Screen name="MyOffers" component={MyOffersScreen} options={{ title: 'Moje ponude' }} />
+      <Tabs.Screen name="BrowseJobs" component={BrowseJobsScreen} options={{ title: 'Poslovi', tabBarIcon: icon('search') }} />
+      <Tabs.Screen name="MyOffers" component={MyOffersScreen} options={{ title: 'Moje ponude', tabBarLabel: 'Ponude', tabBarIcon: icon('euro') }} />
       <Tabs.Screen name="Messages" component={ConversationsScreen} options={messages} />
-      <Tabs.Screen name="MyProfile" component={MyProfileScreen} options={{ title: 'Moj profil' }} />
+      <Tabs.Screen name="MyProfile" component={MyProfileScreen} options={{ title: 'Moj profil', tabBarLabel: 'Profil', tabBarIcon: icon('person'), headerRight: () => <LogoutButton /> }} />
     </Tabs.Navigator>
   )
 }
@@ -75,12 +109,13 @@ function Root() {
   if (loading) return <Loading />
   const signedIn = user && user.role !== 'Admin'
   return (
-    <Stack.Navigator screenOptions={{ headerBackTitle: 'Natrag', headerTintColor: colors.accent, headerTitleStyle: { color: colors.text } }}>
+    <Stack.Navigator screenOptions={{ headerBackTitle: 'Natrag', headerTintColor: colors.accent, headerTitleStyle: { color: colors.text }, headerStyle: { backgroundColor: colors.bg }, headerShadowVisible: false }}>
       {!signedIn ? (
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
       ) : (
         <>
           <Stack.Screen name="Tabs" component={user.role === 'Contractor' ? ContractorTabs : ClientTabs} options={{ headerShown: false }} />
+          <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Moj račun' }} />
           <Stack.Screen name="JobOffers" component={JobOffersScreen} options={({ route }) => ({ title: route.params.title })} />
           <Stack.Screen name="ContractorProfile" component={ContractorProfileScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="Chat" component={ChatScreen} options={({ route }) => ({ title: route.params.name })} />
