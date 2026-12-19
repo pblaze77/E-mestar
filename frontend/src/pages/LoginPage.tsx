@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../useAuth'
 import { BrandMark } from '../App'
+import { PasswordField } from '../PasswordField'
 
 export default function LoginPage() {
   const { user, login } = useAuth()
@@ -38,9 +39,7 @@ export default function LoginPage() {
         <label className="field">E-mail
           <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ime@primjer.hr" />
         </label>
-        <label className="field">Lozinka
-          <input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
-        </label>
+        <PasswordField label="Lozinka" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
         <button className="btn primary" disabled={busy}>{busy ? 'Prijava…' : 'Prijava'}</button>
         <p style={{ textAlign: 'center' }}>Nemate račun? <Link to="/registracija">Registrirajte se</Link></p>
       </form>

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../useAuth'
 import { BrandMark } from '../App'
+import { PasswordField } from '../PasswordField'
 import type { Role } from '../api'
 
 export default function RegisterPage() {
@@ -47,7 +48,7 @@ export default function RegisterPage() {
         </div>
         <label className="field">E-mail<input type="email" required value={form.email} onChange={set('email')} /></label>
         <label className="field">Grad<input required value={form.city} onChange={set('city')} /></label>
-        <label className="field">Lozinka (najmanje 8 znakova)<input type="password" required value={form.password} onChange={set('password')} /></label>
+        <PasswordField label="Lozinka (najmanje 8 znakova)" required autoComplete="new-password" value={form.password} onChange={set('password')} />
         <button className="btn primary" disabled={busy}>{busy ? 'Spremanje…' : 'Registracija'}</button>
         <p style={{ textAlign: 'center' }}>Već imate račun? <Link to="/prijava">Prijavite se</Link></p>
       </form>

@@ -67,6 +67,12 @@ button, input, select, textarea { font: inherit; }
 .field input, .field select, .field textarea { height: 46px; border-radius: 12px; border: 1px solid var(--border-strong); background: #fff; padding: 0 14px; font-size: 15px; font-weight: 400; color: var(--text); }
 .field textarea { height: 110px; padding: 12px 14px; resize: vertical; line-height: 1.5; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.password { position: relative; display: flex; }
+.password input { flex: 1; min-width: 0; padding-right: 48px; }
+.password input::-ms-reveal { display: none; } /* Edge inače dodaje svoju ikonu */
+.password button { position: absolute; top: 3px; right: 3px; width: 40px; height: 40px; padding: 0; border: none; border-radius: 10px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.password button:hover { color: var(--text); }
+.password button:focus-visible { outline: 2px solid var(--accent); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--border-strong); background: #fff; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--text); }

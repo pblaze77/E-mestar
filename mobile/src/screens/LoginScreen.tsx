@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native'
 import { useAuth } from '../auth'
 import { API_URL } from '../api'
-import { Button, colors, Field, Meta, Notice, s } from '../ui'
+import { Button, colors, Field, Meta, Notice, PasswordField, s } from '../ui'
 
 export default function LoginScreen() {
   const { login } = useAuth()
@@ -35,7 +35,7 @@ export default function LoginScreen() {
         </View>
         {error ? <Notice text={error} /> : null}
         <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="ime@primjer.hr" />
-        <Field label="Lozinka" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+        <PasswordField label="Lozinka" value={password} onChangeText={setPassword} autoComplete="password" />
         <Button title={busy ? 'Prijava…' : 'Prijava'} primary disabled={busy || !email || !password} onPress={submit} />
         <Meta style={{ textAlign: 'center', marginTop: 8 }}>Novi račun možete otvoriti u web aplikaciji.</Meta>
         <Meta style={{ textAlign: 'center', fontSize: 11 }}>Poslužitelj: {API_URL}</Meta>

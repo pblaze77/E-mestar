@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
+import Svg, { Circle, Path } from 'react-native-svg'
 import { useQuery } from '@tanstack/react-query'
 import { eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
 
@@ -46,6 +47,27 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{label}</Text>
       <TextInput placeholderTextColor="#9aa1ad" {...props} style={[s.input, props.multiline && { height: 100, textAlignVertical: 'top', paddingTop: 10 }]} />
+    </View>
+  )
+}
+
+/** Polje za lozinku s ikonom koja prikazuje ili skriva upisano. */
+export function PasswordField({ label, ...props }: Omit<TextInputProps, 'secureTextEntry'> & { label: string }) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{label}</Text>
+      <View>
+        <TextInput accessibilityLabel={label} autoCapitalize="none" autoCorrect={false} {...props} secureTextEntry={!visible} style={[s.input, { paddingRight: 50 }]} />
+        <Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Sakrij lozinku' : 'Prikaži lozinku'} onPress={() => setVisible(!visible)}
+          style={({ pressed }) => [s.eye, pressed && { opacity: 0.6 }]}>
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.muted} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+            <Circle cx={12} cy={12} r={3} />
+            {visible ? <Path d="M4 4l16 16" /> : null}
+          </Svg>
+        </Pressable>
+      </View>
     </View>
   )
 }
@@ -149,6 +171,7 @@ export const s = StyleSheet.create({
   chipText: { fontSize: 14, color: colors.text },
   label: { fontSize: 14, fontWeight: '600', color: colors.muted },
   input: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', paddingHorizontal: 14, fontSize: 15, color: colors.text },
+  eye: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   notice: { borderRadius: 12, padding: 12, fontSize: 14, overflow: 'hidden' },
   empty: { color: colors.muted, padding: 28, textAlign: 'center', backgroundColor: colors.card, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, borderRadius: 16 },
   avatar: { backgroundColor: '#dce4f7', alignItems: 'center', justifyContent: 'center' },

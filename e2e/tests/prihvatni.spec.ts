@@ -41,6 +41,32 @@ test.describe('Z1 Registracija i autentikacija', () => {
   })
 })
 
+test.describe('Polje za lozinku', () => {
+  test('PT-23 korisnik prikaže i sakrije lozinku pri prijavi', async ({ page }) => {
+    const email = await apiRegister('Client')
+    await page.goto('/prijava')
+    await page.getByLabel('E-mail').fill(email)
+    const password = page.getByLabel('Lozinka')
+    await expect(password).toHaveAttribute('type', 'password')
+    await password.pressSequentially(PASSWORD.slice(0, 4))
+
+    await page.getByRole('button', { name: 'Prikaži lozinku' }).click()
+    await expect(password).toHaveAttribute('type', 'text')
+    // polje ostaje aktivno, pa korisnik nastavlja tipkati
+    await expect(password).toBeFocused()
+    await password.press('End')
+    await page.keyboard.type(PASSWORD.slice(4))
+    await expect(password).toHaveValue(PASSWORD)
+
+    await page.getByRole('button', { name: 'Sakrij lozinku' }).click()
+    await expect(password).toHaveAttribute('type', 'password')
+    await expect(password).toHaveValue(PASSWORD)
+    await expect(page).toHaveURL(/\/prijava$/)
+    await page.getByRole('button', { name: 'Prijava', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
+  })
+})
+
 test.describe('Z2 Profil izvođača s opisom usluga i cjenikom', () => {
   test('PT-03 novi majstor ispunjava profil i cjenik, a klijent ga vidi', async ({ page, browser }) => {
     const email = await apiRegister('Contractor')

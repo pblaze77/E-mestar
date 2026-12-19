@@ -33,6 +33,7 @@ fotografija. Svi testovi prolaze.
 
 ## Web aplikacija
 
+- Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
 - Na popisima poslova, majstora i razgovora postoji gumb „Učitaj još”, a u razgovoru „Starije poruke”. Razgovor se otvara na najnovijim porukama.
 - ESLint je nadograđen s verzije 9 na 10, zajedno s dodacima. Lint više ne prikazuje ni greške ni upozorenja.
 - Hookovi i pomoćne funkcije premješteni su iz datoteka s komponentama u `useAuth.ts`, `useRealtimeConnected.ts` i `prices.ts`.
@@ -40,6 +41,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Polje za lozinku pri prijavi ima ikonu oka kao i web. Ikona je crtana paketom `react-native-svg`.
 - Poslovi, majstori, razgovori i starije poruke učitavaju se sami pri pomicanju popisa.
 - Ako je token istekao dok je zaslon bio otvoren, aplikacija ga obnavlja i ponovno učitava fotografiju. Prije bi se prikazalo „Nije dostupna”.
 - Expo je na verziji 58.1.4. Paket `minimatch`, koji koristi Expov alat `@expo/fingerprint`, u `package.json` je (pod `overrides`) postavljen na 11.0.8 ili noviji, jer Expo još povlači verziju s dvije poznate ranjivosti. Kad Expo prijeđe na ispravljenu verziju, taj unos treba ukloniti.
@@ -54,7 +56,7 @@ fotografija. Svi testovi prolaze.
 | Provjera | Rezultat |
 |---|---|
 | Backend testovi | 119 od 119 |
-| Prihvatni testovi (Playwright) | 22 od 22 |
+| Prihvatni testovi (Playwright) | 23 od 23 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |
