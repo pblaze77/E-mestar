@@ -38,6 +38,7 @@ fotografija. Svi testovi prolaze.
 - Klijent nakon prijave bira grad (Zagreb ili Split). Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
 - Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
+- Klijent i majstor u novim „Postavkama” mogu spremiti broj telefona (web i mobilna aplikacija). Broj ne vide drugi korisnici. U mobilnoj aplikaciji tamo je i odjava majstora.
 - U novom zahtjevu bira se način plaćanja (zasad samo gotovina). Vide ga klijent na svojem zahtjevu i majstor uz posao i ponudu (web i mobilna aplikacija).
 - Majstora se može potražiti po imenu, i bez kvačica (web i mobilna aplikacija).
 - Poslovi, majstori i razgovori podijeljeni su na stranice s brojevima, a iznad popisa piše ukupan broj. Povratak s profila majstora ili iz razgovora otvara istu stranicu.
@@ -70,8 +71,8 @@ fotografija. Svi testovi prolaze.
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 123 od 123 |
-| Prihvatni testovi (Playwright) | 28 od 28 |
+| Backend testovi | 124 od 124 |
+| Prihvatni testovi (Playwright) | 29 od 29 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

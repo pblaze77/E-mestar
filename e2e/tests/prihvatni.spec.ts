@@ -44,6 +44,31 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
   })
 
+  test('PT-29 klijent i majstor u postavkama spremaju broj telefona', async ({ page, browser }) => {
+    const settings = async (p: typeof page, phone: string) => {
+      await p.getByRole('link', { name: 'Postavke' }).click()
+      await p.getByLabel('Broj telefona').fill(phone)
+      await p.getByRole('button', { name: 'Spremi' }).click()
+    }
+    await login(page, await apiRegister('Client'))
+    await settings(page, '123')
+    await expect(page.getByText('Upišite ispravan broj telefona')).toBeVisible()
+    await settings(page, '091 234 5678')
+    await expect(page.getByText('Broj telefona je spremljen.')).toBeVisible()
+    await page.reload()
+    await expect(page.getByLabel('Broj telefona')).toHaveValue('091 234 5678')
+    await settings(page, '')
+    await expect(page.getByText('Broj telefona je uklonjen.')).toBeVisible()
+
+    const contractor = await openAs(browser, await apiRegister('Contractor'))
+    await settings(contractor.page, '+385 21 345 678')
+    await expect(contractor.page.getByText('Broj telefona je spremljen.')).toBeVisible()
+    await contractor.page.getByRole('link', { name: 'Moj profil' }).click()
+    await contractor.page.getByRole('link', { name: 'Postavke' }).click()
+    await expect(contractor.page.getByLabel('Broj telefona')).toHaveValue('+385 21 345 678')
+    await contractor.context.close()
+  })
+
   test('PT-02 pogrešna lozinka ne prijavljuje korisnika', async ({ page }) => {
     await page.goto('/prijava')
     await page.getByLabel('E-mail').fill(await apiRegister('Client'))

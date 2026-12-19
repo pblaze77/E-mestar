@@ -10,7 +10,17 @@ public record RegisterRequest(
     [Required, MaxLength(100)] string LastName,
     [Required, MaxLength(100)] string City,
     [Required, EnumDataType(typeof(UserRole), ErrorMessage = "Nepostojeća uloga.")] UserRole Role,
-    [MaxLength(50, ErrorMessage = "Telefon može imati najviše 50 znakova.")] string? Phone);
+    [RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone);
+
+/// <summary>Broj telefona: 6 do 15 znamenki, uz početni + i uobičajene razmake ( ) / -.</summary>
+public static class PhoneNumber
+{
+    public const string Pattern = @"\+?([ ()/\-]*[0-9]){6,15}";
+    public const string Error = "Upišite ispravan broj telefona, npr. 091 234 5678.";
+}
+
+/// <summary>Postavke računa; prazan telefon briše spremljeni broj.</summary>
+public record UpdateAccountRequest([RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone);
 
 public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
 
@@ -24,7 +34,8 @@ public record AuthResponse(string Token, UserDto User, DateTime ExpiresAt = defa
 
 public record RefreshRequest(string? RefreshToken);
 
-public record UserDto(int Id, string Email, string FirstName, string LastName, string City, UserRole Role);
+/// <summary>Podaci prijavljenog korisnika; telefon vidi samo on.</summary>
+public record UserDto(int Id, string Email, string FirstName, string LastName, string City, UserRole Role, string? Phone);
 
 public record CategoryDto(int Id, string Name);
 

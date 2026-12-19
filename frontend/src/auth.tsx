@@ -34,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     chooseCity: c => { if (user) cityStore.save(user.id, c); setCity(c) },
     login: async (email, password) => handle(await post<AuthResponse>('/auth/login', { email, password })),
     register: async (data) => handle(await post<AuthResponse>('/auth/register', data), isCity(data.city) ? data.city : null),
+    updateUser: setUser,
     logout: async () => {
       try { await post('/auth/logout') } finally { forget() }
     },

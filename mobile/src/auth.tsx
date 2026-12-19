@@ -10,6 +10,8 @@ interface AuthState {
   city: City | null
   chooseCity: (city: City) => void
   login: (email: string, password: string) => Promise<User>
+  /** Nakon promjene postavki. */
+  updateUser: (user: User) => void
   logout: () => Promise<void>
 }
 
@@ -42,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setCity(null); setUser(r.user)
       return r.user
     },
+    updateUser: setUser,
     logout: async () => {
       const refreshToken = await session.storedRefreshToken()
       try { await post('/auth/logout', { refreshToken }) } catch { /* odjava i bez veze s poslužiteljem */ }

@@ -170,6 +170,32 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Phone_IsSavedInSettings_AndHiddenFromOthers()
+    {
+        var marko = await LoginAs("marko.kovac@primjer.hr");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().PutAsJsonAsync("/api/auth/me", new { phone = "091 234 5678" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await marko.PutAsJsonAsync("/api/auth/me", new { phone = "+385 (0)91/234-5678" })).StatusCode);
+        Assert.Equal("+385 (0)91/234-5678", (await marko.GetFromJsonAsync<UserDto>("/api/auth/me", Json))!.Phone);
+
+        foreach (var wrong in new[] { "12345", "nije broj", "   ", "1234567890123456", "091 234 5678 kućni" })
+        {
+            var res = await marko.PutAsJsonAsync("/api/auth/me", new { phone = wrong });
+            Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+            Assert.Contains("ispravan broj telefona", await res.Content.ReadAsStringAsync());
+        }
+
+        // klijent broj ne dobiva na popisu majstora
+        var ana = await LoginAs("ana.horvat@primjer.hr");
+        var list = await ana.GetStringAsync("/api/contractors?name=marko");
+        Assert.Contains("Marko", list);
+        Assert.DoesNotContain("234-5678", list);
+
+        Assert.Equal(HttpStatusCode.OK, (await marko.PutAsJsonAsync("/api/auth/me", new { phone = "" })).StatusCode);
+        Assert.Null((await marko.GetFromJsonAsync<UserDto>("/api/auth/me", Json))!.Phone);
+    }
+
+    [Fact]
     public async Task NewContractor_SavesPriceList_AndRequestsVerification_AdminApproves()
     {
         var client = _factory.CreateClient();

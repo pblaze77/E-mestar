@@ -4,7 +4,7 @@ export type PaymentMethod = 'Cash'
 export type JobStatus = 'Open' | 'InProgress' | 'Completed' | 'Cancelled'
 export type OfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Withdrawn'
 
-export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role }
+export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null }
 export interface AuthResponse { token: string; user: User; expiresAt: string }
 export interface Category { id: number; name: string }
 export interface Job {

@@ -19,6 +19,7 @@ import AdminReviewsPage from './pages/AdminReviewsPage'
 import AdminStatisticsPage from './pages/AdminStatisticsPage'
 import MyOffersPage from './pages/MyOffersPage'
 import ConversationsPage from './pages/ConversationsPage'
+import SettingsPage from './pages/SettingsPage'
 import { useUnreadCount } from './conversations'
 import { useRealtimeConnected } from './useRealtimeConnected'
 import { useQuery } from '@tanstack/react-query'
@@ -80,6 +81,7 @@ function Shell({ children }: { children: ReactNode }) {
                 <NavLink to="/moje-ponude">Moje ponude</NavLink>
                 <NavLink to="/poruke">Poruke<UnreadBadge /></NavLink>
                 <NavLink to="/moj-profil">Moj profil</NavLink>
+                <NavLink to="/postavke">Postavke</NavLink>
               </>
             ) : (
               <>
@@ -87,6 +89,7 @@ function Shell({ children }: { children: ReactNode }) {
                 <NavLink to="/zahtjevi/novi">Novi zahtjev</NavLink>
                 <NavLink to="/poruke">Poruke<UnreadBadge /></NavLink>
                 <NavLink to="/majstori">Majstori</NavLink>
+                <NavLink to="/postavke">Postavke</NavLink>
               </>
             )}
           </nav>
@@ -129,6 +132,7 @@ export default function App() {
       <Route path="/poslovi" element={<Guard role="Contractor"><BrowseJobsPage /></Guard>} />
       <Route path="/moje-ponude" element={<Guard role="Contractor"><MyOffersPage /></Guard>} />
       <Route path="/moj-profil" element={<Guard role="Contractor"><EditProfilePage /></Guard>} />
+      <Route path="/postavke" element={<Guard><SettingsPage /></Guard>} />
       <Route path="/poruke" element={<Guard><ConversationsPage /></Guard>} />
       <Route path="/poruke/:jobId/:userId" element={<Guard><ChatPage /></Guard>} />
       <Route path="/admin/provjere" element={<Guard role="Admin"><AdminVerificationsPage /></Guard>} />

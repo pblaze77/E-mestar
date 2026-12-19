@@ -14,7 +14,7 @@ export type JobStatus = 'Open' | 'InProgress' | 'Completed' | 'Cancelled'
 export type OfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Withdrawn'
 export type PriceUnit = 'Fixed' | 'PerHour' | 'PerSquareMeter' | 'PerPiece'
 
-export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role }
+export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null }
 export interface AuthResponse { token: string; user: User; expiresAt: string; refreshToken?: string | null }
 export interface Category { id: number; name: string }
 export interface Job {
@@ -142,6 +142,9 @@ export async function api<T>(path: string, init: RequestInit = {}, retried = fal
 
 export const post = <T,>(path: string, body?: unknown) =>
   api<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+
+export const put = <T,>(path: string, body: unknown) =>
+  api<T>(path, { method: 'PUT', body: JSON.stringify(body) })
 
 export const getOptional = async <T,>(path: string) => (await api<T | undefined>(path)) ?? null
 

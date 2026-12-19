@@ -48,7 +48,7 @@ public class AuthController : ApiControllerBase
             FirstName = req.FirstName.Trim(),
             LastName = req.LastName.Trim(),
             City = req.City.Trim(),
-            Phone = req.Phone,
+            Phone = string.IsNullOrEmpty(req.Phone) ? null : req.Phone,
             Role = req.Role
         };
         if (user.Role == UserRole.Contractor)
@@ -105,6 +105,18 @@ public class AuthController : ApiControllerBase
         return user is null ? NotFound() : Ok(ToDto(user));
     }
 
+    /// <summary>Promjena postavki računa trenutnog korisnika.</summary>
+    [Authorize]
+    [HttpPut("me")]
+    public async Task<ActionResult<UserDto>> UpdateMe(UpdateAccountRequest req)
+    {
+        var user = await _db.Users.FindAsync(CurrentUserId);
+        if (user is null) return NotFound();
+        user.Phone = string.IsNullOrEmpty(req.Phone) ? null : req.Phone;
+        await _db.SaveChangesAsync();
+        return Ok(ToDto(user));
+    }
+
     private AuthResponse Respond(AuthResult r)
     {
         if (IsMobile) return new AuthResponse(r.AccessToken, ToDto(r.User), r.ExpiresAt, r.RefreshToken);
@@ -121,5 +133,5 @@ public class AuthController : ApiControllerBase
         Expires = expires
     };
 
-    private static UserDto ToDto(User u) => new(u.Id, u.Email, u.FirstName, u.LastName, u.City, u.Role);
+    private static UserDto ToDto(User u) => new(u.Id, u.Email, u.FirstName, u.LastName, u.City, u.Role, u.Phone);
 }
