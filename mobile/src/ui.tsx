@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useQuery } from '@tanstack/react-query'
 import { eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
+import { nextHiddenPassword } from './password'
 
 export const colors = {
   bg: '#f5f6f8', card: '#ffffff', text: '#14171f', muted: '#5b6270', border: '#e3e6eb', borderStrong: '#d5d9e0',
@@ -68,13 +69,28 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
 }
 
 /** Polje za lozinku s ikonom koja prikazuje ili skriva upisano. */
-export function PasswordField({ label, ...props }: Omit<TextInputProps, 'secureTextEntry'> & { label: string }) {
+export function PasswordField({ label, value, onChangeText, ...props }: Omit<TextInputProps, 'secureTextEntry' | 'value' | 'onChangeText'> & {
+  label: string; value: string; onChangeText: (text: string) => void
+}) {
   const [visible, setVisible] = useState(false)
+  const latest = useRef(value)
+  const key = useRef<string | null>(null)
+  useEffect(() => { latest.current = value }, [value])
+
+  function change(text: string) {
+    const next = Platform.OS === 'ios' && !visible ? nextHiddenPassword(latest.current, text, key.current) : text
+    key.current = null
+    latest.current = next
+    onChangeText(next)
+  }
+
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{label}</Text>
       <View>
-        <TextInput accessibilityLabel={label} autoCapitalize="none" autoCorrect={false} {...props} secureTextEntry={!visible} style={[s.input, { paddingRight: 50 }]} />
+        <TextInput accessibilityLabel={label} autoCapitalize="none" autoCorrect={false} {...props} value={value} onChangeText={change} secureTextEntry={!visible}
+          onKeyPress={e => { key.current = e.nativeEvent.key }}
+          style={[s.input, { paddingRight: 50 }]} />
         <Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Sakrij lozinku' : 'Prikaži lozinku'} onPress={() => setVisible(!visible)}
           style={({ pressed }) => [s.eye, pressed && { opacity: 0.6 }]}>
           <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.muted} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
