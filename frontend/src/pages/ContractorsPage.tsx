@@ -5,7 +5,7 @@ import { api, plural, todayIso, type Category, type ContractorProfile } from '..
 import { cities, inCity, type City } from '../city'
 import { AvailabilityTag } from '../components'
 import { Pagination } from '../Pagination'
-import { pageFrom, usePages } from '../paging'
+import { pageFrom, useDebounced, usePages } from '../paging'
 import { useAuth } from '../useAuth'
 
 /** Klijent vidi majstore iz odabranog grada, a ostali (administrator) iz svih gradova uz filtar. */
@@ -14,6 +14,8 @@ export default function ContractorsPage() {
   const isClient = user?.role === 'Client'
   // Filtri i stranica zapisani su i u adresi, pa povratak s profila majstora otvara isto mjesto na popisu.
   const [search, setSearch] = useSearchParams()
+  const [nameInput, setNameInput] = useState(search.get('ime') ?? '')
+  const name = useDebounced(nameInput.trim())
   const [categoryId, setCategoryId] = useState(search.get('usluga') ?? '')
   const [filter, setFilter] = useState<City | ''>(() => cities.find(c => c === search.get('grad')) ?? '')
   const city = isClient ? chosen : filter
@@ -22,6 +24,7 @@ export default function ContractorsPage() {
   const [verifiedOnly, setVerifiedOnly] = useState(search.has('provjereni'))
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
   const params = new URLSearchParams()
+  if (name) params.set('name', name)
   if (categoryId) params.set('categoryId', categoryId)
   if (city) params.set('city', city)
   if (day) params.set('availableOn', day)
@@ -31,7 +34,7 @@ export default function ContractorsPage() {
   const shown = list.data?.items
 
   const address = new URLSearchParams(Object.entries({
-    usluga: categoryId, grad: filter, dan: day, hitno: urgent ? '1' : '', provjereni: verifiedOnly ? '1' : '', stranica: page > 1 ? String(page) : '',
+    ime: name, usluga: categoryId, grad: filter, dan: day, hitno: urgent ? '1' : '', provjereni: verifiedOnly ? '1' : '', stranica: page > 1 ? String(page) : '',
   }).filter(([, value]) => value)).toString()
   useEffect(() => {
     if (search.toString() !== address) setSearch(address, { replace: true })
@@ -41,6 +44,7 @@ export default function ContractorsPage() {
     <>
       <div className="page-head"><h1>Majstori{city ? ` ${inCity[city]}` : ''}</h1>{total > 0 && <span className="eyebrow">{total} {plural(total, 'majstor', 'majstora', 'majstora')}{pages > 1 && `, stranica ${page} od ${pages}`}</span>}</div>
       <div className="filters">
+        <input type="search" aria-label="Ime majstora" placeholder="Ime majstora" maxLength={100} value={nameInput} onChange={e => setNameInput(e.target.value)} />
         <select aria-label="Vrsta usluge" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
           <option value="">Sve usluge</option>
           {categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -61,7 +65,7 @@ export default function ContractorsPage() {
         <button className={`chip ${verifiedOnly ? 'on' : ''}`} aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly(v => !v)}>Samo provjereni</button>
       </div>
       {list.error && <div className="error" role="alert">{(list.error as Error).message}</div>}
-      {shown?.length === 0 && <div className="empty">Nema majstora za odabrane filtre.</div>}
+      {shown?.length === 0 && <div className="empty">{name ? `Nema majstora s imenom „${name}” za odabrane filtre.` : 'Nema majstora za odabrane filtre.'}</div>}
       <div className="grid">
         {shown?.map(p => (
           <Link key={p.id} to={`/majstori/${p.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>

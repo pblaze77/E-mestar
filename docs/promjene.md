@@ -37,6 +37,7 @@ fotografija. Svi testovi prolaze.
 - Klijent nakon prijave bira grad (Zagreb ili Split). Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
 - Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
+- Majstora se može potražiti po imenu, i bez kvačica (web i mobilna aplikacija).
 - Poslovi, majstori i razgovori podijeljeni su na stranice s brojevima, a iznad popisa piše ukupan broj. Povratak s profila majstora ili iz razgovora otvara istu stranicu.
 - U razgovoru postoji gumb „Starije poruke”. Razgovor se otvara na najnovijim porukama.
 - ESLint je nadograđen s verzije 9 na 10, zajedno s dodacima. Lint više ne prikazuje ni greške ni upozorenja.
@@ -67,8 +68,8 @@ fotografija. Svi testovi prolaze.
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 119 od 119 |
-| Prihvatni testovi (Playwright) | 26 od 26 |
+| Backend testovi | 123 od 123 |
+| Prihvatni testovi (Playwright) | 27 od 27 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

@@ -126,6 +126,18 @@ public class PagingTests : IClassFixture<ApiFactory>
         Assert.Empty((await Page<ContractorProfileDto>(client, $"{url}&skip=100")).Items);
     }
 
+    [Theory]
+    [InlineData("marko kovač", "Marko Kovač")]
+    [InlineData("KOVAC  mar", "Marko Kovač")] // bez kvačica, dio imena, obrnut red
+    [InlineData("saric", "Goran Šarić")]
+    [InlineData("marko babić", null)] // riječi iz imena dvaju majstora
+    public async Task Contractors_AreFoundByName(string search, string? expected)
+    {
+        var found = await Page<ContractorProfileDto>(_factory.CreateClient(), $"/api/contractors?name={Uri.EscapeDataString(search)}");
+        Assert.Equal(expected is null ? [] : [expected], found.Items.Select(p => p.FullName).ToArray());
+        Assert.Equal(found.Items.Count, found.Total);
+    }
+
     [Fact]
     public async Task Thread_StartsWithNewest_AndLoadsOlder()
     {

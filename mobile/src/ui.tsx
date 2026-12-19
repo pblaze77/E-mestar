@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, Vi
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useQuery } from '@tanstack/react-query'
 import { eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
+import { Icon } from './icons'
 import { nextHiddenPassword } from './password'
 
 export const colors = {
@@ -40,6 +41,19 @@ export function Chip({ title, on, onPress }: { title: string; on: boolean; onPre
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[s.chip, on && s.chipOn]}>
       <Text style={[s.chipText, on && { color: colors.accent, fontWeight: '600' }]}>{title}</Text>
     </Pressable>
+  )
+}
+
+/** Tražilica iznad popisa. */
+export function SearchField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (value: string) => void }) {
+  return (
+    <View style={s.search}>
+      <Icon name="search" color={colors.muted} size={20} />
+      <TextInput
+        accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.muted} value={value} onChangeText={onChangeText}
+        maxLength={100} autoCorrect={false} autoCapitalize="words" returnKeyType="search" clearButtonMode="while-editing" style={s.searchInput}
+      />
+    </View>
   )
 }
 
@@ -198,6 +212,8 @@ export const s = StyleSheet.create({
   btnSmall: { height: 44, paddingHorizontal: 14 },
   btnPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   btnText: { fontSize: 15, fontWeight: '600', color: colors.text },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
+  searchInput: { flex: 1, height: 46, fontSize: 16, color: colors.text },
   chip: { height: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', justifyContent: 'center' },
   chipOn: { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.accentSoft },
   chipText: { fontSize: 14, color: colors.text },

@@ -25,13 +25,13 @@ public class ContractorsController : ApiControllerBase
     }
 
     /// <summary>
-    /// Pretraga majstora prema vrsti usluge, lokaciji i dostupnosti.
+    /// Pretraga majstora prema imenu, vrsti usluge, lokaciji i dostupnosti.
     /// availableOn vraća samo majstore koji rade tog dana, urgent samo one koji primaju hitne intervencije,
     /// verifiedOnly samo provjerene profile. Provjereni i bolje ocijenjeni su prvi; skip je broj preskočenih.
     /// </summary>
     [HttpGet]
     public async Task<PageDto<ContractorProfileDto>> Search(
-        [FromQuery] int? categoryId, [FromQuery] string? city,
+        [FromQuery] int? categoryId, [FromQuery] string? city, [FromQuery] string? name,
         [FromQuery] DateOnly? availableOn, [FromQuery] bool urgent = false, [FromQuery] bool verifiedOnly = false,
         [FromQuery] int skip = 0, [FromQuery] int take = Paging.DefaultSize)
     {
@@ -44,8 +44,9 @@ public class ContractorsController : ApiControllerBase
 
         // Poredak i dostupnost računaju se iz osnovnih podataka, a cijeli profili dohvaćaju se samo za traženi dio popisa.
         var found = await q.AsNoTracking()
-            .Select(p => new { Profile = p, Rating = p.Reviews.Where(r => !r.IsHidden).Average(r => (double?)r.Rating) ?? 0 })
+            .Select(p => new { Profile = p, FullName = p.User.FirstName + " " + p.User.LastName, Rating = p.Reviews.Where(r => !r.IsHidden).Average(r => (double?)r.Rating) ?? 0 })
             .ToListAsync();
+        if (!string.IsNullOrWhiteSpace(name)) found = found.Where(x => NameSearch.Matches(x.FullName, name)).ToList();
         if (availableOn is { } day) found = found.Where(x => Availability.IsAvailableOn(x.Profile, day)).ToList();
 
         var size = Paging.Size(take);

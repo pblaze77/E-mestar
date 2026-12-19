@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from './api'
 
@@ -27,6 +27,16 @@ export function usePages<T>(key: string, path: string, refetchInterval: number |
   // popis se u međuvremenu skratio
   if (list.data && !list.isPlaceholderData && page > pages) setPage(pages)
   return { list, page, pages, total, setPage }
+}
+
+/** Vrijednost nakon kratke stanke u pisanju, da se popis ne dohvaća za svako slovo. */
+export function useDebounced(value: string) {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), 300)
+    return () => clearTimeout(timer)
+  }, [value])
+  return settled
 }
 
 /** Brojevi za prikaz: prva, zadnja i one oko trenutne; null je preskočeni dio. */

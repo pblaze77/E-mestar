@@ -12,17 +12,19 @@ import { successHaptic } from '../haptics'
 import { ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { Pagination } from '../Pagination'
-import { usePages } from '../paging'
+import { useDebounced, usePages } from '../paging'
 import { PhotoStrip } from '../photos'
 import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
-  PriceRangeBox, s, Tag, usePriceRange,
+  PriceRangeBox, s, SearchField, Tag, usePriceRange,
 } from '../ui'
 
 /** Pretraga majstora u odabranom gradu (klijent): usluga i dostupnost. */
 export function ContractorsScreen() {
   const { city } = useAuth()
   const nav = useRootNavigation()
+  const [nameInput, setNameInput] = useState('')
+  const name = useDebounced(nameInput.trim())
   const [categoryId, setCategoryId] = useState<number | null>(null)
   const [today, setToday] = useState(false)
   const [urgent, setUrgent] = useState(false)
@@ -30,6 +32,7 @@ export function ContractorsScreen() {
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
 
   const params = new URLSearchParams()
+  if (name) params.set('name', name)
   if (categoryId) params.set('categoryId', String(categoryId))
   if (city) params.set('city', city)
   if (today) params.set('availableOn', todayIso())
@@ -50,7 +53,8 @@ export function ContractorsScreen() {
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+          <SearchField label="Ime majstora" value={nameInput} onChangeText={setNameInput} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             <Chip title="Danas" on={today} onPress={() => setToday(v => !v)} />
             <Chip title="Hitno" on={urgent} onPress={() => setUrgent(v => !v)} />
             <Chip title="Provjereni" on={verifiedOnly} onPress={() => setVerifiedOnly(v => !v)} />
@@ -63,7 +67,7 @@ export function ContractorsScreen() {
           {total > 0 && <Meta>{total} {plural(total, 'majstor', 'majstora', 'majstora')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta>}
         </View>
       }
-      ListEmptyComponent={list.data ? <Empty text={`Nema majstora ${city ? inCity[city] : ''} za odabrane filtre.`} /> : undefined}
+      ListEmptyComponent={list.data ? <Empty text={`Nema majstora ${name ? `s imenom „${name}” ` : ''}${city ? inCity[city] : ''} za odabrane filtre.`} /> : undefined}
       renderItem={({ item: p }) => (
         <Pressable onPress={() => nav.navigate('ContractorProfile', { profileId: p.id, name: p.fullName })}>
           <Card>

@@ -499,6 +499,29 @@ test.describe('Z6 Pretraga izvođača prema dostupnosti i provjerenosti', () => 
     await expect(card('Ivan Babić')).toHaveCount(0)
   })
 
+  test('PT-27 klijent traži majstora po imenu', async ({ page }) => {
+    await login(page, users.petra)
+    await page.getByRole('link', { name: 'Majstori' }).click()
+    const cards = page.locator('a.card')
+    await page.getByLabel('Ime majstora').fill('kovac marko') // bez kvačica i obrnutim redom
+    await expect(cards).toHaveCount(1)
+    await expect(cards).toContainText('Marko Kovač')
+
+    await cards.click()
+    await expect(page).toHaveURL(/\/majstori\/\d+$/)
+    await page.goBack()
+    await expect(page.getByLabel('Ime majstora')).toHaveValue('kovac marko')
+    await expect(cards).toHaveCount(1)
+
+    // Hrvoje radi u Zagrebu, a klijent je odabrao Split
+    await page.getByLabel('Ime majstora').fill('Hrvoje')
+    await expect(page.getByText('Nema majstora s imenom „Hrvoje” za odabrane filtre.')).toBeVisible()
+    await page.getByLabel('Grad').selectOption('Zagreb')
+    await expect(cards).toContainText('Hrvoje Novak')
+    await page.getByLabel('Ime majstora').fill('')
+    await expect(cards.nth(1)).toBeVisible()
+  })
+
   test('PT-24 klijent bira grad i vidi njegove majstore, a administrator sve', async ({ page, browser }) => {
     const card = (p: typeof page, name: string) => p.locator('a.card', { hasText: name })
     await login(page, await apiRegister('Client'), PASSWORD, 'Zagreb')

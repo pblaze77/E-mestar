@@ -167,7 +167,7 @@ reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:cover
 
 Bez automatski generiranih migracija pokrivenost je 96,8 % linija i 84,0 % grananja (119 testova).
 
-Prihvatni testovi (Playwright, 26 scenarija) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
+Prihvatni testovi (Playwright, 27 scenarija) opisani su u [docs/testiranje/prihvatni-testovi.md](docs/testiranje/prihvatni-testovi.md),
 a plan testiranja s korisnicima i upitnik SUS u [docs/testiranje/testiranje-s-korisnicima.md](docs/testiranje/testiranje-s-korisnicima.md).
 
 ## Struktura

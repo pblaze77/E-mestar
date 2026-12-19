@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from './api'
 
@@ -31,6 +31,16 @@ export function usePages<T>(key: string, path: string, { initialPage = 1, refetc
 
 /** Stranica zapisana u adresi (?stranica=2); bez nje ili s neispravnom vrijednošću prva. */
 export const pageFrom = (search: URLSearchParams) => Math.max(1, Math.floor(Number(search.get('stranica'))) || 1)
+
+/** Vrijednost nakon kratke stanke u pisanju, da se popis ne dohvaća za svako slovo. */
+export function useDebounced(value: string) {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), 300)
+    return () => clearTimeout(timer)
+  }, [value])
+  return settled
+}
 
 /** Brojevi za prikaz: prva, zadnja i one oko trenutne; null je preskočeni dio. */
 export function pageNumbers(page: number, pages: number, around: number): (number | null)[] {
