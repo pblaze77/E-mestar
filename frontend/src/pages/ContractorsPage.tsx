@@ -5,7 +5,7 @@ import { api, plural, todayIso, type Category, type ContractorProfile } from '..
 import { cities, inCity, type City } from '../city'
 import { AvailabilityTag } from '../components'
 import { Pagination } from '../Pagination'
-import { usePages } from '../paging'
+import { pageFrom, usePages } from '../paging'
 import { useAuth } from '../useAuth'
 
 /** Klijent vidi majstore iz odabranog grada, a ostali (administrator) iz svih gradova uz filtar. */
@@ -27,7 +27,7 @@ export default function ContractorsPage() {
   if (day) params.set('availableOn', day)
   if (urgent) params.set('urgent', 'true')
   if (verifiedOnly) params.set('verifiedOnly', 'true')
-  const { list, page, pages, total, setPage } = usePages<ContractorProfile>('contractors', `/contractors?${params}`, Math.max(1, Math.floor(Number(search.get('stranica'))) || 1))
+  const { list, page, pages, total, setPage } = usePages<ContractorProfile>('contractors', `/contractors?${params}`, { initialPage: pageFrom(search) })
   const shown = list.data?.items
 
   const address = new URLSearchParams(Object.entries({

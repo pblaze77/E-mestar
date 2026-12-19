@@ -1,24 +1,32 @@
+import { useRef } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
-import { timeAgo } from '../api'
+import { plural, timeAgo, type Conversation } from '../api'
 import { useConversations } from '../conversations'
 import { useRootNavigation } from '../navigation'
-import { loadNext } from '../paging'
-import { Avatar, colors, Empty, ListFooter, Loading, Meta, Notice, s } from '../ui'
+import { Pagination } from '../Pagination'
+import { Avatar, colors, Empty, Loading, Meta, Notice, s } from '../ui'
 
 /** Svi razgovori korisnika; nepročitani su istaknuti. */
 export default function ConversationsScreen() {
   const nav = useRootNavigation()
-  const list = useConversations()
+  const { list, page, pages, total, setPage } = useConversations()
+  const top = useRef<FlatList<Conversation>>(null)
+  const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
   return (
     <FlatList
+      ref={top}
       style={s.screen}
       contentContainerStyle={{ backgroundColor: '#fff' }}
-      data={list.data?.pages.flatMap(p => p.items) ?? []}
-      onEndReached={loadNext(list)}
-      ListFooterComponent={<ListFooter list={list} />}
+      data={list.data?.items ?? []}
+      ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={c => `${c.jobRequestId}-${c.withUserId}`}
-      refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => { void list.refetch() }} />}
-      ListHeaderComponent={list.error ? <Notice text={(list.error as Error).message} /> : list.isLoading ? <Loading /> : undefined}
+      refreshControl={<RefreshControl refreshing={list.isRefetching && !list.isPlaceholderData} onRefresh={() => { void list.refetch() }} />}
+      ListHeaderComponent={
+        <>
+          {list.error ? <Notice text={(list.error as Error).message} /> : list.isLoading ? <Loading /> : null}
+          {total > 0 && <View style={{ paddingHorizontal: 16, paddingTop: 12 }}><Meta>{total} {plural(total, 'razgovor', 'razgovora', 'razgovora')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta></View>}
+        </>
+      }
       ListEmptyComponent={list.data ? <View style={[s.content, { backgroundColor: colors.bg }]}><Empty text="Još nemate poruka." /></View> : undefined}
       renderItem={({ item: c }) => (
         <Pressable accessibilityRole="button" onPress={() => nav.navigate('Chat', { jobId: c.jobRequestId, userId: c.withUserId, name: c.withName })}>

@@ -23,12 +23,12 @@ public class MessagesController : ApiControllerBase
     }
 
     /// <summary>
-    /// Razgovori trenutnog korisnika, najnoviji prvi, s brojem nepročitanih poruka. Za nastavak popisa beforeId je
-    /// oznaka zadnje poruke u zadnjem dohvaćenom razgovoru.
+    /// Razgovori trenutnog korisnika, najnoviji prvi, s brojem nepročitanih poruka.
+    /// Popis je podijeljen na stranice: skip je broj preskočenih razgovora, a odgovor sadrži i ukupan broj.
     /// </summary>
     [HttpGet("/api/messages")]
-    public async Task<ActionResult<PageDto<ConversationDto>>> Conversations(
-        [FromQuery] int? beforeId, [FromQuery] int take = Paging.DefaultSize)
+    public async Task<PageDto<ConversationDto>> Conversations(
+        [FromQuery] int skip = 0, [FromQuery] int take = Paging.DefaultSize)
     {
         var me = CurrentUserId;
         var mine = _db.Messages.Where(m => m.SenderId == me || m.RecipientId == me);
@@ -36,18 +36,14 @@ public class MessagesController : ApiControllerBase
             .GroupBy(m => new { m.JobRequestId, OtherId = m.SenderId == me ? m.RecipientId : m.SenderId })
             .Select(g => g.Max(m => m.Id));
         var last = _db.Messages.Where(m => lastIds.Contains(m.Id));
-        if (beforeId is not null)
-        {
-            var at = await mine.Where(m => m.Id == beforeId).Select(m => (DateTime?)m.SentAt).FirstOrDefaultAsync();
-            if (at is null) return BadRequest(new { message = "Nepostojeći nastavak popisa." });
-            last = last.Where(m => m.SentAt < at || (m.SentAt == at && m.Id < beforeId));
-        }
-        return await last.OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id)
+        var total = await last.CountAsync();
+        var page = await last.OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id).Skip(Math.Max(skip, 0))
             .Select(m => new { Message = m, m.JobRequest.Title, Other = m.SenderId == me ? m.Recipient : m.Sender })
             .Select(x => new ConversationDto(x.Message.JobRequestId, x.Title, x.Other.Id,
                 x.Other.FirstName + " " + x.Other.LastName, x.Message.Id, x.Message.Content, x.Message.SenderId == me, x.Message.SentAt,
                 _db.Messages.Count(u => u.JobRequestId == x.Message.JobRequestId && u.SenderId == x.Other.Id && u.RecipientId == me && !u.IsRead)))
             .ToPageAsync(take);
+        return page with { Total = total };
     }
 
     /// <summary>Ukupan broj nepročitanih poruka u svim razgovorima.</summary>

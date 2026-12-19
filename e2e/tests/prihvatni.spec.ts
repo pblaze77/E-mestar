@@ -403,27 +403,31 @@ test.describe('Straničenje dugih popisa', () => {
 })
 
 test.describe('Straničenje razgovora', () => {
-  test('PT-22 klijent učitava ostatak popisa razgovora', async ({ page }) => {
+  test('PT-22 klijent lista stranice razgovora', async ({ page }) => {
     const client = await apiAs(await apiRegister('Client'))
     const ivan = await apiAs(users.ivan)
     const title = unique('Razgovor')
+    let firstJob = 0
     for (let i = 1; i <= 22; i++) {
       const job = await createJob(client, { title: `${title} br. ${i}.` })
+      if (i === 1) firstJob = job.id
       const res = await ivan.api.post(`/api/jobs/${job.id}/messages`, { data: { recipientId: client.id, content: `Pitanje ${i}.` } })
       expect(res.ok()).toBeTruthy()
     }
 
     await login(page, client.email)
     const nav = page.getByRole('navigation', { name: 'Glavna navigacija' })
-    // broj nepročitanih obuhvaća i razgovore koji još nisu učitani
+    // broj nepročitanih obuhvaća i razgovore na drugoj stranici
     await expect(nav.getByLabel('Nepročitano: 22')).toBeVisible()
     await page.goto('/poruke')
     const list = page.locator('a.conversation')
-    await expect(list).toHaveCount(20)
+    await expect(page.getByText('22 razgovora, stranica 1 od 2')).toBeVisible()
+    await expect(list).toHaveCount(12)
     await expect(list.first()).toContainText('br. 22.')
-    await page.getByRole('button', { name: 'Učitaj još' }).click()
-    await expect(list).toHaveCount(22)
-    await expect(page.getByRole('button', { name: 'Učitaj još' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Stranica 2' }).click()
+    await expect(list).toHaveCount(10)
+    await expect(list.first()).toContainText('br. 10.')
+    await expect(page).toHaveURL(/stranica=2/)
 
     await list.last().click()
     await expect(page).toHaveURL(/\/poruke\/\d+\/\d+$/)
@@ -431,6 +435,18 @@ test.describe('Straničenje razgovora', () => {
     await expect(page.getByRole('heading', { name: 'Ivan Babić' })).toBeVisible()
     await expect(page.locator('.bubble')).toContainText('Pitanje 1.')
     await expect(nav.getByLabel('Nepročitano: 21')).toBeVisible()
+
+    await page.goBack()
+    await expect(page.getByRole('button', { name: 'Stranica 2' })).toHaveAttribute('aria-current', 'page')
+    await expect(list).toHaveCount(10)
+
+    // nova poruka stiže uživo i njezin razgovor dolazi na vrh prve stranice
+    await page.getByRole('button', { name: 'Stranica 1' }).click()
+    await expect(list.first()).toContainText('br. 22.')
+    const sent = await ivan.api.post(`/api/jobs/${firstJob}/messages`, { data: { recipientId: client.id, content: 'Jeste li još zainteresirani?' } })
+    expect(sent.ok()).toBeTruthy()
+    await expect(list.first()).toContainText('br. 1.')
+    await expect(list).toHaveCount(12)
   })
 })
 

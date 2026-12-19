@@ -145,14 +145,14 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 ## Straničenje
 
 Popis poslova, popis majstora, popis razgovora i poruke u razgovoru API vraća u dijelovima, u obliku `{ items, hasMore }`.
-Poslovi i majstori imaju i `total` (ukupan broj), prema kojem se prikazuju brojevi stranica: 12 stavki na webu, 10 na mobitelu.
+Poslovi, majstori i razgovori imaju i `total` (ukupan broj), prema kojem se prikazuju brojevi stranica: 12 stavki na webu, 10 na mobitelu.
 Zadano je 20 stavki, a parametrom `take` može se zatražiti najviše 50.
 
 | Ruta | Parametar za sljedeći dio |
 |---|---|
 | `GET /api/jobs` | `skip`: broj preskočenih poslova |
 | `GET /api/jobs/{id}/messages?withUserId=…` | `beforeId`: Id najstarije prikazane poruke (prvo stižu najnovije) |
-| `GET /api/messages` | `beforeId`: Id zadnje poruke (`lastMessageId`) u zadnjem prikazanom razgovoru |
+| `GET /api/messages` | `skip`: broj preskočenih razgovora |
 | `GET /api/contractors` | `skip`: broj preskočenih majstora |
 
 ## Testovi i pokrivenost

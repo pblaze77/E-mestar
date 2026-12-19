@@ -8,10 +8,10 @@ export interface Page<T> { items: T[]; hasMore: boolean; total?: number | null }
 export const PAGE_SIZE = 10
 
 /**
- * Popis s brojevima stranica (majstori, poslovi). Promjena filtra, tj. adrese, vraća na prvu stranicu.
+ * Popis s brojevima stranica (majstori, poslovi, razgovori). Promjena filtra, tj. adrese, vraća na prvu stranicu.
  * Adresa mora već sadržavati upitnik.
  */
-export function usePages<T>(key: string, path: string) {
+export function usePages<T>(key: string, path: string, refetchInterval: number | false = false) {
   const [page, setPage] = useState(1)
   const [shownPath, setShownPath] = useState(path)
   if (shownPath !== path) { setShownPath(path); setPage(1) }
@@ -20,6 +20,7 @@ export function usePages<T>(key: string, path: string) {
     queryFn: () => api<Page<T>>(`${path}&skip=${(page - 1) * PAGE_SIZE}&take=${PAGE_SIZE}`),
     // do dolaska sljedeće stranice ostaje prethodna, ali samo ako vrijede isti filtri
     placeholderData: (previous, query) => query?.queryKey[2] === path ? previous : undefined,
+    refetchInterval,
   })
   const total = list.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -53,8 +54,6 @@ export function usePaged<T>(queryKey: unknown[], path: string, next: (pages: Pag
 
 const lastPage = <T,>(pages: Page<T>[]) => pages[pages.length - 1].items
 
-/** Razgovori nakon zadnjeg učitanog, prema njegovoj zadnjoj poruci. */
-export const afterLastMessage = (pages: Page<{ lastMessageId: number }>[]) => `beforeId=${lastPage(pages)[lastPage(pages).length - 1].lastMessageId}`
 /** Poruke prije najstarije učitane (razgovor). */
 export const beforeFirst = (pages: Page<{ id: number }>[]) => `beforeId=${lastPage(pages)[0].id}`
 

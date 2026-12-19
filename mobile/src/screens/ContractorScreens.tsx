@@ -200,7 +200,7 @@ export function BrowseJobsScreen() {
       ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={j => String(j.id)}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={jobs.isRefetching} onRefresh={() => { void jobs.refetch() }} />}
+      refreshControl={<RefreshControl refreshing={jobs.isRefetching && !jobs.isPlaceholderData} onRefresh={() => { void jobs.refetch() }} />}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           <Field label="Mjesto" value={city} onChangeText={setCity} placeholder="npr. Zaprešić" />

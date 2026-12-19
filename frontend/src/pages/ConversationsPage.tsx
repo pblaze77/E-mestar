@@ -1,15 +1,25 @@
-import { Link } from 'react-router-dom'
-import { timeAgo } from '../api'
+import { useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { plural, timeAgo } from '../api'
 import { useConversations } from '../conversations'
-import { LoadMore } from '../LoadMore'
+import { Pagination } from '../Pagination'
+import { pageFrom } from '../paging'
 
 /** Svi razgovori korisnika; nepročitani su istaknuti. */
 export default function ConversationsPage() {
-  const list = useConversations()
-  const shown = list.data?.pages.flatMap(p => p.items)
+  const [search, setSearch] = useSearchParams()
+  const { list, page, pages, total, setPage } = useConversations(pageFrom(search))
+  const shown = list.data?.items
+
+  // Stranica je i u adresi, pa povratak iz razgovora otvara isto mjesto na popisu.
+  const address = page > 1 ? `stranica=${page}` : ''
+  useEffect(() => {
+    if (search.toString() !== address) setSearch(address, { replace: true })
+  }, [address, search, setSearch])
+
   return (
     <div style={{ maxWidth: 760, margin: '0 auto' }}>
-      <div className="page-head"><h1>Poruke</h1></div>
+      <div className="page-head"><h1>Poruke</h1>{total > 0 && <span className="eyebrow">{total} {plural(total, 'razgovor', 'razgovora', 'razgovora')}{pages > 1 && `, stranica ${page} od ${pages}`}</span>}</div>
       {list.isLoading && <p>Učitavanje…</p>}
       {list.error && <div className="error" role="alert">{(list.error as Error).message}</div>}
       {shown?.length === 0 && <div className="empty">Još nemate poruka.</div>}
@@ -28,7 +38,7 @@ export default function ConversationsPage() {
           </Link>
         ))}
       </div>
-      <LoadMore list={list} />
+      <Pagination page={page} pages={pages} total={total} setPage={setPage} />
     </div>
   )
 }
