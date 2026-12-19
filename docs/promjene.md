@@ -38,6 +38,8 @@ fotografija. Svi testovi prolaze.
 - Klijent nakon prijave bira grad (Zagreb ili Split). Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
 - Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
+- U razgovoru piše da se broj telefona šalje na vlastitu odgovornost (web i mobilna aplikacija).
+- Uz ponude više nema izbora između cijene i ocjene. Ponude su poredane od najniže cijene.
 - Klijent i majstor u novim „Postavkama” mogu spremiti broj telefona (web i mobilna aplikacija). Broj ne vide drugi korisnici. U mobilnoj aplikaciji tamo je i odjava majstora.
 - U novom zahtjevu bira se način plaćanja (zasad samo gotovina). Vide ga klijent na svojem zahtjevu i majstor uz posao i ponudu (web i mobilna aplikacija).
 - Majstora se može potražiti po imenu, i bez kvačica (web i mobilna aplikacija).

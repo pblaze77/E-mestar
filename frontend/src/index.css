@@ -121,7 +121,8 @@ button, input, select, textarea { font: inherit; }
 .pagination button[aria-current] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pagination button:disabled { opacity: .45; cursor: not-allowed; }
 .chat-body .load-more { margin: 0 0 6px; }
-.chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+.chat-hint { margin: 0; padding: 10px 16px 0; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.chat-form { display: flex; gap: 8px; padding: 10px 12px 12px; }
 .conversation { flex-direction: row; gap: 14px; align-items: center; text-decoration: none; color: inherit; }
 .conversation:hover { color: inherit; border-color: #a9b0bc; }
 .conversation.unread { border-color: var(--accent); }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -150,7 +150,6 @@ export function JobOffersScreen({ route }: OffersProps) {
   const { jobId } = route.params
   const qc = useQueryClient()
   const nav = useRootNavigation()
-  const [sort, setSort] = useState<'price' | 'rating'>('price')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
@@ -161,12 +160,7 @@ export function JobOffersScreen({ route }: OffersProps) {
   const offers = useQuery({ queryKey: ['offers', String(jobId)], queryFn: () => api<Offer[]>(`/jobs/${jobId}/offers`) })
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, jobId)
 
-  const sorted = useMemo(() => {
-    const list = [...(offers.data ?? [])]
-    return sort === 'price'
-      ? list.sort((a, b) => a.price - b.price)
-      : list.sort((a, b) => (b.contractorRating ?? 0) - (a.contractorRating ?? 0))
-  }, [offers.data, sort])
+  const sorted = [...(offers.data ?? [])].sort((a, b) => a.price - b.price)
 
   async function act(fn: () => Promise<unknown>, text: string) {
     setMsg(null)
@@ -235,10 +229,7 @@ export function JobOffersScreen({ route }: OffersProps) {
         </Card>
       )}
 
-      <View style={s.row}>
-        <Text style={s.h2}>Ponude ({sorted.length})</Text>
-        <Segments small value={sort} onChange={setSort} items={[['price', 'Cijena'], ['rating', 'Ocjena']]} />
-      </View>
+      <Text style={s.h2}>Ponude ({sorted.length})</Text>
       {offers.isLoading ? <Loading /> : offers.error ? <Notice text={(offers.error as Error).message} /> : sorted.length === 0 ? <Empty text="Majstori još nisu poslali ponude." /> : null}
       {sorted.map(o => {
         const pos = range.data ? pricePosition(o.price, range.data) : null

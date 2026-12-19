@@ -84,6 +84,7 @@ export default function ChatPage() {
           ))}
         </div>
         {error && <div className="error" style={{ margin: '0 12px' }}>{error}</div>}
+        <p className="chat-hint">Broj telefona šaljete na vlastitu odgovornost.</p>
         <form className="chat-form" onSubmit={send}>
           <input aria-label="Poruka" placeholder="Napišite poruku" value={text} maxLength={2000} onChange={e => setText(e.target.value)} />
           <button className="btn primary" disabled={!text.trim()}>Pošalji</button>

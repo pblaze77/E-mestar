@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, urgencyLabel, type Job, type Offer } from '../api'
@@ -7,12 +7,9 @@ import { PhotoInput, PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox } from '../components'
 import { positionLabel, pricePosition, usePriceRange } from '../prices'
 
-type Sort = 'price' | 'rating'
-
 export default function JobOffersPage() {
   const { id } = useParams()
   const qc = useQueryClient()
-  const [sort, setSort] = useState<Sort>('price')
   const photoError = (useLocation().state as { photoError?: string } | null)?.photoError
   const [error, setError] = useState(photoError ? `Zahtjev je objavljen, ali fotografija nije poslana: ${photoError}` : '')
   const [review, setReview] = useState({ rating: 5, comment: '' })
@@ -24,12 +21,7 @@ export default function JobOffersPage() {
   const offers = useQuery({ queryKey: ['offers', id], queryFn: () => api<Offer[]>(`/jobs/${id}/offers`) })
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, job.data?.id)
 
-  const sorted = useMemo(() => {
-    const list = [...(offers.data ?? [])]
-    return sort === 'price'
-      ? list.sort((a, b) => a.price - b.price)
-      : list.sort((a, b) => (b.contractorRating ?? 0) - (a.contractorRating ?? 0))
-  }, [offers.data, sort])
+  const sorted = [...(offers.data ?? [])].sort((a, b) => a.price - b.price)
 
   const refresh = () => Promise.all([
     qc.invalidateQueries({ queryKey: ['job', id] }),
@@ -75,13 +67,7 @@ export default function JobOffersPage() {
       {notice && <div className="success" style={{ marginBottom: 16 }}>{notice}</div>}
       <div className="two-col">
         <section className="main">
-          <div className="row" style={{ marginBottom: 14 }}>
-            <h2 style={{ fontSize: 20 }}>Ponude ({sorted.length})</h2>
-            <div className="chips">
-              <button className={`chip ${sort === 'price' ? 'on' : ''}`} onClick={() => setSort('price')}>Najniža cijena</button>
-              <button className={`chip ${sort === 'rating' ? 'on' : ''}`} onClick={() => setSort('rating')}>Najbolja ocjena</button>
-            </div>
-          </div>
+          <h2 style={{ fontSize: 20, marginBottom: 14 }}>Ponude ({sorted.length})</h2>
           {offers.error && <div className="error" role="alert">{(offers.error as Error).message}</div>}
           {offers.data?.length === 0 && <div className="empty">Majstori još nisu poslali ponude.</div>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

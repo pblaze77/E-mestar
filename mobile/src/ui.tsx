@@ -58,14 +58,14 @@ export function SearchField({ label, value, onChangeText }: { label: string; val
 }
 
 /** Prekidač između dva prikaza istog popisa. */
-export function Segments<T extends string>({ items, value, onChange, small }: {
-  items: [T, string][]; value: T; onChange: (value: T) => void; small?: boolean
+export function Segments<T extends string>({ items, value, onChange }: {
+  items: [T, string][]; value: T; onChange: (value: T) => void
 }) {
   return (
     <View style={s.segments}>
       {items.map(([v, label]) => (
         <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
-          style={[s.segment, !small && { flex: 1 }, v === value && { backgroundColor: '#fff' }]}>
+          style={[s.segment, { flex: 1 }, v === value && { backgroundColor: '#fff' }]}>
           <Text style={[s.segmentText, v === value && { color: colors.text }]}>{label}</Text>
         </Pressable>
       ))}

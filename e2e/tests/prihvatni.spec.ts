@@ -305,6 +305,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
 
     const client = await openAs(browser, users.ana)
     await client.page.goto(`/poruke/${job.id}/${ivan.id}`)
+    await expect(client.page.getByText('Broj telefona šaljete na vlastitu odgovornost.')).toBeVisible()
     await client.page.getByLabel('Poruka').fill(text)
     await client.page.getByRole('button', { name: 'Pošalji' }).click()
     await expect(client.page.getByText(text)).toBeVisible()

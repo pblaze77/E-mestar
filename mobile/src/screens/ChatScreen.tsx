@@ -93,7 +93,10 @@ export default function ChatScreen({ route }: Props) {
         }}
       />
       {error ? <View style={{ paddingHorizontal: 16 }}><Notice text={error} /></View> : null}
-      <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10), borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
+        <Text style={{ fontSize: 13, color: colors.muted }}>Broj telefona šaljete na vlastitu odgovornost.</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingTop: 8, paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10), backgroundColor: colors.card }}>
         <TextInput value={text} onChangeText={setText} placeholder="Poruka" maxLength={2000} placeholderTextColor="#9aa1ad"
           style={[s.input, { flex: 1, height: 46, borderRadius: 23, backgroundColor: colors.bg }]} onSubmitEditing={send} returnKeyType="send" />
         <Pressable accessibilityRole="button" accessibilityLabel="Pošalji" disabled={!text.trim()} onPress={send}
