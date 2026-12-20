@@ -27,7 +27,7 @@ public class ContractorsController : ApiControllerBase
     /// <summary>
     /// Pretraga majstora prema imenu, vrsti usluge, lokaciji i dostupnosti.
     /// availableOn vraća samo majstore koji rade tog dana, urgent samo one koji primaju hitne intervencije,
-    /// verifiedOnly samo provjerene profile. Provjereni i bolje ocijenjeni su prvi; skip je broj preskočenih.
+    /// verifiedOnly samo provjerene profile. Majstori koji nisu potvrdili e-mail ne prikazuju se. Provjereni i bolje ocijenjeni su prvi; skip je broj preskočenih.
     /// </summary>
     [HttpGet]
     public async Task<PageDto<ContractorProfileDto>> Search(
@@ -35,7 +35,7 @@ public class ContractorsController : ApiControllerBase
         [FromQuery] DateOnly? availableOn, [FromQuery] bool urgent = false, [FromQuery] bool verifiedOnly = false,
         [FromQuery] int skip = 0, [FromQuery] int take = Paging.DefaultSize)
     {
-        IQueryable<ContractorProfile> q = _db.ContractorProfiles;
+        IQueryable<ContractorProfile> q = _db.ContractorProfiles.Where(p => p.User.EmailConfirmed);
         if (categoryId is not null) q = q.Where(p => p.Services.Any(s => s.ServiceCategoryId == categoryId));
         if (!string.IsNullOrWhiteSpace(city))
             q = q.Where(p => EF.Functions.ILike(p.ServiceArea, $"%{city.Trim()}%") || EF.Functions.ILike(p.User.City, $"%{city.Trim()}%"));

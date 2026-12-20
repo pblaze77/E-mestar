@@ -3,29 +3,32 @@ import { useQueryClient } from '@tanstack/react-query'
 import { put, type User } from '../api'
 import { Avatar } from '../Avatar'
 import { cities, isCity } from '../city'
+import { ConfirmEmail } from '../ConfirmEmail'
 import { deleteAvatar, prepareAvatar, uploadAvatar } from '../photos'
 import { PhotoInput } from '../PhotoStrip'
 import { useAuth } from '../useAuth'
 
-const formOf = (u: User | null) => ({ firstName: u?.firstName ?? '', lastName: u?.lastName ?? '', city: u?.city ?? '', phone: u?.phone ?? '' })
-
 /** Postavke računa: profilna slika i osobni podaci klijenta ili majstora. */
 export default function SettingsPage() {
-  const { user, updateUser } = useAuth()
+  const { user, city, chooseCity, updateUser } = useAuth()
   const qc = useQueryClient()
-  const [form, setForm] = useState(() => formOf(user))
+  const [edits, setEdits] = useState<Partial<Record<'firstName' | 'lastName' | 'email' | 'city' | 'phone', string>>>({})
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   if (!user) return null
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value })
+  // Klijentu vrijedi grad odabran nakon prijave, isti kao u gornjoj traci.
+  const base = { firstName: user.firstName, lastName: user.lastName, email: user.email, city: (user.role === 'Client' && city) || user.city, phone: user.phone ?? '' }
+  const form = { ...base, ...edits }
+  const changed = (Object.keys(base) as (keyof typeof base)[]).some(k => form[k].trim() !== base[k])
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setEdits({ ...edits, [k]: e.target.value }); setMsg(null) }
 
-  async function run(action: () => Promise<User>, text: string) {
+  async function run(action: () => Promise<User>, text: (saved: User) => string) {
     setBusy(true); setMsg(null)
     try {
       const saved = await action()
       updateUser(saved)
       void qc.invalidateQueries() // ime i slika stoje i na popisima, uz ponude i u razgovorima
-      setMsg({ ok: true, text })
+      setMsg({ ok: true, text: text(saved) })
       return saved
     } catch (err) {
       setMsg({ ok: false, text: (err as Error).message })
@@ -36,16 +39,24 @@ export default function SettingsPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const { city, ...rest } = form
-    // klijent grad bira u gornjoj traci
-    const saved = await run(() => put<User>('/auth/me', { ...rest, phone: form.phone.trim(), ...(user?.role === 'Contractor' && { city }) }), 'Podaci su spremljeni.')
-    if (saved) setForm(formOf(saved))
+    const pendingBefore = user?.pendingEmail
+    const saved = await run(() => put<User>('/auth/me', { ...form, phone: form.phone.trim() }), u =>
+      u.pendingEmail && u.pendingEmail !== pendingBefore ? 'Podaci su spremljeni. Novi e-mail vrijedi kad ga potvrdite kodom.' : 'Podaci su spremljeni.')
+    if (!saved) return
+    if (saved.role === 'Client' && isCity(form.city)) chooseCity(form.city)
+    setEdits({})
   }
 
   return (
     <div style={{ maxWidth: 640 }}>
       <div className="page-head"><h1>Postavke</h1></div>
       {msg && <div className={msg.ok ? 'success' : 'error'} role={msg.ok ? 'status' : 'alert'} style={{ marginBottom: 16 }}>{msg.text}</div>}
+      {(!user.emailConfirmed || user.pendingEmail) && (
+        <section className="card" style={{ padding: 24, marginBottom: 16, gap: 12 }}>
+          <h2 style={{ fontSize: 18 }}>{user.emailConfirmed ? 'Potvrdite novi e-mail' : 'Potvrdite e-mail'}</h2>
+          <ConfirmEmail key={user.pendingEmail ?? user.email} />
+        </section>
+      )}
       <section className="card profile-photo">
         <Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} large />
         <div>
@@ -53,8 +64,8 @@ export default function SettingsPage() {
           <p className="meta">{user.role === 'Contractor' ? 'Vide je klijenti na vašem profilu, uz ponude i u razgovorima.' : 'Vide je majstori u razgovorima.'}</p>
           <div className="chips">
             <PhotoInput single label={user.photoId ? 'Promijeni sliku' : 'Dodaj sliku'} disabled={busy}
-              onPick={([file]) => { void run(async () => uploadAvatar(await prepareAvatar(file)), 'Slika je spremljena.') }} />
-            {user.photoId && <button type="button" className="btn small" disabled={busy} onClick={() => { void run(deleteAvatar, 'Slika je uklonjena.') }}>Ukloni sliku</button>}
+              onPick={([file]) => { void run(async () => uploadAvatar(await prepareAvatar(file)), () => 'Slika je spremljena.') }} />
+            {user.photoId && <button type="button" className="btn small" disabled={busy} onClick={() => { void run(deleteAvatar, () => 'Slika je uklonjena.') }}>Ukloni sliku</button>}
           </div>
         </div>
       </section>
@@ -64,20 +75,21 @@ export default function SettingsPage() {
           <label className="field">Ime<input required maxLength={100} autoComplete="given-name" value={form.firstName} onChange={set('firstName')} /></label>
           <label className="field">Prezime<input required maxLength={100} autoComplete="family-name" value={form.lastName} onChange={set('lastName')} /></label>
         </div>
-        {user.role === 'Contractor' && (
-          <label className="field">Grad
-            <select value={form.city} onChange={set('city')}>
-              {!isCity(form.city) && <option>{form.city}</option>}
-              {cities.map(c => <option key={c}>{c}</option>)}
-            </select>
-          </label>
-        )}
+        <label className="field">E-mail
+          <input type="email" required maxLength={200} autoComplete="email" value={form.email} onChange={set('email')} />
+          <span className="hint">Novu adresu trebate potvrditi kodom. Do tada vrijedi stara.</span>
+        </label>
+        <label className="field">Grad
+          <select value={form.city} onChange={set('city')}>
+            {!isCity(form.city) && <option>{form.city}</option>}
+            {cities.map(c => <option key={c}>{c}</option>)}
+          </select>
+        </label>
         <label className="field">Broj telefona
           <input type="tel" autoComplete="tel" maxLength={50} value={form.phone} onChange={set('phone')} placeholder="npr. 091 234 5678" />
           <span className="hint">Nije obavezno. Drugi korisnici ga ne vide.</span>
         </label>
-        <div className="row"><span className="meta">E-mail</span><span>{user.email}</span></div>
-        <button className="btn primary" disabled={busy}>{busy ? 'Spremanje…' : 'Spremi'}</button>
+        <button className="btn primary" disabled={busy || !changed}>{busy ? 'Spremanje…' : 'Spremi'}</button>
       </form>
     </div>
   )

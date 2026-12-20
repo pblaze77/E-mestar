@@ -56,7 +56,20 @@ export async function apiAs(email: string, password = PASSWORD): Promise<ApiUser
   return { api, id: body.user.id, token: body.token, email }
 }
 
-export async function apiRegister(role: 'Client' | 'Contractor', city = 'Zagreb') {
+/** Zadnji kod poslan na adresu, iz testnog poštanskog sandučića (Mailpit). */
+export async function emailCode(email: string) {
+  const mail = await apiRequest.newContext({ baseURL: process.env.MAIL_URL ?? 'http://localhost:8025' })
+  let code = ''
+  await expect.poll(async () => {
+    const res = await mail.get('/api/v1/search', { params: { query: `to:"${email}"`, limit: 1 } })
+    const subject: string = (await res.json()).messages?.[0]?.Subject ?? ''
+    return code = subject.match(/^\d{6}/)?.[0] ?? ''
+  }, { message: `kod za ${email}` }).not.toBe('')
+  await mail.dispose()
+  return code
+}
+
+export async function apiRegister(role: 'Client' | 'Contractor', city = 'Zagreb', confirmed = true) {
   const email = `${role.toLowerCase()}.${Date.now()}${Math.floor(Math.random() * 1000)}@test.hr`
   const anon = await apiRequest.newContext({ baseURL: baseURL(), ignoreHTTPSErrors: true })
   const res = await anon.post('/api/auth/register', {
@@ -64,6 +77,11 @@ export async function apiRegister(role: 'Client' | 'Contractor', city = 'Zagreb'
     headers: { 'X-Client': 'mobile' },
   })
   expect(res.ok(), `registracija: ${res.status()}`).toBeTruthy()
+  if (confirmed) {
+    const { token } = await res.json()
+    const done = await anon.post('/api/auth/me/email/confirm', { data: { code: await emailCode(email) }, headers: { Authorization: `Bearer ${token}` } })
+    expect(done.ok(), `potvrda e-maila: ${done.status()}`).toBeTruthy()
+  }
   await anon.dispose()
   return email
 }

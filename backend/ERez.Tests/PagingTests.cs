@@ -101,7 +101,7 @@ public class PagingTests : IClassFixture<ApiFactory>
         const string city = "Majstorovo";
         await Save(db => db.Users.AddRange(Enumerable.Range(0, 25).Select(i => new User
         {
-            Email = $"stranica{i}@test.hr", PasswordHash = "x", FirstName = "Majstor", LastName = $"{i}", City = city, Role = UserRole.Contractor,
+            Email = $"stranica{i}@test.hr", PasswordHash = "x", FirstName = "Majstor", LastName = $"{i}", City = city, Role = UserRole.Contractor, EmailConfirmed = true,
             ContractorProfile = new ContractorProfile
             {
                 Bio = "", ServiceArea = city, IsVerified = i >= 20, WorkDays = i % 5 == 0 ? WorkDays.Sunday : WorkDays.Weekdays

@@ -1,7 +1,8 @@
 # Produkcijske postavke. Pokretanje:
 #   docker compose -p erez-prod -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 # Potrebne varijable (npr. u datoteci .env pokraj ovog dokumenta):
-#   DB_PASSWORD, JWT_KEY (barem 32 znaka), ADMIN_EMAIL, ADMIN_PASSWORD, CERTS_DIR (mapa s fullchain.pem i privkey.pem)
+#   DB_PASSWORD, JWT_KEY (barem 32 znaka), ADMIN_EMAIL, ADMIN_PASSWORD, CERTS_DIR (mapa s fullchain.pem i privkey.pem),
+#   EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASSWORD (slanje koda za potvrdu e-maila)
 
 services:
   db:
@@ -20,7 +21,16 @@ services:
       SeedDemoData: "false"
       Admin__Email: ${ADMIN_EMAIL:?Postavite ADMIN_EMAIL}
       Admin__Password: ${ADMIN_PASSWORD:?Postavite ADMIN_PASSWORD}
+      Email__Host: ${EMAIL_HOST:?Postavite EMAIL_HOST}
+      Email__Port: ${EMAIL_PORT:-587}
+      Email__User: ${EMAIL_USER:?Postavite EMAIL_USER}
+      Email__Password: ${EMAIL_PASSWORD:?Postavite EMAIL_PASSWORD}
     restart: unless-stopped
+
+  # testni sandučić ne pokreće se u produkciji
+  mail:
+    profiles: [razvoj]
+    ports: !reset []
 
   web:
     environment:

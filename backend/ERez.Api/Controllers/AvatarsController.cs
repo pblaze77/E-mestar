@@ -9,6 +9,7 @@ namespace ERez.Api.Controllers;
 /// Profilne slike. Čitanje ne traži prijavu, kao ni popis majstora, ali je adresa nasumična:
 /// doznaje je samo onaj tko korisnika vidi u aplikaciji.
 /// </summary>
+[AllowUnconfirmedEmail]
 [Route("api/avatars")]
 public class AvatarsController : ApiControllerBase
 {

@@ -17,7 +17,8 @@ import MyOffersScreen from './src/screens/MyOffersScreen'
 import ConversationsScreen from './src/screens/ConversationsScreen'
 import { useUnreadCount } from './src/conversations'
 import { RealtimeProvider } from './src/realtime'
-import { JobOffersScreen, MyJobsScreen, NewJobScreen } from './src/screens/ClientScreens'
+import ConfirmEmailScreen, { NewJobTab } from './src/screens/ConfirmEmailScreen'
+import { JobOffersScreen, MyJobsScreen } from './src/screens/ClientScreens'
 import { BrowseJobsScreen, ContractorProfileScreen, ContractorsScreen, MyProfileScreen } from './src/screens/ContractorScreens'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } })
@@ -93,7 +94,7 @@ function ClientTabs() {
   return (
     <Tabs.Navigator screenOptions={{ ...tabOptions, headerRight: () => <ClientHeader /> }}>
       <Tabs.Screen name="MyJobs" component={MyJobsScreen} options={{ title: 'Moji zahtjevi', tabBarLabel: 'Zahtjevi', tabBarIcon: icon('wrench') }} />
-      <Tabs.Screen name="NewJob" component={NewJobScreen} options={{ title: 'Novi zahtjev', tabBarIcon: addIcon }} />
+      <Tabs.Screen name="NewJob" component={NewJobTab} options={{ title: 'Novi zahtjev', tabBarIcon: addIcon }} />
       <Tabs.Screen name="Messages" component={ConversationsScreen} options={messages} />
       <Tabs.Screen name="Contractors" component={ContractorsScreen} options={{ title: 'Majstori', tabBarIcon: icon('person') }} />
     </Tabs.Navigator>
@@ -121,6 +122,8 @@ function Root() {
     <Stack.Navigator screenOptions={{ headerBackTitle: 'Natrag', headerTintColor: colors.accent, headerTitleStyle: { color: colors.text }, headerStyle: { backgroundColor: colors.bg }, headerShadowVisible: false }}>
       {!signedIn ? (
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+      ) : user.role === 'Contractor' && !user.emailConfirmed ? (
+        <Stack.Screen name="ConfirmEmail" component={ConfirmEmailScreen} options={{ headerShown: false }} />
       ) : user.role === 'Client' && !city ? (
         <Stack.Screen name="ChooseCity" component={CityScreen} options={{ headerShown: false }} />
       ) : (

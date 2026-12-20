@@ -9,8 +9,7 @@ namespace ERez.Api.Services;
 public record AuthResult(User User, string AccessToken, DateTime ExpiresAt, string RefreshToken, DateTime RefreshExpiresAt);
 
 /// <summary>
-/// Prijava, zaključavanje računa nakon uzastopnih neuspjelih pokušaja te izdavanje,
-/// rotacija i opoziv refresh tokena.
+/// Prijava te izdavanje, rotacija i opoziv refresh tokena.
 /// </summary>
 public class AuthService
 {
@@ -19,8 +18,6 @@ public class AuthService
     private readonly AppDbContext _db;
     private readonly ITokenService _tokens;
     private readonly TimeProvider _time;
-    private readonly int _maxFailedLogins;
-    private readonly TimeSpan _lockout;
     private readonly TimeSpan _refreshLifetime;
 
     public AuthService(AppDbContext db, ITokenService tokens, TimeProvider time, IConfiguration config)
@@ -28,8 +25,6 @@ public class AuthService
         _db = db;
         _tokens = tokens;
         _time = time;
-        _maxFailedLogins = config.GetValue("Auth:MaxFailedLogins", 5);
-        _lockout = TimeSpan.FromMinutes(config.GetValue("Auth:LockoutMinutes", 15));
         _refreshLifetime = TimeSpan.FromDays(config.GetValue("Auth:RefreshTokenDays", 14));
     }
 
@@ -39,28 +34,9 @@ public class AuthService
     {
         var normalized = email.Trim().ToLowerInvariant();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == normalized);
-        if (user is null)
+        if (user is null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
             throw new BusinessRuleException("Neispravan e-mail ili lozinka.", 401);
 
-        if (user.LockoutUntil is { } until && until > Now)
-            throw new BusinessRuleException(LockedMessage(until), 429);
-
-        if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
-        {
-            user.FailedLoginCount++;
-            if (user.FailedLoginCount >= _maxFailedLogins)
-            {
-                user.FailedLoginCount = 0;
-                user.LockoutUntil = Now + _lockout;
-                await _db.SaveChangesAsync();
-                throw new BusinessRuleException(LockedMessage(user.LockoutUntil.Value), 429);
-            }
-            await _db.SaveChangesAsync();
-            throw new BusinessRuleException("Neispravan e-mail ili lozinka.", 401);
-        }
-
-        user.FailedLoginCount = 0;
-        user.LockoutUntil = null;
         return await IssueAsync(user);
     }
 
@@ -142,10 +118,4 @@ public class AuthService
     }
 
     public static string Hash(string raw) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
-
-    private string LockedMessage(DateTime until)
-    {
-        var minutes = Math.Max(1, (int)Math.Ceiling((until - Now).TotalMinutes));
-        return $"Previše neuspjelih pokušaja prijave. Pokušajte ponovno za {minutes} min.";
-    }
 }

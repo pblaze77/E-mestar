@@ -91,10 +91,10 @@ public class User
     public UserRole Role { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    /// <summary>Broj uzastopnih neuspjelih prijava; uspješna prijava ga poništava.</summary>
-    public int FailedLoginCount { get; set; }
-    /// <summary>Do kada je prijava zaključana nakon previše neuspjelih pokušaja.</summary>
-    public DateTime? LockoutUntil { get; set; }
+    /// <summary>Je li korisnik kodom iz poruke potvrdio da je adresa njegova.</summary>
+    public bool EmailConfirmed { get; set; }
+    /// <summary>Nova adresa koja čeka potvrdu; do tada vrijedi stara.</summary>
+    public string? PendingEmail { get; set; }
     public List<RefreshToken> RefreshTokens { get; set; } = new();
 
     public ContractorProfile? ContractorProfile { get; set; }
@@ -211,6 +211,18 @@ public class JobRequest
     public List<Offer> Offers { get; set; } = new();
     public List<Message> Messages { get; set; } = new();
     public List<JobPhoto> Photos { get; set; } = new();
+}
+
+/// <summary>Zadnji kod za potvrdu e-maila; korisnik ima najviše jedan.</summary>
+public class EmailCode
+{
+    public int UserId { get; set; }
+    public User User { get; set; } = null!;
+    /// <summary>Adresa na koju je kod poslan.</summary>
+    public string Email { get; set; } = string.Empty;
+    public string CodeHash { get; set; } = string.Empty;
+    public DateTime SentAt { get; set; }
+    public int Attempts { get; set; }
 }
 
 /// <summary>Profilna slika (JPEG bez metapodataka); u zasebnoj tablici da se ne učitava uz svakog korisnika.</summary>

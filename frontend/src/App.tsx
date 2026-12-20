@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 import { useAuth } from './useAuth'
 import type { Role } from './api'
 import { cities, type City } from './city'
+import { ConfirmEmail } from './ConfirmEmail'
 import CityPage from './pages/CityPage'
+import ConfirmEmailPage from './pages/ConfirmEmailPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import MyJobsPage from './pages/MyJobsPage'
@@ -43,9 +45,30 @@ function Guard({ role, children }: { role?: Role; children: ReactNode }) {
   const location = useLocation()
   if (loading) return <div className="page">Učitavanje…</div>
   if (!user) return <Navigate to="/prijava" replace />
+  if (user.role === 'Contractor' && !user.emailConfirmed) return <Navigate to="/potvrda" replace />
   if (role && user.role !== role) return <Navigate to="/" replace />
   if (user.role === 'Client' && !city) return <Navigate to="/grad" replace state={{ from: location.pathname + location.search }} />
   return <Shell>{children}</Shell>
+}
+
+/** Zahtjev može objaviti samo klijent s potvrđenim e-mailom. */
+function ConfirmedOnly({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  if (user?.emailConfirmed) return children
+  return (
+    <div style={{ maxWidth: 520 }}>
+      <div className="page-head"><h1>Prvo potvrdite e-mail</h1></div>
+      <div className="card" style={{ padding: 24 }}><ConfirmEmail /></div>
+    </div>
+  )
+}
+
+/** Podsjetnik klijentu; na stranicama koje već nude upis koda nije potreban. */
+function ConfirmReminder() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  if (user?.role !== 'Client' || user.emailConfirmed || pathname === '/zahtjevi/novi' || pathname === '/postavke') return null
+  return <div className="reminder" role="status"><span>Da biste mogli slati zahtjeve, potvrdite svoj e-mail.</span><Link to="/potvrda" className="btn small">Potvrdi</Link></div>
 }
 
 export function BrandMark() {
@@ -105,7 +128,7 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="page">{children}</main>
+      <main className="page"><ConfirmReminder />{children}</main>
     </>
   )
 }
@@ -124,8 +147,9 @@ export default function App() {
       <Route path="/prijava" element={<LoginPage />} />
       <Route path="/registracija" element={<RegisterPage />} />
       <Route path="/grad" element={<CityPage />} />
+      <Route path="/potvrda" element={<ConfirmEmailPage />} />
       <Route path="/zahtjevi" element={<Guard role="Client"><MyJobsPage /></Guard>} />
-      <Route path="/zahtjevi/novi" element={<Guard role="Client"><NewJobPage /></Guard>} />
+      <Route path="/zahtjevi/novi" element={<Guard role="Client"><ConfirmedOnly><NewJobPage /></ConfirmedOnly></Guard>} />
       <Route path="/zahtjevi/:id" element={<Guard role="Client"><JobOffersPage /></Guard>} />
       <Route path="/majstori" element={<Guard><ContractorsPage /></Guard>} />
       <Route path="/majstori/:id" element={<Guard><ContractorProfilePage /></Guard>} />

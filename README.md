@@ -111,12 +111,20 @@ koji su dobili ponudu, prosječno vrijeme do prve ponude, graf zahtjeva po danim
 - Povučene ponude se ne broje. Ako majstor povuče ponudu i pošalje novu, računa se vrijeme nove ponude.
 - Medijan cijene prikazuje se kad za uslugu postoje barem tri ponude.
 
+## Potvrda e-maila
+
+Nakon registracije i pri svakoj promjeni adrese korisnik dobiva kod od šest znamenki koji upisuje u aplikaciju. Kod vrijedi
+30 minuta i dopušta 10 pokušaja, a novi se može zatražiti nakon 30 sekundi. Nova adresa zamjenjuje staru tek kad je potvrđena.
+
+- Klijent bez potvrđenog e-maila ne može objaviti zahtjev. Majstor ne može ništa osim upravljati svojim računom i ne prikazuje se na popisu majstora.
+- Bez dodatnih postavki poruke ne izlaze s računala, nego ih prima testni sandučić na http://localhost:8025.
+- Za stvarno slanje kopirajte `.env.primjer` u `.env`, upišite podatke Gmail računa i pokrenite `docker compose up -d`.
+
 ## Sigurnost prijave
 
 - Pristupni JWT vrijedi 15 minuta (`Jwt:AccessTokenMinutes`). Refresh token vrijedi 14 dana i mijenja se pri svakoj obnovi (rotacija). U bazi se čuva samo njegov SHA-256 sažetak. Ako netko ponovno upotrijebi već zamijenjeni token, opozivaju se sve sesije tog korisnika.
 - Web aplikacija refresh token dobiva u HttpOnly kolačiću `erez_refresh` (SameSite=Strict, putanja `/api/auth`), a pristupni token drži samo u memoriji. Mobilna aplikacija šalje zaglavlje `X-Client: mobile`, token dobiva u tijelu odgovora i sprema ga u SecureStore.
-- Nakon 5 neuspjelih prijava račun se zaključava na 15 minuta (`Auth:MaxFailedLogins`, `Auth:LockoutMinutes`).
-- Prijava i registracija ograničene su na 10 zahtjeva u minuti po IP adresi (`RateLimiting:AuthPerMinute`).
+- Pogrešne lozinke ne zaključavaju račun. Protiv programa koji pogađaju lozinke prijava i registracija ograničene su na 100 zahtjeva u minuti po IP adresi (`RateLimiting:AuthPerMinute`).
 - `POST /api/auth/logout` opoziva trenutnu sesiju, a `POST /api/auth/logout-all` sve sesije korisnika.
 - Izvan razvojnog načina API se ne pokreće ako `Jwt:Key` nije postavljen na vlastiti ključ od barem 32 znaka.
 

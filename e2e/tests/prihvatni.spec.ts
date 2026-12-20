@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
-  apiAs, apiRegister, category, createJob, drawPhoto, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif,
+  apiAs, apiRegister, category, createJob, drawPhoto, emailCode, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif,
 } from './helpers'
 
 /*
@@ -21,6 +21,14 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await page.getByLabel(/Lozinka/).fill(PASSWORD)
     await page.getByRole('button', { name: 'Registracija' }).click()
 
+    await expect(page.getByRole('heading', { name: 'Potvrdite e-mail' })).toBeVisible()
+    const code = await emailCode(email)
+    await page.getByLabel('Kod iz poruke').fill(code === '000000' ? '000001' : '000000')
+    await page.getByRole('button', { name: 'Potvrdi' }).click()
+    await expect(page.getByText('Kod nije ispravan.')).toBeVisible()
+    await page.getByLabel('Kod iz poruke').fill(code)
+    await page.getByRole('button', { name: 'Potvrdi' }).click()
+
     await expect(page).toHaveURL(/\/zahtjevi$/)
     await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
 
@@ -29,6 +37,69 @@ test.describe('Z1 Registracija i autentikacija', () => {
 
     await login(page, email)
     await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
+  })
+
+  test('PT-31 bez potvrđenog e-maila majstor ne može dalje, a klijent ne može poslati zahtjev', async ({ page, browser }) => {
+    const email = await apiRegister('Client', 'Split', false)
+    await login(page, email)
+    await expect(page.getByText('Da biste mogli slati zahtjeve, potvrdite svoj e-mail.')).toBeVisible()
+    await page.getByRole('link', { name: 'Majstori' }).click()
+    await expect(page.locator('a.card').first()).toBeVisible()
+    await page.getByRole('link', { name: 'Novi zahtjev' }).click()
+    await expect(page.getByLabel('Kod iz poruke')).toBeVisible()
+    await expect(page.getByLabel('Naslov')).toHaveCount(0)
+    await page.getByLabel('Kod iz poruke').fill(await emailCode(email))
+    await page.getByRole('button', { name: 'Potvrdi' }).click()
+    await expect(page.getByLabel('Naslov')).toBeVisible()
+
+    const contractor = await apiRegister('Contractor', 'Split', false)
+    const context = await browser.newContext()
+    const p = await context.newPage()
+    await p.goto('/prijava')
+    await p.getByLabel('E-mail').fill(contractor)
+    await p.getByLabel('Lozinka').fill(PASSWORD)
+    await p.getByRole('button', { name: 'Prijava', exact: true }).click()
+    await expect(p.getByRole('heading', { name: 'Potvrdite e-mail' })).toBeVisible()
+    await p.goto('/poslovi')
+    await expect(p).toHaveURL(/\/potvrda$/)
+    await p.getByLabel('Kod iz poruke').fill(await emailCode(contractor))
+    await p.getByRole('button', { name: 'Potvrdi' }).click()
+    await expect(p).toHaveURL(/\/moj-profil$/)
+    await context.close()
+  })
+
+  test('PT-32 korisnik u postavkama mijenja grad i e-mail, koji vrijedi tek nakon potvrde', async ({ page }) => {
+    const email = await apiRegister('Client')
+    const next = `nova.${Date.now()}@test.hr`
+    await login(page, email, PASSWORD, 'Zagreb')
+    await page.getByRole('link', { name: 'Postavke' }).click()
+
+    // gumb radi samo kad postoji stvarna promjena
+    const form = page.locator('form.card')
+    const save = form.getByRole('button', { name: 'Spremi' })
+    await expect(save).toBeDisabled()
+    await form.getByLabel('Ime', { exact: true }).fill('Ivana')
+    await expect(save).toBeEnabled()
+    await form.getByLabel('Ime', { exact: true }).fill('Test')
+    await expect(save).toBeDisabled()
+
+    await form.getByLabel('Grad').selectOption('Split')
+    await save.click()
+    await expect(page.getByText('Podaci su spremljeni.')).toBeVisible()
+    await expect(save).toBeDisabled()
+    await expect(page.locator('.city-select')).toHaveValue('Split')
+
+    await form.getByLabel('E-mail').fill(next)
+    await save.click()
+    await expect(page.getByRole('heading', { name: 'Potvrdite novi e-mail' })).toBeVisible()
+    await expect(form.getByLabel('E-mail')).toHaveValue(email) // do potvrde vrijedi stara adresa
+    await page.getByLabel('Kod iz poruke').fill(await emailCode(next))
+    await page.getByRole('button', { name: 'Potvrdi' }).click()
+    await expect(page.getByRole('heading', { name: 'Potvrdite novi e-mail' })).toHaveCount(0)
+    await expect(form.getByLabel('E-mail')).toHaveValue(next)
+
+    await page.getByRole('button', { name: 'Odjava' }).click()
+    await login(page, next)
   })
 
   test('PT-25 spora obnova sesije ne odjavljuje korisnika koji se upravo prijavio', async ({ page }) => {
@@ -724,21 +795,18 @@ test.describe('Z7 Sigurnost', () => {
     await expect(page.getByText('Nema otvorenih poslova')).toHaveCount(0)
   })
 
-  test('PT-14 račun se zaključava nakon pet neuspjelih prijava', async ({ page }) => {
+  test('PT-14 pogrešne lozinke ne zaključavaju račun', async ({ page }) => {
     const email = await apiRegister('Client')
     await page.goto('/prijava')
     await page.getByLabel('E-mail').fill(email)
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 12; i++) {
       await page.getByLabel('Lozinka').fill(`kriva-${i}`)
+      const answer = page.waitForResponse('**/api/auth/login')
       await page.getByRole('button', { name: 'Prijava', exact: true }).click()
-      await expect(page.getByRole('button', { name: 'Prijava', exact: true })).toBeEnabled()
+      expect((await answer).status()).toBe(401)
     }
-    await expect(page.getByText(/Previše neuspjelih pokušaja prijave/)).toBeVisible()
-
-    await page.getByLabel('Lozinka').fill(PASSWORD)
-    await page.getByRole('button', { name: 'Prijava', exact: true }).click()
-    await expect(page.getByText(/Previše neuspjelih pokušaja prijave/)).toBeVisible()
-    await expect(page).toHaveURL(/\/prijava$/)
+    await expect(page.getByText('Neispravan e-mail ili lozinka.')).toBeVisible()
+    await login(page, email)
   })
 })
 

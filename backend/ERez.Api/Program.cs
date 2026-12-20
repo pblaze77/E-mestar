@@ -24,6 +24,8 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<EmailConfirmationService>();
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<MarketplaceService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<TrustService>();
@@ -33,7 +35,11 @@ builder.Services.AddSingleton<INotifier, SignalRNotifier>();
 builder.Services.AddSignalR()
     .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-builder.Services.AddControllers(o => o.ModelMetadataDetailsProviders.Add(new CroatianValidationMessages()))
+builder.Services.AddControllers(o =>
+    {
+        o.ModelMetadataDetailsProviders.Add(new CroatianValidationMessages());
+        o.Filters.Add<ConfirmedEmailFilter>();
+    })
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 
@@ -65,7 +71,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
-// Ograničenje broja pokušaja prijave i registracije po IP adresi (zaštita od pogađanja lozinki).
+// Ograničenje prijava i registracija po IP adresi. Računi se ne zaključavaju, a granica je toliko visoka
+// da je osoba ne može dosegnuti tipkanjem; zaustavlja samo programe koji pogađaju lozinke.
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -75,7 +82,7 @@ builder.Services.AddRateLimiter(o =>
         http.Connection.RemoteIpAddress?.ToString() ?? "nepoznato",
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPerMinute", 10),
+            PermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPerMinute", 100),
             Window = TimeSpan.FromMinutes(1)
         }));
 });

@@ -5,6 +5,7 @@ export type RootStackParamList = {
   Login: undefined
   Tabs: { screen: string } | undefined
   ChooseCity: undefined
+  ConfirmEmail: undefined
   City: undefined
   Account: undefined
   JobOffers: { jobId: number; title: string }

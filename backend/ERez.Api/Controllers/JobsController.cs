@@ -60,6 +60,7 @@ public class JobsController : ApiControllerBase
     });
 
     [Authorize(Roles = nameof(UserRole.Client))]
+    [RequireConfirmedEmail]
     [HttpPost("jobs")]
     public Task<IActionResult> Create(CreateJobRequest req) => Run(async () =>
     {

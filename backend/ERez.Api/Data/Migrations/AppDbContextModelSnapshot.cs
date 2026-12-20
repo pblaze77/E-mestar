@@ -85,6 +85,32 @@ namespace ERez.Api.Data.Migrations
                     b.ToTable("ContractorServices");
                 });
 
+            modelBuilder.Entity("ERez.Api.Models.EmailCode", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("EmailCodes");
+                });
+
             modelBuilder.Entity("ERez.Api.Models.JobPhoto", b =>
                 {
                     b.Property<int>("Id")
@@ -458,8 +484,8 @@ namespace ERez.Api.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int>("FailedLoginCount")
-                        .HasColumnType("integer");
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -471,12 +497,13 @@ namespace ERez.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<DateTime?>("LockoutUntil")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("PendingEmail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Phone")
                         .HasColumnType("text");
@@ -602,6 +629,17 @@ namespace ERez.Api.Data.Migrations
                     b.Navigation("ContractorProfile");
 
                     b.Navigation("ServiceCategory");
+                });
+
+            modelBuilder.Entity("ERez.Api.Models.EmailCode", b =>
+                {
+                    b.HasOne("ERez.Api.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("ERez.Api.Models.EmailCode", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ERez.Api.Models.JobPhoto", b =>

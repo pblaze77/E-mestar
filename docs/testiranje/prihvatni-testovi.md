@@ -23,7 +23,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-11 | Novi majstor nije provjeren | pošalje podatke obrta, a administrator ih odobri i poslije ukine oznaku | na profilu piše da je provjeren, a nakon ukidanja da je oznaka ukinuta |
 | Z7 Sigurnost | PT-12 | Aplikacija je otvorena preko HTTPS-a | klijent se prijavi | refresh kolačić je Secure, HttpOnly i SameSite=Strict, a tokena nema u pohrani preglednika |
 | | PT-13 | Korisnik nije prijavljen ili nema ulogu | otvori zaštićenu stranicu ili pozove API | preusmjeren je, a API vraća 401 |
-| | PT-14 | Postoji račun | pet puta upiše pogrešnu lozinku | račun je privremeno zaključan, i za ispravnu lozinku |
+| | PT-14 | Postoji račun | dvanaest puta upiše pogrešnu lozinku, pa ispravnu | račun se ne zaključava i prijava uspijeva |
 | | PT-18 | Ana ima zahtjev s ponudom | drugi klijent otvori njegovu adresu, a drugi majstor zatraži ponude | klijent dobiva poruku da nema pristup, a majstor ne vidi tuđu ponudu |
 | | PT-19 | API vraća pogrešku | majstor otvori popis poslova | vidi poruku o pogrešci, a ne prazan popis |
 | Dugi popisi (nije u prijavi teme) | PT-20 | Postoji 25 poslova s istim naslovom | majstor lista stranice, pa promijeni pretragu | na stranici je 12 poslova, najnoviji su prvi, a promjena pretrage vraća na prvu stranicu |
@@ -37,6 +37,8 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-28 | Klijent je prijavljen | objavi zahtjev s plaćanjem gotovinom, a majstor pošalje ponudu | „Plaćanje: gotovina” piše klijentu na popisu i detaljima zahtjeva, a majstoru među poslovima i u njegovim ponudama |
 | | PT-29 | Klijent i majstor su prijavljeni | u postavkama upišu neispravan, pa ispravan broj telefona, i obrišu ga | neispravan broj se ne sprema, a ispravan ostaje nakon ponovnog učitavanja |
 | | PT-30 | Majstor iz Zagreba je prijavljen | promijeni ime, prezime i grad te doda pa ukloni profilnu sliku | klijent u Splitu nalazi ga pod novim imenom i vidi sliku, a nakon uklanjanja inicijale |
+| | PT-31 | Novi klijent i majstor nisu potvrdili e-mail | klijent otvori novi zahtjev, a majstor poslove, i upišu kod iz poruke | klijent može razgledati, ali ne i poslati zahtjev; majstor ne može dalje; nakon koda oboje mogu |
+| | PT-32 | Klijent je prijavljen | u postavkama promijeni grad, zatim e-mail i upiše kod | „Spremi” radi samo uz promjenu; nova adresa vrijedi tek nakon potvrde, i za prijavu |
 | | PT-23 | Postoji račun | pri prijavi klikne ikonu oka u polju lozinke, nastavi tipkati i ponovno je sakrije | lozinka se prikaže i sakrije, ikona se mijenja, a upisano ostaje |
 
 Hashiranje lozinki ne vidi se kroz sučelje. Lozinke se spremaju BCrypt algoritmom (`AuthController`, `AuthService`).
@@ -48,7 +50,7 @@ Testovi stvaraju račune i zahtjeve u bazi, pa nakon njih treba vratiti demo pod
 Potreban je Node.js.
 
 ```powershell
-$env:AUTH_RATE_LIMIT = '1000'      # testovi se prijavljuju više od 10 puta u minuti
+$env:AUTH_RATE_LIMIT = '1000'      # testovi se mogu prijaviti više od 100 puta u minuti
 docker compose up --build -d
 cd e2e
 npm ci
@@ -61,7 +63,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-20. prosinca 2026., lokalno u Dockeru: prolazi svih 30 scenarija.
+20. prosinca 2026., lokalno u Dockeru: prolazi svih 32 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

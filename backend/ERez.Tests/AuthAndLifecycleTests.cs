@@ -30,8 +30,6 @@ public class AuthServiceTests
             ["Jwt:Key"] = "testni-kljuc-koji-ima-vise-od-32-znaka",
             ["Jwt:Issuer"] = "ERez",
             ["Jwt:Audience"] = "ERez.Web",
-            ["Auth:MaxFailedLogins"] = "3",
-            ["Auth:LockoutMinutes"] = "15",
             ["Auth:RefreshTokenDays"] = "14"
         }).Build();
         _auth = new AuthService(_db, new TokenService(config, _time), _time, config);
@@ -55,29 +53,11 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task ThreeWrongPasswords_LockAccount_UntilLockoutPasses()
+    public async Task WrongPasswords_NeverLockAccount()
     {
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 20; i++)
             Assert.Equal(401, (await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.LoginAsync("ana@t.hr", "kriva"))).StatusCode);
-        Assert.Equal(429, (await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.LoginAsync("ana@t.hr", "kriva"))).StatusCode);
-
-        // ni ispravna lozinka ne prolazi dok traje zaključavanje
-        Assert.Equal(429, (await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.LoginAsync("ana@t.hr", "Lozinka123!"))).StatusCode);
-
-        _time.Advance(TimeSpan.FromMinutes(16));
-        var r = await _auth.LoginAsync("ana@t.hr", "Lozinka123!");
-        Assert.Equal(_user.Id, r.User.Id);
-    }
-
-    [Fact]
-    public async Task SuccessfulLogin_ResetsFailedCount()
-    {
-        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.LoginAsync("ana@t.hr", "kriva"));
-        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.LoginAsync("ana@t.hr", "kriva"));
-        await _auth.LoginAsync("ana@t.hr", "Lozinka123!");
-        Assert.Equal(0, _user.FailedLoginCount);
-        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.LoginAsync("ana@t.hr", "kriva"));
-        Assert.Null(_user.LockoutUntil);
+        Assert.Equal(_user.Id, (await _auth.LoginAsync("ana@t.hr", "Lozinka123!")).User.Id);
     }
 
     [Fact]

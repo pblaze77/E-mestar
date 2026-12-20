@@ -4,7 +4,7 @@ export type PaymentMethod = 'Cash'
 export type JobStatus = 'Open' | 'InProgress' | 'Completed' | 'Cancelled'
 export type OfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Withdrawn'
 
-export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null; photoId: string | null }
+export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null; photoId: string | null; emailConfirmed: boolean; pendingEmail: string | null }
 export interface AuthResponse { token: string; user: User; expiresAt: string }
 export interface Category { id: number; name: string }
 export interface Job {
@@ -117,7 +117,7 @@ export class ApiError extends Error {
 }
 
 async function request(path: string, init: RequestInit = {}, retried = false): Promise<Response> {
-  const isAuthCall = path.startsWith('/auth/') && path !== '/auth/me'
+  const isAuthCall = path.startsWith('/auth/') && !path.startsWith('/auth/me')
   const token = isAuthCall ? null : await getAccessToken()
   const res = await fetch(`/api${path}`, {
     ...init,

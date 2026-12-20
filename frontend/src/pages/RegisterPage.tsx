@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../useAuth'
 import { BrandMark } from '../App'
 import { PasswordField } from '../PasswordField'
@@ -8,13 +8,12 @@ import { cities } from '../city'
 
 export default function RegisterPage() {
   const { user, register } = useAuth()
-  const navigate = useNavigate()
   const [role, setRole] = useState<Role>('Client')
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', city: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (user) return <Navigate to="/" replace />
+  if (user) return <Navigate to={user.emailConfirmed ? '/' : '/potvrda'} replace />
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value })
 
   async function submit(e: FormEvent) {
@@ -22,8 +21,7 @@ export default function RegisterPage() {
     if (form.password.length < 8) { setError('Lozinka mora imati najmanje 8 znakova.'); return }
     setBusy(true); setError('')
     try {
-      const u = await register({ ...form, role })
-      navigate(u.role === 'Contractor' ? '/moj-profil' : '/zahtjevi')
+      await register({ ...form, role })
     } catch (err) {
       setError((err as Error).message)
     } finally {

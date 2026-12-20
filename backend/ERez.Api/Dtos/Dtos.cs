@@ -19,12 +19,15 @@ public static class PhoneNumber
     public const string Error = "Upišite ispravan broj telefona, npr. 091 234 5678.";
 }
 
-/// <summary>Osobni podaci računa; prazan telefon briše spremljeni broj, a izostavljen grad ostaje kakav je bio.</summary>
+/// <summary>Osobni podaci računa; prazan telefon briše spremljeni broj, a izostavljeni grad i e-mail ostaju kakvi su bili. Novi e-mail vrijedi tek nakon potvrde.</summary>
 public record UpdateAccountRequest(
     [Required, MaxLength(100)] string FirstName,
     [Required, MaxLength(100)] string LastName,
     [MaxLength(100)] string? City,
-    [RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone);
+    [RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone,
+    [EmailAddress, MaxLength(200)] string? Email = null);
+
+public record ConfirmEmailRequest([Required, RegularExpression("[0-9]{6}", ErrorMessage = "Kod ima šest znamenki.")] string Code);
 
 public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
 
@@ -39,9 +42,10 @@ public record AuthResponse(string Token, UserDto User, DateTime ExpiresAt = defa
 public record RefreshRequest(string? RefreshToken);
 
 /// <summary>Podaci prijavljenog korisnika; telefon vidi samo on.</summary>
-public record UserDto(int Id, string Email, string FirstName, string LastName, string City, UserRole Role, string? Phone, Guid? PhotoId)
+public record UserDto(int Id, string Email, string FirstName, string LastName, string City, UserRole Role, string? Phone, Guid? PhotoId,
+    bool EmailConfirmed, string? PendingEmail)
 {
-    public static UserDto From(User u) => new(u.Id, u.Email, u.FirstName, u.LastName, u.City, u.Role, u.Phone, u.PhotoId);
+    public static UserDto From(User u) => new(u.Id, u.Email, u.FirstName, u.LastName, u.City, u.Role, u.Phone, u.PhotoId, u.EmailConfirmed, u.PendingEmail);
 }
 
 public record CategoryDto(int Id, string Name);

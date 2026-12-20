@@ -12,7 +12,7 @@ public static class DemoSeeder
 
         string hash = BCrypt.Net.BCrypt.HashPassword("Lozinka123!");
         User U(string email, string first, string last, string city, UserRole role) =>
-            new() { Email = email, PasswordHash = hash, FirstName = first, LastName = last, City = city, Role = role };
+            new() { Email = email, PasswordHash = hash, FirstName = first, LastName = last, City = city, Role = role, EmailConfirmed = true };
 
         var admin = U("admin@primjer.hr", "Admin", "ERez", "Zagreb", UserRole.Admin);
         var ana = U("ana.horvat@primjer.hr", "Ana", "Horvat", "Zaprešić", UserRole.Client);
@@ -201,7 +201,7 @@ public static class DemoSeeder
         db.Users.Add(new User
         {
             Email = email, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
-            FirstName = "Administrator", LastName = "ERez", City = "Zagreb", Role = UserRole.Admin
+            FirstName = "Administrator", LastName = "ERez", City = "Zagreb", Role = UserRole.Admin, EmailConfirmed = true
         });
         await db.SaveChangesAsync();
     }

@@ -14,6 +14,7 @@ namespace ERez.Api.Controllers;
 /// Web aplikacija refresh token dobiva u HttpOnly kolačiću (JavaScript ga ne može pročitati),
 /// a mobilna aplikacija šalje zaglavlje X-Client: mobile i token dobiva u tijelu odgovora.
 /// </summary>
+[AllowUnconfirmedEmail]
 [Route("api/auth")]
 public class AuthController : ApiControllerBase
 {
@@ -22,9 +23,11 @@ public class AuthController : ApiControllerBase
 
     private readonly AppDbContext _db;
     private readonly AuthService _auth;
+    private readonly EmailConfirmationService _emails;
 
-    public AuthController(AppDbContext db, AuthService auth)
+    public AuthController(AppDbContext db, AuthService auth, EmailConfirmationService emails)
     {
+        _emails = emails;
         _db = db;
         _auth = auth;
     }
@@ -33,11 +36,11 @@ public class AuthController : ApiControllerBase
 
     [EnableRateLimiting(RateLimitPolicy)]
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest req)
+    public Task<IActionResult> Register(RegisterRequest req) => Run(async () =>
     {
         if (req.Role == UserRole.Admin)
             return BadRequest(new { message = "Administratorski račun nije moguće registrirati." });
-        var email = req.Email.Trim().ToLowerInvariant();
+        var email = EmailConfirmationService.Normalize(req.Email);
         if (await _db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { message = "Račun s tom e-mail adresom već postoji." });
 
@@ -56,8 +59,9 @@ public class AuthController : ApiControllerBase
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
+        await _emails.TrySendAsync(user);
         return Ok(Respond(await _auth.IssueAsync(user)));
-    }
+    });
 
     [EnableRateLimiting(RateLimitPolicy)]
     [HttpPost("login")]
@@ -108,7 +112,7 @@ public class AuthController : ApiControllerBase
     /// <summary>Promjena osobnih podataka trenutnog korisnika.</summary>
     [Authorize]
     [HttpPut("me")]
-    public async Task<ActionResult<UserDto>> UpdateMe(UpdateAccountRequest req)
+    public Task<IActionResult> UpdateMe(UpdateAccountRequest req) => Run(async () =>
     {
         var user = await _db.Users.Include(u => u.ContractorProfile).FirstOrDefaultAsync(u => u.Id == CurrentUserId);
         if (user is null) return NotFound();
@@ -122,9 +126,32 @@ public class AuthController : ApiControllerBase
             user.City = city;
         }
         user.Phone = string.IsNullOrEmpty(req.Phone) ? null : req.Phone;
+        if (!string.IsNullOrWhiteSpace(req.Email)) await _emails.RequestChangeAsync(user, req.Email);
         await _db.SaveChangesAsync();
         return Ok(UserDto.From(user));
-    }
+    });
+
+    /// <summary>Ponovno slanje koda na adresu koja čeka potvrdu.</summary>
+    [Authorize]
+    [HttpPost("me/email/code")]
+    public Task<IActionResult> SendEmailCode() => WithUser(_emails.SendAsync);
+
+    [Authorize]
+    [HttpPost("me/email/confirm")]
+    public Task<IActionResult> ConfirmEmail(ConfirmEmailRequest req) => WithUser(u => _emails.ConfirmAsync(u, req.Code));
+
+    /// <summary>Odustajanje od promjene e-maila koja još nije potvrđena.</summary>
+    [Authorize]
+    [HttpDelete("me/email")]
+    public Task<IActionResult> CancelEmailChange() => WithUser(_emails.CancelChangeAsync);
+
+    private Task<IActionResult> WithUser(Func<User, Task> action) => Run(async () =>
+    {
+        var user = await _db.Users.FindAsync(CurrentUserId);
+        if (user is null) return NotFound();
+        await action(user);
+        return Ok(UserDto.From(user));
+    });
 
     private AuthResponse Respond(AuthResult r)
     {

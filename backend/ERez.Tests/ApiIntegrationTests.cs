@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.TestHost;
+using System.Net.Mail;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -20,8 +23,28 @@ namespace ERez.Tests;
 /// Pokreće cijeli API nad zasebnom PostgreSQL bazom (erez_test).
 /// Connection string se može promijeniti varijablom okruženja EREZ_TEST_DB.
 /// </summary>
+/// <summary>Umjesto slanja pamti zadnji kod za svaku adresu.</summary>
+public class FakeEmailSender : IEmailSender
+{
+    public ConcurrentDictionary<string, string> Codes { get; } = new();
+    public int Sent;
+    public bool Fails { get; set; }
+
+    public Task SendAsync(string to, string subject, string text, string html)
+    {
+        if (Fails) throw new SmtpException("Poslužitelj nije dostupan.");
+        Interlocked.Increment(ref Sent);
+        Codes[to] = subject[..6];
+        Assert.Contains(subject[..6], text);
+        Assert.Contains(subject[..6], html);
+        return Task.CompletedTask;
+    }
+}
+
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    public FakeEmailSender Emails { get; } = new();
+
     public static readonly string ConnectionString =
         Environment.GetEnvironmentVariable("EREZ_TEST_DB")
         ?? "Host=localhost;Port=5432;Database=erez_test;Username=erez;Password=erez";
@@ -41,6 +64,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.Database.EnsureDeleted();
         });
+        builder.ConfigureTestServices(s => s.AddSingleton<IEmailSender>(Emails));
     }
 }
 
@@ -61,6 +85,9 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.Token);
         return client;
     }
+
+    private async Task ConfirmEmail(HttpClient client, string email) =>
+        (await client.PostAsJsonAsync("/api/auth/me/email/confirm", new { code = _factory.Emails.Codes[email] })).EnsureSuccessStatusCode();
 
     [Fact]
     public async Task Categories_ArePublic()
@@ -207,6 +234,7 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
 
         var res = await client.PutAsJsonAsync("/api/auth/me", new { firstName = " Luka ", lastName = "Jurić", city = "Split", phone = "" });
         var saved = (await res.Content.ReadFromJsonAsync<UserDto>(Json))!;
+        await ConfirmEmail(client, saved.Email);
         Assert.Equal(("Luka", "Jurić", "Split"), (saved.FirstName, saved.LastName, saved.City));
         var profile = (await client.GetFromJsonAsync<ContractorProfileDto>("/api/contractors/me", Json))!;
         Assert.Equal(("Luka Jurić", "Split"), (profile.FullName, profile.ServiceArea));
@@ -232,6 +260,7 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
         });
         var auth = await reg.Content.ReadFromJsonAsync<AuthResponse>(Json);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.Token);
+        await ConfirmEmail(client, auth.User.Email);
 
         var put = await client.PutAsJsonAsync("/api/contractors/me", new
         {

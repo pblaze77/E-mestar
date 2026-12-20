@@ -21,13 +21,24 @@ services:
       ConnectionStrings__Default: Host=db;Port=5432;Database=erez;Username=erez;Password=${DB_PASSWORD:-erez}
       Jwt__Key: ${JWT_KEY:-promijeni-ovaj-kljuc-u-produkciji-najmanje-32-znaka}
       SeedDemoData: ${SEED_DEMO:-true}
-      # prihvatni testovi prijavljuju se više puta u minuti, pa za njih granicu podižu
-      RateLimiting__AuthPerMinute: ${AUTH_RATE_LIMIT:-10}
+      RateLimiting__AuthPerMinute: ${AUTH_RATE_LIMIT:-100}
+      # Bez postavki u datoteci .env poruke ne izlaze s računala, nego završavaju u servisu mail (http://localhost:8025).
+      Email__Host: ${EMAIL_HOST:-mail}
+      Email__Port: ${EMAIL_PORT:-1025}
+      Email__User: ${EMAIL_USER:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__From: ${EMAIL_FROM:-}
     ports:
       - "5080:8080"
     depends_on:
       db:
         condition: service_healthy
+
+  # Testni poštanski sandučić: prima sve poruke aplikacije i prikazuje ih u pregledniku.
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
 
   web:
     build: ./frontend

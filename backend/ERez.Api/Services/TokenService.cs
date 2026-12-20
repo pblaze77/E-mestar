@@ -26,13 +26,14 @@ public class TokenService : ITokenService
     public (string Token, DateTime ExpiresAt) CreateToken(User user)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
             new Claim(ClaimTypes.Role, user.Role.ToString())
         };
+        if (user.EmailConfirmed) claims.Add(new Claim(ConfirmedEmailFilter.Claim, "true"));
         var now = _time.GetUtcNow().UtcDateTime;
         var expires = now.AddMinutes(_config.GetValue("Jwt:AccessTokenMinutes", 15));
         var token = new JwtSecurityToken(
