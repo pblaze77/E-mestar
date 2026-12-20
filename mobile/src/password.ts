@@ -1,3 +1,5 @@
+export const MIN_PASSWORD = 8
+
 /** Je li `longer` isto što i `shorter` s jednim dodanim znakom na bilo kojem mjestu. */
 function differsByOne(longer: string, shorter: string) {
   if (longer.length !== shorter.length + 1) return false

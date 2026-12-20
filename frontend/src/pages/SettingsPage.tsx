@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { put, type User } from '../api'
 import { Avatar } from '../Avatar'
+import { ChangePassword } from '../ChangePassword'
 import { cities, isCity } from '../city'
 import { ConfirmEmail } from '../ConfirmEmail'
 import { deleteAvatar, prepareAvatar, uploadAvatar } from '../photos'
@@ -91,6 +92,7 @@ export default function SettingsPage() {
         </label>
         <button className="btn primary" disabled={busy || !changed}>{busy ? 'Spremanje…' : 'Spremi'}</button>
       </form>
+      <ChangePassword />
     </div>
   )
 }

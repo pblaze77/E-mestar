@@ -24,7 +24,9 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<EmailCodeService>();
 builder.Services.AddScoped<EmailConfirmationService>();
+builder.Services.AddScoped<PasswordService>();
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<MarketplaceService>();
 builder.Services.AddScoped<ProfileService>();

@@ -10,6 +10,8 @@ export interface AuthState {
   chooseCity: (city: City) => void
   login: (email: string, password: string) => Promise<User>
   register: (data: Record<string, unknown>) => Promise<User>
+  /** Nova lozinka kodom iz poruke; uspjeh ujedno prijavljuje. */
+  resetPassword: (data: { email: string; code: string; newPassword: string }) => Promise<User>
   /** Nakon promjene postavki. */
   updateUser: (user: User) => void
   logout: () => Promise<void>

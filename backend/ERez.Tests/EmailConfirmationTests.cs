@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ERez.Api.Data;
 using ERez.Api.Dtos;
+using ERez.Api.Models;
 using ERez.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,7 +92,7 @@ public class EmailConfirmationTests : IClassFixture<ApiFactory>
     {
         var (client, user) = await Register("Client");
         (await Confirm(client, _factory.Emails.Codes[user.Email])).EnsureSuccessStatusCode();
-        await Age(user.Id, EmailConfirmationService.Cooldown);
+        await Age(user.Id, EmailCodeService.Cooldown);
 
         Assert.Equal(HttpStatusCode.Conflict, (await ChangeEmail(client, "ana.horvat@primjer.hr")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await ChangeEmail(client, "nije-mail")).StatusCode);
@@ -109,7 +110,7 @@ public class EmailConfirmationTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, (await Login(next)).StatusCode);
 
         // odustajanje: kod za napuštenu adresu više ne vrijedi
-        await Age(user.Id, EmailConfirmationService.Cooldown);
+        await Age(user.Id, EmailCodeService.Cooldown);
         var abandoned = NewEmail();
         (await ChangeEmail(client, abandoned)).EnsureSuccessStatusCode();
         (await client.DeleteAsync("/api/auth/me/email")).EnsureSuccessStatusCode();
@@ -122,8 +123,8 @@ public class EmailConfirmationTests : IClassFixture<ApiFactory>
     {
         var (first, a) = await Register("Client");
         var (second, b) = await Register("Client");
-        await Age(a.Id, EmailConfirmationService.Cooldown);
-        await Age(b.Id, EmailConfirmationService.Cooldown);
+        await Age(a.Id, EmailCodeService.Cooldown);
+        await Age(b.Id, EmailCodeService.Cooldown);
         var wanted = NewEmail();
         (await ChangeEmail(first, wanted)).EnsureSuccessStatusCode();
         var code = _factory.Emails.Codes[wanted];
@@ -139,16 +140,16 @@ public class EmailConfirmationTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.TooManyRequests, (await SendCode(client)).StatusCode);
 
         var old = _factory.Emails.Codes[user.Email];
-        await Age(user.Id, EmailConfirmationService.Lifetime);
+        await Age(user.Id, EmailCodeService.Lifetime);
         Assert.Equal(HttpStatusCode.Conflict, (await Confirm(client, old)).StatusCode);
 
         Assert.Equal(HttpStatusCode.OK, (await SendCode(client)).StatusCode);
         var code = _factory.Emails.Codes[user.Email];
-        for (var i = 0; i < EmailConfirmationService.MaxAttempts; i++)
+        for (var i = 0; i < EmailCodeService.Limits(EmailCodePurpose.ConfirmEmail).MaxAttempts; i++)
             Assert.Equal(HttpStatusCode.BadRequest, (await Confirm(client, Wrong(code))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await Confirm(client, code)).StatusCode);
 
-        await Age(user.Id, EmailConfirmationService.Cooldown);
+        await Age(user.Id, EmailCodeService.Cooldown);
         (await SendCode(client)).EnsureSuccessStatusCode();
         (await Confirm(client, _factory.Emails.Codes[user.Email])).EnsureSuccessStatusCode();
     }

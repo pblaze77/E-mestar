@@ -11,7 +11,8 @@ public class CroatianValidationMessages : IValidationMetadataProvider
 {
     private static readonly Dictionary<string, string> Names = new()
     {
-        ["Email"] = "E-mail", ["Password"] = "Lozinka", ["FirstName"] = "Ime", ["LastName"] = "Prezime", ["City"] = "Mjesto",
+        ["Email"] = "E-mail", ["Password"] = "Lozinka", ["CurrentPassword"] = "Trenutačna lozinka", ["NewPassword"] = "Nova lozinka", ["Code"] = "Kod",
+        ["FirstName"] = "Ime", ["LastName"] = "Prezime", ["City"] = "Mjesto",
         ["Title"] = "Naslov", ["Description"] = "Opis", ["Note"] = "Napomena", ["Reason"] = "Razlog", ["Content"] = "Poruka",
         ["Name"] = "Naziv stavke", ["BusinessName"] = "Naziv obrta ili tvrtke", ["Oib"] = "OIB", ["Comment"] = "Komentar",
         ["Rating"] = "Ocjena", ["Bio"] = "Opis", ["YearsOfExperience"] = "Godine iskustva", ["ServiceArea"] = "Područje rada",

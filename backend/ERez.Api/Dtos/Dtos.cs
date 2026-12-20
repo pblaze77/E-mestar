@@ -29,6 +29,15 @@ public record UpdateAccountRequest(
 
 public record ConfirmEmailRequest([Required, RegularExpression("[0-9]{6}", ErrorMessage = "Kod ima šest znamenki.")] string Code);
 
+public record ChangePasswordRequest([Required] string CurrentPassword, [Required, MinLength(8)] string NewPassword);
+
+public record ForgotPasswordRequest([Required, EmailAddress, MaxLength(200)] string Email);
+
+public record ResetPasswordRequest(
+    [Required, EmailAddress, MaxLength(200)] string Email,
+    [Required, RegularExpression("[0-9]{8}", ErrorMessage = "Kod ima osam znamenki.")] string Code,
+    [Required, MinLength(8)] string NewPassword);
+
 public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
 
 // Rasponi cijena zadani su kao double: Range(int, int) pretvara cijenu u Int32, pa prevelik broj završi iznimkom umjesto odgovorom 400.

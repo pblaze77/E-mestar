@@ -213,10 +213,17 @@ public class JobRequest
     public List<JobPhoto> Photos { get; set; } = new();
 }
 
-/// <summary>Zadnji kod za potvrdu e-maila; korisnik ima najviše jedan.</summary>
+public enum EmailCodePurpose
+{
+    ConfirmEmail = 0,
+    ResetPassword = 1
+}
+
+/// <summary>Zadnji kod poslan e-mailom; korisnik za svaku namjenu ima najviše jedan.</summary>
 public class EmailCode
 {
     public int UserId { get; set; }
+    public EmailCodePurpose Purpose { get; set; }
     public User User { get; set; } = null!;
     /// <summary>Adresa na koju je kod poslan.</summary>
     public string Email { get; set; } = string.Empty;

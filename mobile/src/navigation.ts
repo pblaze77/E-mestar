@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native'
 export type RootStackParamList = {
   Login: undefined
   Register: undefined
+  ForgotPassword: { email: string }
   Tabs: { screen: string } | undefined
   ChooseCity: undefined
   ConfirmEmail: undefined

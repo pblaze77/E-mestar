@@ -38,9 +38,9 @@ public class AppDbContext : DbContext
 
         b.Entity<EmailCode>(e =>
         {
-            e.HasKey(c => c.UserId);
-            e.HasOne(c => c.User).WithOne()
-                .HasForeignKey<EmailCode>(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasKey(c => new { c.UserId, c.Purpose });
+            e.HasOne(c => c.User).WithMany()
+                .HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
             e.Property(c => c.Email).HasMaxLength(200);
             e.Property(c => c.CodeHash).HasMaxLength(100);
         });

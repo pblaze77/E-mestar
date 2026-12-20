@@ -24,9 +24,11 @@ public class AuthController : ApiControllerBase
     private readonly AppDbContext _db;
     private readonly AuthService _auth;
     private readonly EmailConfirmationService _emails;
+    private readonly PasswordService _passwords;
 
-    public AuthController(AppDbContext db, AuthService auth, EmailConfirmationService emails)
+    public AuthController(AppDbContext db, AuthService auth, EmailConfirmationService emails, PasswordService passwords)
     {
+        _passwords = passwords;
         _emails = emails;
         _db = db;
         _auth = auth;
@@ -130,6 +132,31 @@ public class AuthController : ApiControllerBase
         await _db.SaveChangesAsync();
         return Ok(UserDto.From(user));
     });
+
+    /// <summary>Nova lozinka uz trenutačnu. Odjavljuje sve uređaje, a ovaj dobiva novu sesiju.</summary>
+    [Authorize]
+    [EnableRateLimiting(RateLimitPolicy)]
+    [HttpPut("me/password")]
+    public Task<IActionResult> ChangePassword(ChangePasswordRequest req) => Run(async () =>
+    {
+        var user = await _db.Users.FindAsync(CurrentUserId);
+        return user is null ? NotFound() : Ok(Respond(await _passwords.ChangeAsync(user, req.CurrentPassword, req.NewPassword)));
+    });
+
+    /// <summary>Šalje kod za novu lozinku. Odgovor je isti i kad račun s tom adresom ne postoji.</summary>
+    [EnableRateLimiting(RateLimitPolicy)]
+    [HttpPost("password/forgot")]
+    public Task<IActionResult> ForgotPassword(ForgotPasswordRequest req) => Run(async () =>
+    {
+        await _passwords.RequestResetAsync(req.Email);
+        return NoContent();
+    });
+
+    /// <summary>Postavlja novu lozinku kodom iz poruke i prijavljuje korisnika.</summary>
+    [EnableRateLimiting(RateLimitPolicy)]
+    [HttpPost("password/reset")]
+    public Task<IActionResult> ResetPassword(ResetPasswordRequest req) => Run(async () =>
+        Ok(Respond(await _passwords.ResetAsync(req.Email, req.Code, req.NewPassword))));
 
     /// <summary>Ponovno slanje koda na adresu koja čeka potvrdu.</summary>
     [Authorize]

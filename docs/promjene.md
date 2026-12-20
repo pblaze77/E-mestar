@@ -42,6 +42,7 @@ fotografija. Svi testovi prolaze.
 - Uz ponude više nema izbora između cijene i ocjene. Ponude su poredane od najniže cijene.
 - Klijent i majstor u novim „Postavkama” mijenjaju ime, prezime, broj telefona, grad i e-mail (web i mobilna aplikacija). „Spremi” je dostupan tek kad se nešto promijeni. Broj ne vide drugi korisnici. U mobilnoj aplikaciji tamo je i odjava majstora.
 - E-mail se potvrđuje kodom iz poruke, nakon registracije i pri svakoj promjeni. Bez potvrde klijent ne može slati zahtjeve, a majstor ne može koristiti aplikaciju.
+- Lozinka se mijenja u postavkama, a zaboravljena postavlja kodom iz e-maila (web i mobilna aplikacija). Nova lozinka odjavljuje ostale uređaje.
 - Pogrešne lozinke više ne zaključavaju račun.
 - U postavkama se dodaje i profilna slika. Vidi se na popisu majstora, profilu, uz ponude i u razgovorima, a bez nje stoje inicijali.
 - U novom zahtjevu bira se način plaćanja (zasad samo gotovina). Vide ga klijent na svojem zahtjevu i majstor uz posao i ponudu (web i mobilna aplikacija).

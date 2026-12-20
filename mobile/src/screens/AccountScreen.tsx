@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { put, type User } from '../api'
 import { useAuth } from '../auth'
+import { ChangePassword } from '../ChangePassword'
 import { cities } from '../city'
 import { ConfirmEmail } from '../ConfirmEmail'
 import { successHaptic } from '../haptics'
@@ -100,6 +101,7 @@ export default function AccountScreen() {
         {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
         <Button title={busy ? 'Spremanje…' : 'Spremi'} primary disabled={busy || !changed} onPress={() => { void save() }} />
       </Card>
+      <ChangePassword />
       <Button title="Odjava" onPress={() => { void logout() }} />
     </ScrollView>
   )

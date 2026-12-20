@@ -41,6 +41,7 @@ export default function LoginPage() {
         </label>
         <PasswordField label="Lozinka" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
         <button className="btn primary" disabled={busy}>{busy ? 'Prijava…' : 'Prijava'}</button>
+        <p style={{ textAlign: 'center' }}><Link to="/zaboravljena-lozinka" state={{ email }}>Zaboravili ste lozinku?</Link></p>
         <p style={{ textAlign: 'center' }}>Nemate račun? <Link to="/registracija">Registrirajte se</Link></p>
       </form>
     </div>

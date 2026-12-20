@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { useAuth } from '../auth'
 import { API_URL } from '../api'
 import { Icon } from '../icons'
@@ -40,7 +40,11 @@ export default function LoginScreen() {
         <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="ime@primjer.hr" />
         <PasswordField label="Lozinka" value={password} onChangeText={setPassword} autoComplete="password" />
         <Button title={busy ? 'Prijava…' : 'Prijava'} primary disabled={busy || !email || !password} onPress={submit} />
-        <Meta style={{ textAlign: 'center', marginTop: 8 }}>Nemate račun?</Meta>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => nav.navigate('ForgotPassword', { email: email.trim() })}
+          style={({ pressed }) => [{ height: 44, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.accent }}>Zaboravili ste lozinku?</Text>
+        </Pressable>
+        <Meta style={{ textAlign: 'center' }}>Nemate račun?</Meta>
         <Button title="Registrirajte se" disabled={busy} onPress={() => nav.navigate('Register')} />
         {__DEV__ ? <Meta style={{ textAlign: 'center', fontSize: 12 }}>Poslužitelj: {API_URL}</Meta> : null}
       </ScrollView>

@@ -13,6 +13,7 @@ import AccountScreen from './src/screens/AccountScreen'
 import CityScreen from './src/screens/CityScreen'
 import LoginScreen from './src/screens/LoginScreen'
 import RegisterScreen from './src/screens/RegisterScreen'
+import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
 import ConversationsScreen from './src/screens/ConversationsScreen'
@@ -125,6 +126,7 @@ function Root() {
         <>
           <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} options={{ headerShown: false }} />
         </>
       ) : !user.emailConfirmed && (user.role === 'Contractor' || askCode) ? (
         <Stack.Screen name="ConfirmEmail" component={ConfirmEmailScreen} options={{ headerShown: false }} />

@@ -39,6 +39,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-30 | Majstor iz Zagreba je prijavljen | promijeni ime, prezime i grad te doda pa ukloni profilnu sliku | klijent u Splitu nalazi ga pod novim imenom i vidi sliku, a nakon uklanjanja inicijale |
 | | PT-31 | Novi klijent i majstor nisu potvrdili e-mail | klijent otvori novi zahtjev, a majstor poslove, i upišu kod iz poruke | klijent može razgledati, ali ne i poslati zahtjev; majstor ne može dalje; nakon koda oboje mogu |
 | | PT-32 | Klijent je prijavljen | u postavkama promijeni grad, zatim e-mail i upiše kod | „Spremi” radi samo uz promjenu; nova adresa vrijedi tek nakon potvrde, i za prijavu |
+| | PT-33 | Klijent je prijavljen na dva uređaja | na prvom promijeni lozinku u postavkama, a na drugom zaboravljenu postavi kodom iz e-maila | prvi uređaj ostaje prijavljen, drugi se odjavi, a nakon koda vrijedi samo zadnja lozinka |
 | | PT-23 | Postoji račun | pri prijavi klikne ikonu oka u polju lozinke, nastavi tipkati i ponovno je sakrije | lozinka se prikaže i sakrije, ikona se mijenja, a upisano ostaje |
 
 Hashiranje lozinki ne vidi se kroz sučelje. Lozinke se spremaju BCrypt algoritmom (`AuthController`, `AuthService`).
@@ -63,7 +64,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-20. prosinca 2026., lokalno u Dockeru: prolazi svih 32 scenarija.
+20. prosinca 2026., lokalno u Dockeru: prolazi svih 33 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

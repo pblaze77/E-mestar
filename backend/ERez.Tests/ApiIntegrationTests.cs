@@ -34,9 +34,10 @@ public class FakeEmailSender : IEmailSender
     {
         if (Fails) throw new SmtpException("Poslužitelj nije dostupan.");
         Interlocked.Increment(ref Sent);
-        Codes[to] = subject[..6];
-        Assert.Contains(subject[..6], text);
-        Assert.Contains(subject[..6], html);
+        var code = subject.Split(' ')[0];
+        Codes[to] = code;
+        Assert.Contains(code, text);
+        Assert.Contains(code, html);
         return Task.CompletedTask;
     }
 }

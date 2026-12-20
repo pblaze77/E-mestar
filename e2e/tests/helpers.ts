@@ -63,7 +63,7 @@ export async function emailCode(email: string) {
   await expect.poll(async () => {
     const res = await mail.get('/api/v1/search', { params: { query: `to:"${email}"`, limit: 1 } })
     const subject: string = (await res.json()).messages?.[0]?.Subject ?? ''
-    return code = subject.match(/^\d{6}/)?.[0] ?? ''
+    return code = subject.match(/^\d+/)?.[0] ?? ''
   }, { message: `kod za ${email}` }).not.toBe('')
   await mail.dispose()
   return code

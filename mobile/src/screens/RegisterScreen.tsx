@@ -5,9 +5,8 @@ import type { Role } from '../api'
 import { useAuth } from '../auth'
 import { cities, type City } from '../city'
 import { useRootNavigation } from '../navigation'
+import { MIN_PASSWORD } from '../password'
 import { Button, Chip, colors, Field, Notice, PasswordField, s, Segments } from '../ui'
-
-const MIN_PASSWORD = 8
 
 /** Novi račun klijenta ili majstora, s istim podacima kao na webu. */
 export default function RegisterScreen() {

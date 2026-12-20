@@ -120,6 +120,14 @@ Nakon registracije i pri svakoj promjeni adrese korisnik dobiva kod od šest zna
 - Bez dodatnih postavki poruke ne izlaze s računala, nego ih prima testni sandučić na http://localhost:8025.
 - Za stvarno slanje kopirajte `.env.primjer` u `.env`, upišite podatke Gmail računa i pokrenite `docker compose up -d`.
 
+## Lozinka
+
+Korisnik u postavkama mijenja lozinku uz trenutačnu, a zaboravljenu postavlja kodom koji stiže na njegov e-mail (web i mobilna aplikacija).
+
+- Kod za novu lozinku ima osam znamenki, vrijedi 30 minuta i dopušta 5 pokušaja. Stroži je od koda za potvrdu e-maila jer pogođen kod znači preuzet račun.
+- Odgovor na zahtjev za kod isti je i kad račun s tom adresom ne postoji.
+- Nova lozinka odjavljuje sve ostale uređaje. Njihov pristupni token vrijedi još najviše 15 minuta.
+
 ## Sigurnost prijave
 
 - Pristupni JWT vrijedi 15 minuta (`Jwt:AccessTokenMinutes`). Refresh token vrijedi 14 dana i mijenja se pri svakoj obnovi (rotacija). U bazi se čuva samo njegov SHA-256 sažetak. Ako netko ponovno upotrijebi već zamijenjeni token, opozivaju se sve sesije tog korisnika.

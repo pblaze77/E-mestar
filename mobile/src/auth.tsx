@@ -20,6 +20,8 @@ interface AuthState {
   chooseCity: (city: City) => void
   login: (email: string, password: string) => Promise<User>
   register: (data: RegisterData) => Promise<User>
+  /** Nova lozinka kodom iz poruke; uspjeh ujedno prijavljuje. */
+  resetPassword: (data: { email: string; code: string; newPassword: string }) => Promise<User>
   /** Odmah nakon registracije traži se kod iz poruke; klijent to može odgoditi. */
   askCode: boolean
   confirmLater: () => void
@@ -62,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     chooseCity: c => { if (user) void cityStore.save(user.id, c); setCity(c) },
     login: async (email, password) => start(await post<AuthResponse>('/auth/login', { email: email.trim(), password }), null),
     register: async data => start(await post<AuthResponse>('/auth/register', data), data.city),
+    resetPassword: async data => start(await post<AuthResponse>('/auth/password/reset', data), null),
     askCode,
     confirmLater: () => setAskCode(false),
     updateUser: setUser,

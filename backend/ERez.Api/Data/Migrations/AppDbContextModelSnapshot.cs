@@ -90,6 +90,9 @@ namespace ERez.Api.Data.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Attempts")
                         .HasColumnType("integer");
 
@@ -106,7 +109,7 @@ namespace ERez.Api.Data.Migrations
                     b.Property<DateTime>("SentAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("UserId");
+                    b.HasKey("UserId", "Purpose");
 
                     b.ToTable("EmailCodes");
                 });
@@ -634,8 +637,8 @@ namespace ERez.Api.Data.Migrations
             modelBuilder.Entity("ERez.Api.Models.EmailCode", b =>
                 {
                     b.HasOne("ERez.Api.Models.User", "User")
-                        .WithOne()
-                        .HasForeignKey("ERez.Api.Models.EmailCode", "UserId")
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

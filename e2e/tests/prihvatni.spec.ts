@@ -102,6 +102,46 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await login(page, next)
   })
 
+  test('PT-33 korisnik mijenja lozinku u postavkama, a zaboravljenu postavlja kodom iz e-maila', async ({ page, browser }) => {
+    const email = await apiRegister('Client')
+    const other = await openAs(browser, email)
+    await login(page, email)
+    await page.getByRole('link', { name: 'Postavke' }).click()
+    await page.getByRole('button', { name: 'Promijeni lozinku' }).click()
+    const change = async (current: string) => {
+      await page.getByLabel('Trenutačna lozinka').fill(current)
+      await page.getByLabel(/^Nova lozinka/).fill('DrugaLozinka1')
+      await page.getByRole('button', { name: 'Promijeni', exact: true }).click()
+    }
+    await change('kriva-lozinka')
+    await expect(page.getByText('Trenutačna lozinka nije ispravna.')).toBeVisible()
+    await change(PASSWORD)
+    await expect(page.getByText('Lozinka je promijenjena.')).toBeVisible()
+
+    // ovaj uređaj ostaje prijavljen, a drugi ne
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Postavke' })).toBeVisible()
+    await other.page.reload()
+    await expect(other.page).toHaveURL(/\/prijava$/)
+
+    const p = other.page
+    await p.getByLabel('E-mail').fill(email)
+    await p.getByRole('link', { name: 'Zaboravili ste lozinku?' }).click()
+    await expect(p.getByLabel('E-mail')).toHaveValue(email)
+    const before = await emailCode(email)
+    await p.getByRole('button', { name: 'Pošalji kod' }).click()
+    await expect(p.getByRole('heading', { name: 'Nova lozinka' })).toBeVisible()
+    await expect.poll(() => emailCode(email)).not.toBe(before)
+    await p.getByLabel('Kod iz poruke').fill(await emailCode(email))
+    await p.getByLabel(/^Nova lozinka/).fill('TrecaLozinka1')
+    await p.getByRole('button', { name: 'Spremi i prijavi me' }).click()
+    await expect(p.getByRole('heading', { name: 'U kojem ste gradu' })).toBeVisible()
+    await other.context.close()
+
+    await page.getByRole('button', { name: 'Odjava' }).click()
+    await login(page, email, 'TrecaLozinka1')
+  })
+
   test('PT-25 spora obnova sesije ne odjavljuje korisnika koji se upravo prijavio', async ({ page }) => {
     const email = await apiRegister('Client')
     let answered = 0

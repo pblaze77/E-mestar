@@ -8,6 +8,7 @@ import CityPage from './pages/CityPage'
 import ConfirmEmailPage from './pages/ConfirmEmailPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import MyJobsPage from './pages/MyJobsPage'
 import NewJobPage from './pages/NewJobPage'
 import JobOffersPage from './pages/JobOffersPage'
@@ -146,6 +147,7 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/prijava" element={<LoginPage />} />
       <Route path="/registracija" element={<RegisterPage />} />
+      <Route path="/zaboravljena-lozinka" element={<ForgotPasswordPage />} />
       <Route path="/grad" element={<CityPage />} />
       <Route path="/potvrda" element={<ConfirmEmailPage />} />
       <Route path="/zahtjevi" element={<Guard role="Client"><MyJobsPage /></Guard>} />
