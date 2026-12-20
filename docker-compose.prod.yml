@@ -25,6 +25,7 @@ services:
       Email__Port: ${EMAIL_PORT:-587}
       Email__User: ${EMAIL_USER:?Postavite EMAIL_USER}
       Email__Password: ${EMAIL_PASSWORD:?Postavite EMAIL_PASSWORD}
+      Email__TestDomains: "" # preusmjeravanje je samo za testiranje
     restart: unless-stopped
 
   # testni sandučić ne pokreće se u produkciji

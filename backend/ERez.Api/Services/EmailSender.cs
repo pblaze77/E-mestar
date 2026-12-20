@@ -13,6 +13,7 @@ public interface IEmailSender
 /// <summary>
 /// Slanje preko SMTP poslužitelja (postavke Email:Host, Port, User, Password, From). Uz korisničko ime veza je
 /// šifrirana (STARTTLS), a bez njega se šalje na testni poslužitelj iz razvojnog okruženja.
+/// Poruke za izmišljene domene iz Email:TestDomains stižu na račun pošiljatelja; u produkciji se ta postavka ne koristi.
 /// </summary>
 public class SmtpEmailSender : IEmailSender
 {
@@ -28,6 +29,7 @@ public class SmtpEmailSender : IEmailSender
         var user = _config["User"];
         var authenticated = !string.IsNullOrWhiteSpace(user);
 
+        (to, subject) = Route(to, subject, user, _config["TestDomains"]);
         using var message = new MailMessage
         {
             From = new MailAddress(First(_config["From"], user, "ne-odgovaraj@emestar.local"), "E Meštar", Encoding.UTF8),
@@ -42,6 +44,15 @@ public class SmtpEmailSender : IEmailSender
         if (authenticated) client.Credentials = new NetworkCredential(user, _config["Password"]?.Replace(" ", ""));
         using var timeout = new CancellationTokenSource(Timeout);
         await client.SendMailAsync(message, timeout.Token);
+    }
+
+    /// <summary>Primatelj i naslov; izmišljena adresa dodaje se u naslov da se zna za koji je račun kod.</summary>
+    public static (string To, string Subject) Route(string to, string subject, string? inbox, string? testDomains)
+    {
+        var domain = to[(to.LastIndexOf('@') + 1)..];
+        var isTest = (testDomains ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Contains(domain, StringComparer.OrdinalIgnoreCase);
+        return isTest && !string.IsNullOrWhiteSpace(inbox) ? (inbox, $"{subject} ({to})") : (to, subject);
     }
 
     private static string First(params string?[] values) => values.First(v => !string.IsNullOrWhiteSpace(v))!;

@@ -28,6 +28,7 @@ services:
       Email__User: ${EMAIL_USER:-}
       Email__Password: ${EMAIL_PASSWORD:-}
       Email__From: ${EMAIL_FROM:-}
+      Email__TestDomains: ${EMAIL_TEST_DOMAINS:-}
     ports:
       - "5080:8080"
     depends_on:

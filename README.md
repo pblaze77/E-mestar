@@ -119,6 +119,7 @@ Nakon registracije i pri svakoj promjeni adrese korisnik dobiva kod od šest zna
 - Klijent bez potvrđenog e-maila ne može objaviti zahtjev. Majstor ne može ništa osim upravljati svojim računom i ne prikazuje se na popisu majstora.
 - Bez dodatnih postavki poruke ne izlaze s računala, nego ih prima testni sandučić na http://localhost:8025.
 - Za stvarno slanje kopirajte `.env.primjer` u `.env`, upišite podatke Gmail računa i pokrenite `docker compose up -d`.
+- Za testiranje s izmišljenim adresama navedite njihove domene u `EMAIL_TEST_DOMAINS` (npr. `primjer.hr,test.hr`). Kodovi za njih tada stižu na račun pošiljatelja, s adresom u naslovu. U produkciji je to uvijek isključeno.
 
 ## Lozinka
 
