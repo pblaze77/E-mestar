@@ -3,10 +3,12 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { useAuth } from '../auth'
 import { API_URL } from '../api'
 import { Icon } from '../icons'
+import { useRootNavigation } from '../navigation'
 import { Button, colors, Field, Meta, Notice, PasswordField, s } from '../ui'
 
 export default function LoginScreen() {
   const { login } = useAuth()
+  const nav = useRootNavigation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -38,7 +40,8 @@ export default function LoginScreen() {
         <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="ime@primjer.hr" />
         <PasswordField label="Lozinka" value={password} onChangeText={setPassword} autoComplete="password" />
         <Button title={busy ? 'Prijava…' : 'Prijava'} primary disabled={busy || !email || !password} onPress={submit} />
-        <Meta style={{ textAlign: 'center', marginTop: 8 }}>Novi račun možete otvoriti u web aplikaciji.</Meta>
+        <Meta style={{ textAlign: 'center', marginTop: 8 }}>Nemate račun?</Meta>
+        <Button title="Registrirajte se" disabled={busy} onPress={() => nav.navigate('Register')} />
         {__DEV__ ? <Meta style={{ textAlign: 'center', fontSize: 12 }}>Poslužitelj: {API_URL}</Meta> : null}
       </ScrollView>
     </KeyboardAvoidingView>

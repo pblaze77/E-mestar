@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import { ScrollView, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { Role } from '../api'
+import { useAuth } from '../auth'
+import { cities, type City } from '../city'
+import { useRootNavigation } from '../navigation'
+import { Button, Chip, colors, Field, Notice, PasswordField, s, Segments } from '../ui'
+
+const MIN_PASSWORD = 8
+
+/** Novi račun klijenta ili majstora, s istim podacima kao na webu. */
+export default function RegisterScreen() {
+  const { register } = useAuth()
+  const nav = useRootNavigation()
+  const insets = useSafeAreaInsets()
+  const [role, setRole] = useState<Exclude<Role, 'Admin'>>('Client')
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' })
+  const [city, setCity] = useState<City | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = (k: keyof typeof form) => (value: string) => setForm(f => ({ ...f, [k]: value }))
+
+  async function submit() {
+    const data = { firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim(), password: form.password }
+    if (!data.firstName || !data.lastName) { setError('Upišite ime i prezime.'); return }
+    if (!data.email) { setError('Upišite e-mail.'); return }
+    if (!city) { setError('Odaberite grad.'); return }
+    if (data.password.length < MIN_PASSWORD) { setError(`Lozinka mora imati najmanje ${MIN_PASSWORD} znakova.`); return }
+    setError(''); setBusy(true)
+    try {
+      await register({ ...data, city, role })
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 40 }]}
+      keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.7, color: colors.text }}>Novi račun</Text>
+      <View style={{ gap: 6 }}>
+        <Text style={s.label}>Registriram se kao</Text>
+        <Segments items={[['Client', 'Klijent'], ['Contractor', 'Majstor']]} value={role} onChange={setRole} />
+      </View>
+      <Field label="Ime" value={form.firstName} onChangeText={set('firstName')} maxLength={100} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" />
+      <Field label="Prezime" value={form.lastName} onChangeText={set('lastName')} maxLength={100} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
+      <Field label="E-mail" value={form.email} onChangeText={set('email')} maxLength={200} keyboardType="email-address"
+        autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" placeholder="ime@primjer.hr" />
+      <View style={{ gap: 6 }}>
+        <Text style={s.label}>Grad</Text>
+        <View style={s.wrap}>{cities.map(c => <Chip key={c} title={c} on={city === c} onPress={() => setCity(c)} />)}</View>
+      </View>
+      <PasswordField label={`Lozinka (najmanje ${MIN_PASSWORD} znakova)`} value={form.password} onChangeText={set('password')} autoComplete="new-password" />
+      {error ? <Notice text={error} /> : null}
+      <Button title={busy ? 'Spremanje…' : 'Registracija'} primary disabled={busy} onPress={() => { void submit() }} />
+      <Button title="Već imam račun" disabled={busy} onPress={() => nav.goBack()} />
+    </ScrollView>
+  )
+}

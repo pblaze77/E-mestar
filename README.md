@@ -138,7 +138,7 @@ npx expo start
 ```
 
 Aplikaciju otvorite u Expo Go na mobitelu (skeniranjem QR koda). Mobitel i računalo moraju biti na istoj mreži,
-a Windows vatrozid mora propustiti port 5080. Mobilna aplikacija pokriva klijenta (zahtjevi s fotografijama, ponude s rasponom cijena,
+a Windows vatrozid mora propustiti port 5080. Mobilna aplikacija pokriva registraciju, klijenta (zahtjevi s fotografijama, ponude s rasponom cijena,
 pretraga majstora, poruke) i majstora (poslovi u blizini, slanje ponude, pregled profila). Uređivanje cjenika,
 dostupnosti i administracija ostaju u web aplikaciji.
 

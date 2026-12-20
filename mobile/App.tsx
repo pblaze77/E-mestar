@@ -12,6 +12,7 @@ import { Icon, type IconName } from './src/icons'
 import AccountScreen from './src/screens/AccountScreen'
 import CityScreen from './src/screens/CityScreen'
 import LoginScreen from './src/screens/LoginScreen'
+import RegisterScreen from './src/screens/RegisterScreen'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
 import ConversationsScreen from './src/screens/ConversationsScreen'
@@ -115,14 +116,17 @@ function ContractorTabs() {
 }
 
 function Root() {
-  const { user, loading, city } = useAuth()
+  const { user, loading, city, askCode } = useAuth()
   if (loading) return <Loading />
   const signedIn = user && user.role !== 'Admin'
   return (
     <Stack.Navigator screenOptions={{ headerBackTitle: 'Natrag', headerTintColor: colors.accent, headerTitleStyle: { color: colors.text }, headerStyle: { backgroundColor: colors.bg }, headerShadowVisible: false }}>
       {!signedIn ? (
-        <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-      ) : user.role === 'Contractor' && !user.emailConfirmed ? (
+        <>
+          <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
+        </>
+      ) : !user.emailConfirmed && (user.role === 'Contractor' || askCode) ? (
         <Stack.Screen name="ConfirmEmail" component={ConfirmEmailScreen} options={{ headerShown: false }} />
       ) : user.role === 'Client' && !city ? (
         <Stack.Screen name="ChooseCity" component={CityScreen} options={{ headerShown: false }} />

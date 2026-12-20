@@ -54,6 +54,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Klijent i majstor mogu otvoriti račun i u mobilnoj aplikaciji, s istim podacima kao na webu. Nakon registracije upisuju kod iz poruke, a klijent to može i odgoditi.
 - Majstori, poslovi i razgovori i ovdje su podijeljeni na stranice s brojevima.
 - Klijent i ovdje nakon prijave bira grad, a mijenja ga dodirom na naziv grada u zaglavlju.
 - Novi izgled: donja traka ima ikone, broj nepročitanih poruka stoji na ikoni, a „Novi zahtjev” je istaknut.
