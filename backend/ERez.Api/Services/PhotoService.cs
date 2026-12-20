@@ -4,11 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ERez.Api.Services;
 
-/// <summary>Fotografije kvara uz zahtjev: dodavanje, pregled i brisanje.</summary>
+/// <summary>Fotografije kvara uz zahtjev i profilne slike: dodavanje, pregled i brisanje.</summary>
 public class PhotoService
 {
     public const int MaxPhotos = 3;
     public const int MaxBytes = 5 * 1024 * 1024;
+    /// <summary>Aplikacije šalju sliku 512 × 512, pa je i ovo dovoljno.</summary>
+    public const int MaxAvatarBytes = 1024 * 1024;
 
     private readonly AppDbContext _db;
 
@@ -57,6 +59,39 @@ public class PhotoService
         _db.JobPhotos.Remove(photo);
         await _db.SaveChangesAsync();
     }
+
+    /// <summary>Postavlja ili mijenja profilnu sliku; nova slika dobiva novu adresu, a stara prestaje vrijediti.</summary>
+    public async Task<User> SetAvatarAsync(int userId, byte[] data)
+    {
+        if (data.Length > MaxAvatarBytes)
+            throw new BusinessRuleException("Profilna slika je veća od 1 MB.", 413);
+        var clean = JpegSanitizer.Clean(data)
+            ?? throw new BusinessRuleException("Datoteka nije ispravna JPEG fotografija.", 400);
+
+        var user = await RequireUserWithPhotoAsync(userId);
+        user.Photo ??= new UserPhoto();
+        user.Photo.Data = clean;
+        user.PhotoId = Guid.NewGuid();
+        await _db.SaveChangesAsync();
+        return user;
+    }
+
+    public async Task<User> RemoveAvatarAsync(int userId)
+    {
+        var user = await RequireUserWithPhotoAsync(userId);
+        user.Photo = null;
+        user.PhotoId = null;
+        await _db.SaveChangesAsync();
+        return user;
+    }
+
+    public async Task<byte[]> GetAvatarAsync(Guid photoId) =>
+        await _db.Users.Where(u => u.PhotoId == photoId).Select(u => u.Photo!.Data).FirstOrDefaultAsync()
+            ?? throw new BusinessRuleException("Slika nije pronađena.", 404);
+
+    private async Task<User> RequireUserWithPhotoAsync(int userId) =>
+        await _db.Users.Include(u => u.Photo).FirstOrDefaultAsync(u => u.Id == userId)
+            ?? throw new BusinessRuleException("Korisnik nije pronađen.", 404);
 
     private async Task RequireOwnOpenJobAsync(int clientId, int jobId)
     {

@@ -57,7 +57,7 @@ function ClientHeader() {
         <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accent }}>{city}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Postavke" hitSlop={6} onPress={() => nav.navigate('Account')}>
-        <Avatar name={`${user?.firstName} ${user?.lastName}`} size={38} />
+        <Avatar name={`${user?.firstName} ${user?.lastName}`} photoId={user?.photoId} size={38} />
       </Pressable>
     </View>
   )

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useQuery } from '@tanstack/react-query'
-import { eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
+import { API_URL, eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
 import { Icon } from './icons'
 import { nextHiddenPassword } from './password'
 
@@ -137,9 +137,14 @@ export function Empty({ text }: { text: string }) {
   return <Text style={s.empty}>{text}</Text>
 }
 
-export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
+/** Profilna slika, a bez nje (ili ako se ne učita) inicijali. */
+export function Avatar({ name, photoId, size = 44 }: { name: string; photoId?: string | null; size?: number }) {
+  const [failed, setFailed] = useState<string>()
+  const shape = { width: size, height: size, borderRadius: size / 2 }
+  if (photoId && photoId !== failed)
+    return <Image accessible={false} source={{ uri: `${API_URL}/api/avatars/${photoId}` }} style={[s.avatar, shape]} onError={() => setFailed(photoId)} />
   return (
-    <View style={[s.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View style={[s.avatar, shape]}>
       <Text style={{ color: '#3a404c', fontWeight: '700', fontSize: size / 2.8 }}>{initials(name)}</Text>
     </View>
   )

@@ -19,8 +19,12 @@ public static class PhoneNumber
     public const string Error = "Upišite ispravan broj telefona, npr. 091 234 5678.";
 }
 
-/// <summary>Postavke računa; prazan telefon briše spremljeni broj.</summary>
-public record UpdateAccountRequest([RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone);
+/// <summary>Osobni podaci računa; prazan telefon briše spremljeni broj, a izostavljen grad ostaje kakav je bio.</summary>
+public record UpdateAccountRequest(
+    [Required, MaxLength(100)] string FirstName,
+    [Required, MaxLength(100)] string LastName,
+    [MaxLength(100)] string? City,
+    [RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone);
 
 public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
 
@@ -35,7 +39,10 @@ public record AuthResponse(string Token, UserDto User, DateTime ExpiresAt = defa
 public record RefreshRequest(string? RefreshToken);
 
 /// <summary>Podaci prijavljenog korisnika; telefon vidi samo on.</summary>
-public record UserDto(int Id, string Email, string FirstName, string LastName, string City, UserRole Role, string? Phone);
+public record UserDto(int Id, string Email, string FirstName, string LastName, string City, UserRole Role, string? Phone, Guid? PhotoId)
+{
+    public static UserDto From(User u) => new(u.Id, u.Email, u.FirstName, u.LastName, u.City, u.Role, u.Phone, u.PhotoId);
+}
 
 public record CategoryDto(int Id, string Name);
 
@@ -54,7 +61,7 @@ public record JobDto(
     int Id, string Title, string Description, string City, Urgency Urgency, PaymentMethod PaymentMethod, JobStatus Status,
     int ServiceCategoryId, string ServiceCategory, int ClientId, string ClientName,
     DateTime CreatedAt, int OfferCount, string? CancelReason = null,
-    List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false);
+    List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false, Guid? ClientPhotoId = null);
 
 public record PhotoDto(int Id);
 
@@ -79,7 +86,7 @@ public record CreateOfferRequest(
 public record OfferDto(
     int Id, int JobRequestId, int ContractorId, string ContractorName, int? ContractorProfileId,
     decimal Price, string Note, OfferStatus Status, double? ContractorRating, int ContractorReviewCount,
-    bool ContractorVerified, DateTime CreatedAt);
+    bool ContractorVerified, DateTime CreatedAt, Guid? ContractorPhotoId);
 
 public record SendMessageRequest([Required] int RecipientId, [Required, MaxLength(2000)] string Content);
 
@@ -88,7 +95,7 @@ public record MessageDto(int Id, int JobRequestId, int SenderId, string SenderNa
 /// <summary>Jedan razgovor trenutnog korisnika: zahtjev, druga strana, zadnja poruka i broj nepročitanih.</summary>
 public record ConversationDto(
     int JobRequestId, string JobTitle, int WithUserId, string WithName,
-    int LastMessageId, string LastMessage, bool LastFromMe, DateTime LastAt, int Unread);
+    int LastMessageId, string LastMessage, bool LastFromMe, DateTime LastAt, int Unread, Guid? WithPhotoId);
 
 public record UnreadDto(int Count);
 
@@ -104,7 +111,7 @@ public record ContractorProfileDto(
     string ServiceArea, bool IsVerified, double? AverageRating, int ReviewCount,
     List<ContractorServiceDto> Services, List<ReviewDto> Reviews,
     int WorkDays, bool AcceptsUrgent, DateOnly? UnavailableUntil, bool IsAvailableToday, DateOnly? NextAvailableDay,
-    List<PriceListItemDto> PriceList);
+    List<PriceListItemDto> PriceList, Guid? PhotoId);
 
 public record UpdateProfileRequest(
     [MaxLength(1000)] string Bio,

@@ -164,7 +164,7 @@ public class JobsController : ApiControllerBase
         o.Contractor.ContractorProfile!.Reviews.Where(r => !r.IsHidden).Select(r => (double?)r.Rating).Average(),
         o.Contractor.ContractorProfile!.Reviews.Count(r => !r.IsHidden),
         o.Contractor.ContractorProfile!.IsVerified,
-        o.CreatedAt));
+        o.CreatedAt, o.Contractor.PhotoId));
 
     private IQueryable<JobDto> Project(IQueryable<JobRequest> q) => q.Select(j => new JobDto(
         j.Id, j.Title, j.Description, j.City, j.Urgency, j.PaymentMethod, j.Status,
@@ -173,5 +173,5 @@ public class JobsController : ApiControllerBase
         j.Offers.Count(o => o.Status != OfferStatus.Withdrawn), j.CancelReason,
         j.Photos.OrderBy(p => p.Id).Select(p => p.Id).ToList(),
         _db.Reviews.Any(r => r.JobRequestId == j.Id),
-        j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status != OfferStatus.Withdrawn)));
+        j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status != OfferStatus.Withdrawn), j.Client.PhotoId));
 }

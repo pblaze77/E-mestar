@@ -72,7 +72,7 @@ export function ContractorsScreen() {
         <Pressable onPress={() => nav.navigate('ContractorProfile', { profileId: p.id, name: p.fullName })}>
           <Card>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <Avatar name={p.fullName} />
+              <Avatar name={p.fullName} photoId={p.photoId} />
               <View style={{ flex: 1 }}>
                 <View style={s.row}><Text style={s.h3}>{p.fullName}</Text><Text style={{ fontSize: 16, fontWeight: '700' }}>{p.averageRating ? ratingText(p.averageRating) : ''}</Text></View>
                 <Meta>{p.services.map(x => x.category).join(', ')}</Meta>
@@ -97,7 +97,7 @@ export function ProfileView({ p }: { p: ContractorProfile }) {
     <View style={{ gap: 12 }}>
       <Card>
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-          <Avatar name={p.fullName} size={64} />
+          <Avatar name={p.fullName} photoId={p.photoId} size={64} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.h2}>{p.fullName}</Text>
             <Meta>{p.serviceArea || p.city}, {p.yearsOfExperience} god. iskustva</Meta>

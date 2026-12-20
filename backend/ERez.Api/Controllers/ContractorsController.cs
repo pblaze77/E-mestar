@@ -137,6 +137,7 @@ public class ContractorsController : ApiControllerBase
             Availability.IsAvailableOn(p, today), Availability.NextAvailableDay(p, today),
             p.PriceList.OrderBy(i => i.ServiceCategoryId).ThenBy(i => i.Price)
                 .Select(i => new PriceListItemDto(i.Id, i.ServiceCategoryId, i.ServiceCategory.Name, i.Name, i.Unit, i.Price))
-                .ToList());
+                .ToList(),
+            p.User.PhotoId);
     }
 }

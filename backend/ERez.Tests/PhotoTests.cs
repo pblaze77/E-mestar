@@ -139,6 +139,48 @@ public class PhotoApiTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Avatar_IsCleaned_ShownToOthers_ReplacedAndRemoved()
+    {
+        static Task<HttpResponseMessage> Send(HttpClient c, byte[] data) =>
+            c.PostAsync("/api/avatars", new MultipartFormDataContent { { new ByteArrayContent(data), "file", "slika.jpg" } });
+
+        var anyone = _factory.CreateClient();
+        var ivan = await LoginAs("ivan.babic");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(anyone, TestJpeg.Build())).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(ivan, Encoding.ASCII.GetBytes("nije slika"))).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await Send(ivan, new byte[PhotoService.MaxAvatarBytes + 1])).StatusCode);
+
+        var res = await Send(ivan, TestJpeg.Build(extra: TestJpeg.Segment(0xE1, Encoding.ASCII.GetBytes("Exif\0\0GPS"))));
+        var first = (await res.Content.ReadFromJsonAsync<UserDto>(Json))!.PhotoId;
+        Assert.NotNull(first);
+        Assert.Equal(TestJpeg.Build(), await anyone.GetByteArrayAsync($"/api/avatars/{first}"));
+
+        // vidi se na popisu majstora, uz ponudu i u razgovoru
+        var petra = await LoginAs("petra.maric");
+        Assert.Equal(first, (await petra.GetFromJsonAsync<PageDto<ContractorProfileDto>>("/api/contractors?name=ivan babić", Json))!.Items.Single().PhotoId);
+        var job = await NewJob(petra);
+        await ivan.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 40, note = "" });
+        Assert.Equal(first, (await petra.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job}/offers", Json))!.Single().ContractorPhotoId);
+        var ivanId = (await ivan.GetFromJsonAsync<UserDto>("/api/auth/me", Json))!.Id;
+        await petra.PostAsJsonAsync($"/api/jobs/{job}/messages", new { recipientId = ivanId, content = "Dobar dan" });
+        Assert.Equal(first, (await petra.GetFromJsonAsync<PageDto<ConversationDto>>("/api/messages", Json))!.Items.First(c => c.JobRequestId == job).WithPhotoId);
+
+        // klijentova slika stiže majstoru uz zahtjev
+        var client = (await (await Send(petra, TestJpeg.Build())).Content.ReadFromJsonAsync<UserDto>(Json))!.PhotoId;
+        Assert.Equal(client, (await ivan.GetFromJsonAsync<JobDto>($"/api/jobs/{job}", Json))!.ClientPhotoId);
+
+        var second = (await (await Send(ivan, TestJpeg.Build(16, 16))).Content.ReadFromJsonAsync<UserDto>(Json))!.PhotoId;
+        Assert.NotEqual(first, second);
+        Assert.Equal(HttpStatusCode.NotFound, (await anyone.GetAsync($"/api/avatars/{first}")).StatusCode);
+        Assert.Equal(TestJpeg.Build(16, 16), await anyone.GetByteArrayAsync($"/api/avatars/{second}"));
+
+        foreach (var c in new[] { ivan, petra }) // drugo brisanje ne smije biti greška
+            for (var i = 0; i < 2; i++)
+                Assert.Null((await (await c.DeleteAsync("/api/avatars")).Content.ReadFromJsonAsync<UserDto>(Json))!.PhotoId);
+        Assert.Equal(HttpStatusCode.NotFound, (await anyone.GetAsync($"/api/avatars/{second}")).StatusCode);
+    }
+
+    [Fact]
     public async Task OnlyOwner_CanAddAndDelete()
     {
         var petra = await LoginAs("petra.maric");

@@ -41,7 +41,7 @@ public class MessagesController : ApiControllerBase
             .Select(m => new { Message = m, m.JobRequest.Title, Other = m.SenderId == me ? m.Recipient : m.Sender })
             .Select(x => new ConversationDto(x.Message.JobRequestId, x.Title, x.Other.Id,
                 x.Other.FirstName + " " + x.Other.LastName, x.Message.Id, x.Message.Content, x.Message.SenderId == me, x.Message.SentAt,
-                _db.Messages.Count(u => u.JobRequestId == x.Message.JobRequestId && u.SenderId == x.Other.Id && u.RecipientId == me && !u.IsRead)))
+                _db.Messages.Count(u => u.JobRequestId == x.Message.JobRequestId && u.SenderId == x.Other.Id && u.RecipientId == me && !u.IsRead), x.Other.PhotoId))
             .ToPageAsync(take);
         return page with { Total = total };
     }

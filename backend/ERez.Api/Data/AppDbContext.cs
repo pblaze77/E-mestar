@@ -8,6 +8,7 @@ public class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserPhoto> UserPhotos => Set<UserPhoto>();
     public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
     public DbSet<ContractorProfile> ContractorProfiles => Set<ContractorProfile>();
     public DbSet<ContractorService> ContractorServices => Set<ContractorService>();
@@ -25,11 +26,19 @@ public class AppDbContext : DbContext
         b.Entity<User>(e =>
         {
             e.HasIndex(u => u.Email).IsUnique();
+            e.HasIndex(u => u.PhotoId).IsUnique();
             e.Property(u => u.Email).HasMaxLength(200);
             e.Property(u => u.FirstName).HasMaxLength(100);
             e.Property(u => u.LastName).HasMaxLength(100);
             e.Property(u => u.City).HasMaxLength(100);
             e.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+        });
+
+        b.Entity<UserPhoto>(e =>
+        {
+            e.HasKey(p => p.UserId);
+            e.HasOne(p => p.User).WithOne(u => u.Photo)
+                .HasForeignKey<UserPhoto>(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<RefreshToken>(e =>

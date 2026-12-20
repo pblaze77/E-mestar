@@ -58,7 +58,7 @@ export function PhotoPreview({ photo, index, onRemove }: { photo: Blob; index: n
   )
 }
 
-export function PhotoInput({ label, disabled, onPick }: { label: string; disabled?: boolean; onPick: (files: File[]) => void }) {
+export function PhotoInput({ label, disabled, single, onPick }: { label: string; disabled?: boolean; single?: boolean; onPick: (files: File[]) => void }) {
   function change(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])]
     e.target.value = '' // ista datoteka može se odabrati ponovno
@@ -67,7 +67,7 @@ export function PhotoInput({ label, disabled, onPick }: { label: string; disable
   return (
     <label className={`btn small photo-input ${disabled ? 'disabled' : ''}`}>
       {label}
-      <input type="file" accept="image/*" multiple disabled={disabled} onChange={change} />
+      <input type="file" accept="image/*" multiple={!single} disabled={disabled} onChange={change} />
     </label>
   )
 }

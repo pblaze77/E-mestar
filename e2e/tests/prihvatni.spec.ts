@@ -54,19 +54,54 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await settings(page, '123')
     await expect(page.getByText('Upišite ispravan broj telefona')).toBeVisible()
     await settings(page, '091 234 5678')
-    await expect(page.getByText('Broj telefona je spremljen.')).toBeVisible()
+    await expect(page.getByText('Podaci su spremljeni.')).toBeVisible()
     await page.reload()
     await expect(page.getByLabel('Broj telefona')).toHaveValue('091 234 5678')
     await settings(page, '')
-    await expect(page.getByText('Broj telefona je uklonjen.')).toBeVisible()
+    await expect(page.getByText('Podaci su spremljeni.')).toBeVisible()
 
     const contractor = await openAs(browser, await apiRegister('Contractor'))
     await settings(contractor.page, '+385 21 345 678')
-    await expect(contractor.page.getByText('Broj telefona je spremljen.')).toBeVisible()
+    await expect(contractor.page.getByText('Podaci su spremljeni.')).toBeVisible()
     await contractor.page.getByRole('link', { name: 'Moj profil' }).click()
     await contractor.page.getByRole('link', { name: 'Postavke' }).click()
     await expect(contractor.page.getByLabel('Broj telefona')).toHaveValue('+385 21 345 678')
     await contractor.context.close()
+  })
+
+  test('PT-30 korisnik mijenja osobne podatke i profilnu sliku koju vide drugi', async ({ page, browser }) => {
+    const surname = `Slikić${Date.now().toString(36).replace(/\d/g, 'x')}`
+    await login(page, await apiRegister('Contractor', 'Zagreb'))
+    await page.getByRole('link', { name: 'Postavke' }).click()
+    await page.getByLabel('Ime', { exact: true }).fill('Luka')
+    await page.getByLabel('Prezime').fill(surname)
+    await page.getByLabel('Grad').selectOption('Split')
+    await page.getByRole('button', { name: 'Spremi' }).click()
+    await expect(page.getByText('Podaci su spremljeni.')).toBeVisible()
+
+    const input = page.locator('.photo-input input')
+    await input.setInputFiles({ name: 'opis.txt', mimeType: 'text/plain', buffer: Buffer.from('nije slika') })
+    await expect(page.getByRole('alert')).toContainText('ne može otvoriti kao sliku')
+    await input.setInputFiles({ name: 'ja.jpg', mimeType: 'image/jpeg', buffer: await drawPhoto(page) })
+    await expect(page.getByText('Slika je spremljena.')).toBeVisible()
+    await page.reload()
+    await expect(page.getByLabel('Prezime')).toHaveValue(surname)
+    await expect(page.getByLabel('Grad')).toHaveValue('Split')
+    await expect(page.locator('.profile-photo .avatar img')).toBeVisible()
+
+    // klijent u Splitu vidi novo ime i učitanu, kvadratnu sliku
+    const client = await openAs(browser, users.petra)
+    await client.page.getByRole('link', { name: 'Majstori' }).click()
+    await client.page.getByLabel('Ime majstora').fill(surname)
+    const card = client.page.locator('a.card', { hasText: `Luka ${surname}` })
+    await expect(card).toHaveCount(1)
+    await expect.poll(() => card.locator('.avatar img').evaluate((i: HTMLImageElement) => i.naturalWidth > 0 && i.naturalWidth === i.naturalHeight)).toBe(true)
+
+    await page.getByRole('button', { name: 'Ukloni sliku' }).click()
+    await expect(page.getByText('Slika je uklonjena.')).toBeVisible()
+    await client.page.reload()
+    await expect(card.locator('.avatar')).toHaveText('LS')
+    await client.context.close()
   })
 
   test('PT-02 pogrešna lozinka ne prijavljuje korisnika', async ({ page }) => {

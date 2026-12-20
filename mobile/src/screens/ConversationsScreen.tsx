@@ -32,7 +32,7 @@ export default function ConversationsScreen() {
         <Pressable accessibilityRole="button" onPress={() => nav.navigate('Chat', { jobId: c.jobRequestId, userId: c.withUserId, name: c.withName })}>
           <View style={{ paddingLeft: 16 }}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <Avatar name={c.withName} size={52} />
+              <Avatar name={c.withName} photoId={c.withPhotoId} size={52} />
               <View style={{ flex: 1, gap: 2, paddingVertical: 14, paddingRight: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                 <View style={s.row}><Text style={s.h3}>{c.withName}</Text><Meta>{timeAgo(c.lastAt)}</Meta></View>
                 <View style={s.row}><Meta style={{ flexShrink: 1 }}>{c.jobTitle}</Meta>{c.unread > 0 && <Text accessibilityLabel={`Nepročitano: ${c.unread}`} style={{ minWidth: 22, textAlign: 'center', paddingHorizontal: 6, lineHeight: 22, borderRadius: 11, overflow: 'hidden', backgroundColor: colors.accent, color: '#fff', fontWeight: '700', fontSize: 13 }}>{c.unread}</Text>}</View>

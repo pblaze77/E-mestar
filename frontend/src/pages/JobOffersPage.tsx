@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, urgencyLabel, type Job, type Offer } from '../api'
+import { Avatar } from '../Avatar'
 import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox } from '../components'
@@ -74,7 +75,7 @@ export default function JobOffersPage() {
             {sorted.map(o => (
               <article key={o.id} className="card">
                 <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-                  <div className="avatar">{o.contractorName.split(' ').map(s => s[0]).join('')}</div>
+                  <Avatar name={o.contractorName} photoId={o.contractorPhotoId} />
                   <div style={{ flex: 1 }}>
                     {o.contractorProfileId
                       ? <Link to={`/majstori/${o.contractorProfileId}`} style={{ fontWeight: 600, fontSize: 17, color: 'var(--text)', textDecoration: 'none' }}>{o.contractorName}</Link>

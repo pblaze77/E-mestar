@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, dateHr, eur, plural, unitLabel, workDaysText, type ContractorProfile } from '../api'
+import { Avatar } from '../Avatar'
 import { useAuth } from '../useAuth'
 import { AvailabilityTag } from '../components'
 
@@ -10,7 +11,7 @@ export function ProfileView({ p }: { p: ContractorProfile }) {
     <div className="two-col">
       <section className="main" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
-          <div className="avatar lg">{p.fullName.split(' ').map(s => s[0]).join('')}</div>
+          <Avatar name={p.fullName} photoId={p.photoId} large />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <h1 style={{ fontSize: 28 }}>{p.fullName}</h1>
             <span className="meta">{p.services.map(s => s.category).join(', ') || 'Usluge nisu navedene'} · {p.serviceArea || p.city}</span>

@@ -14,13 +14,13 @@ export type JobStatus = 'Open' | 'InProgress' | 'Completed' | 'Cancelled'
 export type OfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Withdrawn'
 export type PriceUnit = 'Fixed' | 'PerHour' | 'PerSquareMeter' | 'PerPiece'
 
-export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null }
+export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null; photoId: string | null }
 export interface AuthResponse { token: string; user: User; expiresAt: string; refreshToken?: string | null }
 export interface Category { id: number; name: string }
 export interface Job {
   id: number; title: string; description: string; city: string; urgency: Urgency; paymentMethod: PaymentMethod; status: JobStatus
   serviceCategoryId: number; serviceCategory: string; clientId: number; clientName: string
-  createdAt: string; offerCount: number; cancelReason: string | null; photoIds: number[]; hasReview: boolean; hasMyOffer: boolean
+  createdAt: string; offerCount: number; cancelReason: string | null; photoIds: number[]; hasReview: boolean; hasMyOffer: boolean; clientPhotoId: string | null
 }
 export interface MyOffer {
   id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; paymentMethod: PaymentMethod; jobStatus: JobStatus
@@ -31,12 +31,12 @@ export interface Notification { type: string; text: string; jobId: number | null
 export interface Offer {
   id: number; jobRequestId: number; contractorId: number; contractorName: string; contractorProfileId: number | null
   price: number; note: string; status: OfferStatus; contractorRating: number | null
-  contractorReviewCount: number; contractorVerified: boolean; createdAt: string
+  contractorReviewCount: number; contractorVerified: boolean; createdAt: string; contractorPhotoId: string | null
 }
 export interface Message { id: number; jobRequestId: number; senderId: number; senderName: string; recipientId: number; content: string; sentAt: string }
 export interface Conversation {
   jobRequestId: number; jobTitle: string; withUserId: number; withName: string
-  lastMessageId: number; lastMessage: string; lastFromMe: boolean; lastAt: string; unread: number
+  lastMessageId: number; lastMessage: string; lastFromMe: boolean; lastAt: string; unread: number; withPhotoId: string | null
 }
 export interface PriceListItem { id: number; categoryId: number; category: string; name: string; unit: PriceUnit; price: number }
 export interface ContractorProfile {
@@ -46,7 +46,7 @@ export interface ContractorProfile {
   reviews: { id: number; clientName: string; rating: number; comment: string; createdAt: string }[]
   workDays: number; acceptsUrgent: boolean; unavailableUntil: string | null
   isAvailableToday: boolean; nextAvailableDay: string | null
-  priceList: PriceListItem[]
+  priceList: PriceListItem[]; photoId: string | null
 }
 export interface PriceRange {
   categoryId: number; category: string; city: string | null; cityOnly: boolean

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { plural, timeAgo } from '../api'
+import { Avatar } from '../Avatar'
 import { useConversations } from '../conversations'
 import { Pagination } from '../Pagination'
 import { pageFrom } from '../paging'
@@ -25,8 +26,8 @@ export default function ConversationsPage() {
       {shown?.length === 0 && <div className="empty">Još nemate poruka.</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {shown?.map(c => (
-          <Link key={`${c.jobRequestId}-${c.withUserId}`} to={`/poruke/${c.jobRequestId}/${c.withUserId}`} state={{ name: c.withName }} className={`card conversation ${c.unread ? 'unread' : ''}`}>
-            <div className="avatar">{c.withName.split(' ').map(s => s[0]).join('')}</div>
+          <Link key={`${c.jobRequestId}-${c.withUserId}`} to={`/poruke/${c.jobRequestId}/${c.withUserId}`} state={{ name: c.withName, photoId: c.withPhotoId }} className={`card conversation ${c.unread ? 'unread' : ''}`}>
+            <Avatar name={c.withName} photoId={c.withPhotoId} />
             <div className="conversation-text">
               <div className="row"><h3>{c.withName}</h3><span className="meta">{timeAgo(c.lastAt)}</span></div>
               <span className="meta">{c.jobTitle}</span>

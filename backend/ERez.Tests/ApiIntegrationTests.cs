@@ -173,14 +173,14 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
     public async Task Phone_IsSavedInSettings_AndHiddenFromOthers()
     {
         var marko = await LoginAs("marko.kovac@primjer.hr");
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().PutAsJsonAsync("/api/auth/me", new { phone = "091 234 5678" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().PutAsJsonAsync("/api/auth/me", new { firstName = "Marko", lastName = "Kovač", phone = "091 234 5678" })).StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, (await marko.PutAsJsonAsync("/api/auth/me", new { phone = "+385 (0)91/234-5678" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await marko.PutAsJsonAsync("/api/auth/me", new { firstName = "Marko", lastName = "Kovač", phone = "+385 (0)91/234-5678" })).StatusCode);
         Assert.Equal("+385 (0)91/234-5678", (await marko.GetFromJsonAsync<UserDto>("/api/auth/me", Json))!.Phone);
 
         foreach (var wrong in new[] { "12345", "nije broj", "   ", "1234567890123456", "091 234 5678 kućni" })
         {
-            var res = await marko.PutAsJsonAsync("/api/auth/me", new { phone = wrong });
+            var res = await marko.PutAsJsonAsync("/api/auth/me", new { firstName = "Marko", lastName = "Kovač", phone = wrong });
             Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
             Assert.Contains("ispravan broj telefona", await res.Content.ReadAsStringAsync());
         }
@@ -191,8 +191,35 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
         Assert.Contains("Marko", list);
         Assert.DoesNotContain("234-5678", list);
 
-        Assert.Equal(HttpStatusCode.OK, (await marko.PutAsJsonAsync("/api/auth/me", new { phone = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await marko.PutAsJsonAsync("/api/auth/me", new { firstName = "Marko", lastName = "Kovač", phone = "" })).StatusCode);
         Assert.Null((await marko.GetFromJsonAsync<UserDto>("/api/auth/me", Json))!.Phone);
+    }
+
+    [Fact]
+    public async Task PersonalData_IsUpdated_AndServiceAreaFollowsCityOnlyWhenUnchanged()
+    {
+        var client = _factory.CreateClient();
+        var reg = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            email = $"podaci.{Guid.NewGuid():N}@primjer.hr", password = "Lozinka123!", firstName = "Stari", lastName = "Podatak", city = "Zagreb", role = "Contractor"
+        });
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (await reg.Content.ReadFromJsonAsync<AuthResponse>(Json))!.Token);
+
+        var res = await client.PutAsJsonAsync("/api/auth/me", new { firstName = " Luka ", lastName = "Jurić", city = "Split", phone = "" });
+        var saved = (await res.Content.ReadFromJsonAsync<UserDto>(Json))!;
+        Assert.Equal(("Luka", "Jurić", "Split"), (saved.FirstName, saved.LastName, saved.City));
+        var profile = (await client.GetFromJsonAsync<ContractorProfileDto>("/api/contractors/me", Json))!;
+        Assert.Equal(("Luka Jurić", "Split"), (profile.FullName, profile.ServiceArea));
+
+        // ručno upisano područje rada ostaje, a izostavljen grad se ne mijenja
+        Assert.True((await client.PutAsJsonAsync("/api/contractors/me", new { bio = "", yearsOfExperience = 1, serviceArea = "Split i okolica", services = Array.Empty<object>() })).IsSuccessStatusCode);
+        await client.PutAsJsonAsync("/api/auth/me", new { firstName = "Luka", lastName = "Jurić", city = "Zagreb" });
+        await client.PutAsJsonAsync("/api/auth/me", new { firstName = "Luka", lastName = "Jurić" });
+        profile = (await client.GetFromJsonAsync<ContractorProfileDto>("/api/contractors/me", Json))!;
+        Assert.Equal(("Zagreb", "Split i okolica"), (profile.City, profile.ServiceArea));
+
+        foreach (var wrong in new object[] { new { firstName = "  ", lastName = "Jurić" }, new { firstName = "Luka" }, new { firstName = new string('a', 101), lastName = "Jurić" } })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/auth/me", wrong)).StatusCode);
     }
 
     [Fact]

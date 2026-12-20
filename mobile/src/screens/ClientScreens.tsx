@@ -237,7 +237,7 @@ export function JobOffersScreen({ route }: OffersProps) {
           <Card key={o.id}>
             <Pressable style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }} disabled={!o.contractorProfileId}
               onPress={() => o.contractorProfileId && nav.navigate('ContractorProfile', { profileId: o.contractorProfileId, name: o.contractorName })}>
-              <Avatar name={o.contractorName} />
+              <Avatar name={o.contractorName} photoId={o.contractorPhotoId} />
               <View style={{ flex: 1 }}>
                 <Text style={s.h3}>{o.contractorName}</Text>
                 <Meta>{o.contractorRating ? `${ratingText(o.contractorRating)} (${o.contractorReviewCount})` : 'Novi majstor'}{o.contractorVerified ? ', provjeren' : ''}</Meta>

@@ -102,26 +102,35 @@ public class AuthController : ApiControllerBase
     public async Task<ActionResult<UserDto>> Me()
     {
         var user = await _db.Users.FindAsync(CurrentUserId);
-        return user is null ? NotFound() : Ok(ToDto(user));
+        return user is null ? NotFound() : Ok(UserDto.From(user));
     }
 
-    /// <summary>Promjena postavki računa trenutnog korisnika.</summary>
+    /// <summary>Promjena osobnih podataka trenutnog korisnika.</summary>
     [Authorize]
     [HttpPut("me")]
     public async Task<ActionResult<UserDto>> UpdateMe(UpdateAccountRequest req)
     {
-        var user = await _db.Users.FindAsync(CurrentUserId);
+        var user = await _db.Users.Include(u => u.ContractorProfile).FirstOrDefaultAsync(u => u.Id == CurrentUserId);
         if (user is null) return NotFound();
+        user.FirstName = req.FirstName.Trim();
+        user.LastName = req.LastName.Trim();
+        if (!string.IsNullOrWhiteSpace(req.City))
+        {
+            var city = req.City.Trim();
+            // Područje rada koje je ostalo na gradu iz registracije prati promjenu grada; ručno upisano se ne dira.
+            if (user.ContractorProfile is { } profile && profile.ServiceArea == user.City) profile.ServiceArea = city;
+            user.City = city;
+        }
         user.Phone = string.IsNullOrEmpty(req.Phone) ? null : req.Phone;
         await _db.SaveChangesAsync();
-        return Ok(ToDto(user));
+        return Ok(UserDto.From(user));
     }
 
     private AuthResponse Respond(AuthResult r)
     {
-        if (IsMobile) return new AuthResponse(r.AccessToken, ToDto(r.User), r.ExpiresAt, r.RefreshToken);
+        if (IsMobile) return new AuthResponse(r.AccessToken, UserDto.From(r.User), r.ExpiresAt, r.RefreshToken);
         Response.Cookies.Append(RefreshCookie, r.RefreshToken, CookieOptions(r.RefreshExpiresAt));
-        return new AuthResponse(r.AccessToken, ToDto(r.User), r.ExpiresAt);
+        return new AuthResponse(r.AccessToken, UserDto.From(r.User), r.ExpiresAt);
     }
 
     private CookieOptions CookieOptions(DateTimeOffset expires) => new()
@@ -132,6 +141,4 @@ public class AuthController : ApiControllerBase
         Path = "/api/auth",
         Expires = expires
     };
-
-    private static UserDto ToDto(User u) => new(u.Id, u.Email, u.FirstName, u.LastName, u.City, u.Role, u.Phone);
 }

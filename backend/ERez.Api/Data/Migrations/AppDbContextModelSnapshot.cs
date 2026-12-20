@@ -481,6 +481,9 @@ namespace ERez.Api.Data.Migrations
                     b.Property<string>("Phone")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("PhotoId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -491,7 +494,24 @@ namespace ERez.Api.Data.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("PhotoId")
+                        .IsUnique();
+
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("ERez.Api.Models.UserPhoto", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserPhotos");
                 });
 
             modelBuilder.Entity("ERez.Api.Models.VerificationRequest", b =>
@@ -717,6 +737,17 @@ namespace ERez.Api.Data.Migrations
                     b.Navigation("JobRequest");
                 });
 
+            modelBuilder.Entity("ERez.Api.Models.UserPhoto", b =>
+                {
+                    b.HasOne("ERez.Api.Models.User", "User")
+                        .WithOne("Photo")
+                        .HasForeignKey("ERez.Api.Models.UserPhoto", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ERez.Api.Models.VerificationRequest", b =>
                 {
                     b.HasOne("ERez.Api.Models.ContractorProfile", "ContractorProfile")
@@ -767,6 +798,8 @@ namespace ERez.Api.Data.Migrations
                     b.Navigation("JobRequests");
 
                     b.Navigation("Offers");
+
+                    b.Navigation("Photo");
 
                     b.Navigation("RefreshTokens");
                 });

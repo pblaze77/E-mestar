@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, post, type Job, type Message, type Offer } from '../api'
+import { Avatar } from '../Avatar'
 import { LoadMore } from '../LoadMore'
 import { beforeFirst, usePaged } from '../paging'
 import { useAuth } from '../useAuth'
@@ -23,7 +24,7 @@ export default function ChatPage() {
   const thread = usePaged<Message>(['messages', jobId, userId], `/jobs/${jobId}/messages?withUserId=${userId}`, beforeFirst, live ? false : 10_000)
   // Prvi dio sadrži najnovije poruke, a svaki sljedeći starije.
   const messages = thread.data && [...thread.data.pages].reverse().flatMap(p => p.items)
-  const fromList = useLocation().state as { name?: string } | null
+  const fromList = useLocation().state as { name?: string; photoId?: string | null } | null
 
   // Starije poruke dodaju se na vrh, a pogled ostaje na istoj poruci. Nova poruka na dnu pomiče razgovor do kraja.
   const firstId = messages?.[0]?.id
@@ -45,6 +46,7 @@ export default function ChatPage() {
   const otherName = job.data?.clientId === other ? job.data.clientName 
     : offer?.contractorName ?? messages?.find(m => m.senderId === other)?.senderName
       ?? fromList?.name ?? 'Sugovornik'
+  const otherPhoto = job.data?.clientId === other ? job.data.clientPhotoId : offer?.contractorPhotoId ?? fromList?.photoId
 
   async function send(e: FormEvent) {
     e.preventDefault()
@@ -64,7 +66,7 @@ export default function ChatPage() {
       <div className="eyebrow" style={{ marginBottom: 12 }}><Link to="/poruke">← Poruke</Link></div>
       <div className="chat">
         <div className="chat-head">
-          <div className="avatar">{otherName.split(' ').map(s => s[0]).join('')}</div>
+          <Avatar name={otherName} photoId={otherPhoto} />
           <div>
             <h1 style={{ fontSize: 17 }}>{otherName}</h1>
             <span className="meta" style={{ fontSize: 13, color: 'var(--muted)' }}>

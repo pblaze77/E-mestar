@@ -84,6 +84,9 @@ public class User
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string? Phone { get; set; }
+    /// <summary>Adresa profilne slike; mijenja se sa svakom novom slikom, a null znači da slike nema.</summary>
+    public Guid? PhotoId { get; set; }
+    public UserPhoto? Photo { get; set; }
     public string City { get; set; } = string.Empty;
     public UserRole Role { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -208,6 +211,14 @@ public class JobRequest
     public List<Offer> Offers { get; set; } = new();
     public List<Message> Messages { get; set; } = new();
     public List<JobPhoto> Photos { get; set; } = new();
+}
+
+/// <summary>Profilna slika (JPEG bez metapodataka); u zasebnoj tablici da se ne učitava uz svakog korisnika.</summary>
+public class UserPhoto
+{
+    public int UserId { get; set; }
+    public User User { get; set; } = null!;
+    public byte[] Data { get; set; } = Array.Empty<byte>();
 }
 
 /// <summary>Fotografija kvara (JPEG bez metapodataka), spremljena u bazi uz zahtjev.</summary>

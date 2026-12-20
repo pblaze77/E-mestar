@@ -3,11 +3,12 @@ import { Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-na
 import { File } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
-import { api, API_URL, getAccessToken } from './api'
+import { api, API_URL, getAccessToken, type User } from './api'
 import { Button, colors, Meta } from './ui'
 
 export const MAX_PHOTOS = 3
 const MAX_SIDE = 1600
+const AVATAR_SIDE = 512
 
 /** Smanjuje sliku na oko 1600 px i sprema je kao JPEG (i HEIC s iPhonea); novi zapis nema EXIF ni lokaciju. */
 async function prepare(asset: ImagePicker.ImagePickerAsset): Promise<string> {
@@ -18,15 +19,26 @@ async function prepare(asset: ImagePicker.ImagePickerAsset): Promise<string> {
   return (await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 })).uri
 }
 
+/** Izrezuje sredinu slike u kvadrat za profilnu sliku. */
+async function prepareAvatar({ uri, width, height }: ImagePicker.ImagePickerAsset): Promise<string> {
+  const side = Math.min(width, height)
+  const context = ImageManipulator.manipulate(uri)
+  if (width !== height) context.crop({ originX: Math.floor((width - side) / 2), originY: Math.floor((height - side) / 2), width: side, height: side })
+  if (side > AVATAR_SIDE) context.resize({ width: AVATAR_SIDE })
+  const image = await context.renderAsync()
+  return (await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 })).uri
+}
+
+async function cameraAllowed(): Promise<boolean> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync()
+  if (!permission.granted)
+    Alert.alert('Kamera nije dopuštena', 'Dopuštenje za kameru možete uključiti u postavkama mobitela ili odaberite sliku iz galerije.')
+  return permission.granted
+}
+
 /** Otvara kameru ili galeriju i vraća adrese pripremljenih slika. */
 async function pick(source: 'camera' | 'gallery', free: number): Promise<string[]> {
-  if (source === 'camera') {
-    const permission = await ImagePicker.requestCameraPermissionsAsync()
-    if (!permission.granted) {
-      Alert.alert('Kamera nije dopuštena', 'Dopuštenje za kameru možete uključiti u postavkama mobitela ili odaberite sliku iz galerije.')
-      return []
-    }
-  }
+  if (source === 'camera' && !await cameraAllowed()) return []
   const result = source === 'camera'
     ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'] })
     : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: free > 1, selectionLimit: free })
@@ -40,6 +52,21 @@ export function uploadPhoto(jobId: number, uri: string) {
   body.append('file', new File(uri) as unknown as Blob)
   return api<{ id: number }>(`/jobs/${jobId}/photos`, { method: 'POST', body })
 }
+
+/** Otvara kameru ili galeriju i sprema novu profilnu sliku; null ako korisnik odustane. */
+export async function changeAvatar(source: 'camera' | 'gallery'): Promise<User | null> {
+  if (source === 'camera' && !await cameraAllowed()) return null
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1] }
+  const result = source === 'camera'
+    ? await ImagePicker.launchCameraAsync({ ...options, cameraType: ImagePicker.CameraType.front })
+    : await ImagePicker.launchImageLibraryAsync(options)
+  if (result.canceled) return null
+  const body = new FormData()
+  body.append('file', new File(await prepareAvatar(result.assets[0])) as unknown as Blob)
+  return api<User>('/avatars', { method: 'POST', body })
+}
+
+export const deleteAvatar = () => api<User>('/avatars', { method: 'DELETE' })
 
 export const deletePhoto = (id: number) => api<void>(`/photos/${id}`, { method: 'DELETE' })
 

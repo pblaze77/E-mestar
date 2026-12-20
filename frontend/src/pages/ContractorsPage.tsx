@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, plural, todayIso, type Category, type ContractorProfile } from '../api'
+import { Avatar } from '../Avatar'
 import { cities, inCity, type City } from '../city'
 import { AvailabilityTag } from '../components'
 import { Pagination } from '../Pagination'
@@ -70,7 +71,7 @@ export default function ContractorsPage() {
         {shown?.map(p => (
           <Link key={p.id} to={`/majstori/${p.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
             <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-              <div className="avatar">{p.fullName.split(' ').map(s => s[0]).join('')}</div>
+              <Avatar name={p.fullName} photoId={p.photoId} />
               <div>
                 <h3>{p.fullName}</h3>
                 <span className="meta">{p.averageRating ? `★ ${p.averageRating.toFixed(1)} (${p.reviewCount})` : 'Novi majstor'} · {p.serviceArea}</span>

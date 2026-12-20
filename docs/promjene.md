@@ -40,7 +40,8 @@ fotografija. Svi testovi prolaze.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
 - Svaki razgovor počinje sistemskom porukom da se broj telefona šalje na vlastitu odgovornost (web i mobilna aplikacija).
 - Uz ponude više nema izbora između cijene i ocjene. Ponude su poredane od najniže cijene.
-- Klijent i majstor u novim „Postavkama” mogu spremiti broj telefona (web i mobilna aplikacija). Broj ne vide drugi korisnici. U mobilnoj aplikaciji tamo je i odjava majstora.
+- Klijent i majstor u novim „Postavkama” mijenjaju ime, prezime i broj telefona, a majstor i grad (web i mobilna aplikacija). Broj ne vide drugi korisnici. U mobilnoj aplikaciji tamo je i odjava majstora.
+- U postavkama se dodaje i profilna slika. Vidi se na popisu majstora, profilu, uz ponude i u razgovorima, a bez nje stoje inicijali.
 - U novom zahtjevu bira se način plaćanja (zasad samo gotovina). Vide ga klijent na svojem zahtjevu i majstor uz posao i ponudu (web i mobilna aplikacija).
 - Majstora se može potražiti po imenu, i bez kvačica (web i mobilna aplikacija).
 - Poslovi, majstori i razgovori podijeljeni su na stranice s brojevima, a iznad popisa piše ukupan broj. Povratak s profila majstora ili iz razgovora otvara istu stranicu.

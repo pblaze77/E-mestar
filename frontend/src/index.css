@@ -95,6 +95,8 @@ button, input, select, textarea { font: inherit; }
 .empty { color: var(--muted); padding: 32px; text-align: center; background: var(--card); border: 1px dashed var(--border-strong); border-radius: 16px; }
 
 .avatar { width: 48px; height: 48px; border-radius: 50%; background: #dce4f7; color: var(--accent); display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar.lg { width: 80px; height: 80px; font-size: 26px; }
 .price { font-size: 20px; font-weight: 700; }
 
@@ -180,6 +182,9 @@ button, input, select, textarea { font: inherit; }
 .photo-dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .photo-dialog img { max-width: 88vw; max-height: 78vh; border-radius: 10px; }
 .photo-dialog::backdrop { background: rgba(20, 23, 31, .7); }
+.profile-photo { flex-direction: row; align-items: center; gap: 20px; padding: 24px; margin-bottom: 16px; }
+.profile-photo h2 { font-size: 18px; }
+.profile-photo .meta { margin: 4px 0 12px; }
 .photo-input { align-self: flex-start; position: relative; overflow: hidden; }
 .photo-input input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .photo-input:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
