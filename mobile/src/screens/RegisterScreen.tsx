@@ -24,11 +24,11 @@ export default function RegisterScreen() {
     const data = { firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim(), password: form.password }
     if (!data.firstName || !data.lastName) { setError('Upišite ime i prezime.'); return }
     if (!data.email) { setError('Upišite e-mail.'); return }
-    if (!city) { setError('Odaberite grad.'); return }
+    if (role === 'Contractor' && !city) { setError('Odaberite grad.'); return }
     if (data.password.length < MIN_PASSWORD) { setError(`Lozinka mora imati najmanje ${MIN_PASSWORD} znakova.`); return }
     setError(''); setBusy(true)
     try {
-      await register({ ...data, city, role })
+      await register({ ...data, city: role === 'Contractor' ? city : null, role })
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -48,10 +48,12 @@ export default function RegisterScreen() {
       <Field label="Prezime" value={form.lastName} onChangeText={set('lastName')} maxLength={100} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
       <Field label="E-mail" value={form.email} onChangeText={set('email')} maxLength={200} keyboardType="email-address"
         autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" placeholder="ime@primjer.hr" />
-      <View style={{ gap: 6 }}>
-        <Text style={s.label}>Grad</Text>
-        <View style={s.wrap}>{cities.map(c => <Chip key={c} title={c} on={city === c} onPress={() => setCity(c)} />)}</View>
-      </View>
+      {role === 'Contractor' ? ( // klijent bira grad na zasebnom zaslonu nakon registracije
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>Grad</Text>
+          <View style={s.wrap}>{cities.map(c => <Chip key={c} title={c} on={city === c} onPress={() => setCity(c)} />)}</View>
+        </View>
+      ) : null}
       <PasswordField label={`Lozinka (najmanje ${MIN_PASSWORD} znakova)`} value={form.password} onChangeText={set('password')} autoComplete="new-password" />
       {error ? <Notice text={error} /> : null}
       <Button title={busy ? 'Spremanje…' : 'Registracija'} primary disabled={busy} onPress={() => { void submit() }} />

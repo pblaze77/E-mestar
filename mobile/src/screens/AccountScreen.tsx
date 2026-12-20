@@ -12,7 +12,7 @@ import { Avatar, Button, Card, Chip, Field, Meta, Notice, s } from '../ui'
 
 /** Postavke klijenta i majstora: profilna slika, osobni podaci i odjava. */
 export default function AccountScreen() {
-  const { user, city, chooseCity, updateUser, logout } = useAuth()
+  const { user, updateUser, logout } = useAuth()
   const qc = useQueryClient()
   const [edits, setEdits] = useState<Partial<Record<'firstName' | 'lastName' | 'email' | 'city' | 'phone', string>>>({})
   const [photoMsg, setPhotoMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -21,8 +21,7 @@ export default function AccountScreen() {
   if (!user) return null
   const name = `${user.firstName} ${user.lastName}`
   const isContractor = user.role === 'Contractor'
-  // Klijentu vrijedi grad odabran nakon prijave, isti kao u zaglavlju.
-  const base = { firstName: user.firstName, lastName: user.lastName, email: user.email, city: (!isContractor && city) || user.city, phone: user.phone ?? '' }
+  const base = { firstName: user.firstName, lastName: user.lastName, email: user.email, city: user.city, phone: user.phone ?? '' }
   const form = { ...base, ...edits }
   const changed = (Object.keys(base) as (keyof typeof base)[]).some(k => form[k].trim() !== base[k])
   const set = (k: keyof typeof form) => (value: string) => { setEdits(e => ({ ...e, [k]: value })); setMsg(null) }
@@ -52,8 +51,6 @@ export default function AccountScreen() {
     const saved = await run(() => put<User>('/auth/me', { ...form, email: form.email.trim(), phone: form.phone.trim() }), u =>
       u.pendingEmail && u.pendingEmail !== pendingBefore ? 'Podaci su spremljeni. Novi e-mail vrijedi kad ga potvrdite kodom na vrhu zaslona.' : 'Podaci su spremljeni.', setMsg)
     if (!saved) return
-    const chosen = cities.find(c => c === form.city)
-    if (!isContractor && chosen) chooseCity(chosen)
     setEdits({})
   }
 

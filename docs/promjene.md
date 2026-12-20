@@ -35,7 +35,7 @@ fotografija. Svi testovi prolaze.
 
 ## Web aplikacija
 
-- Klijent nakon prijave bira grad (Zagreb ili Split). Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
+- Klijent nakon registracije bira grad (Zagreb ili Split), koji se pamti uz račun i vrijedi pri svakoj sljedećoj prijavi. Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
 - Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
 - Svaki razgovor počinje sistemskom porukom da se broj telefona šalje na vlastitu odgovornost (web i mobilna aplikacija).
@@ -57,7 +57,7 @@ fotografija. Svi testovi prolaze.
 
 - Klijent i majstor mogu otvoriti račun i u mobilnoj aplikaciji, s istim podacima kao na webu. Nakon registracije upisuju kod iz poruke, a klijent to može i odgoditi.
 - Majstori, poslovi i razgovori i ovdje su podijeljeni na stranice s brojevima.
-- Klijent i ovdje nakon prijave bira grad, a mijenja ga dodirom na naziv grada u zaglavlju.
+- Klijent i ovdje nakon registracije bira grad, koji se pamti, a mijenja ga dodirom na naziv grada u zaglavlju.
 - Novi izgled: donja traka ima ikone, broj nepročitanih poruka stoji na ikoni, a „Novi zahtjev” je istaknut.
 - Svaka vrsta usluge ima svoju ikonu i boju (`src/icons.tsx`). Plava boja označava ono što se može dodirnuti, a ne vrstu usluge ili status.
 - Broj ponuda na popisu zahtjeva i cijena ponude su uočljiviji. „Otkaži zahtjev” premješten je na dno zaslona.

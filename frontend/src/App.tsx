@@ -1,5 +1,5 @@
 import { Navigate, NavLink, Route, Routes, Link, useLocation } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useAuth } from './useAuth'
 import type { Role } from './api'
 import { cities, type City } from './city'
@@ -85,6 +85,8 @@ export function BrandMark() {
 function Shell({ children }: { children: ReactNode }) {
   const { user, logout, city, chooseCity } = useAuth()
   const live = useRealtimeConnected()
+  const [cityError, setCityError] = useState('')
+  const changeCity = (c: City) => { setCityError(''); chooseCity(c).catch((err: Error) => setCityError(`Grad nije promijenjen. ${err.message}`)) }
   const isContractor = user?.role === 'Contractor'
   return (
     <>
@@ -119,7 +121,7 @@ function Shell({ children }: { children: ReactNode }) {
           </nav>
           <div className="userbox">
             {user?.role === 'Client' && city && (
-              <select className="city-select" aria-label="Grad" value={city} onChange={e => chooseCity(e.target.value as City)}>
+              <select className="city-select" aria-label="Grad" value={city} onChange={e => changeCity(e.target.value as City)}>
                 {cities.map(c => <option key={c}>{c}</option>)}
               </select>
             )}
@@ -129,7 +131,7 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="page"><ConfirmReminder />{children}</main>
+      <main className="page">{cityError && <div className="error" role="alert" style={{ marginBottom: 16 }}>{cityError}</div>}<ConfirmReminder />{children}</main>
     </>
   )
 }

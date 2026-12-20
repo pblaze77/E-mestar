@@ -17,7 +17,7 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await page.getByLabel('Ime', { exact: true }).fill('Iva')
     await page.getByLabel('Prezime').fill('Test')
     await page.getByLabel('E-mail').fill(email)
-    await page.getByLabel('Grad').selectOption('Zagreb')
+    await expect(page.getByLabel('Grad')).toHaveCount(0)
     await page.getByLabel(/Lozinka/).fill(PASSWORD)
     await page.getByRole('button', { name: 'Registracija' }).click()
 
@@ -29,14 +29,26 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await page.getByLabel('Kod iz poruke').fill(code)
     await page.getByRole('button', { name: 'Potvrdi' }).click()
 
+    // grad se bira jednom, nakon registracije
+    await expect(page.getByRole('heading', { name: 'U kojem ste gradu' })).toBeVisible()
+    await page.getByRole('button', { name: 'Zagreb', exact: true }).click()
     await expect(page).toHaveURL(/\/zahtjevi$/)
     await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Odjava' }).click()
-    await expect(page).toHaveURL(/\/prijava$/)
-
-    await login(page, email)
-    await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
+    // sljedeća prijava ga pamti, kao i svaku kasniju promjenu
+    const again = async (city: string) => {
+      await page.getByRole('button', { name: 'Odjava' }).click()
+      await expect(page).toHaveURL(/\/prijava$/)
+      await page.getByLabel('E-mail').fill(email)
+      await page.getByLabel('Lozinka').fill(PASSWORD)
+      await page.getByRole('button', { name: 'Prijava', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
+      await expect(page.locator('.city-select')).toHaveValue(city)
+    }
+    await again('Zagreb')
+    await page.locator('.city-select').selectOption('Split')
+    await expect(page.locator('.city-select')).toHaveValue('Split')
+    await again('Split')
   })
 
   test('PT-31 bez potvrđenog e-maila majstor ne može dalje, a klijent ne može poslati zahtjev', async ({ page, browser }) => {
@@ -135,7 +147,7 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await p.getByLabel('Kod iz poruke').fill(await emailCode(email))
     await p.getByLabel(/^Nova lozinka/).fill('TrecaLozinka1')
     await p.getByRole('button', { name: 'Spremi i prijavi me' }).click()
-    await expect(p.getByRole('heading', { name: 'U kojem ste gradu' })).toBeVisible()
+    await expect(p.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
     await other.context.close()
 
     await page.getByRole('button', { name: 'Odjava' }).click()
@@ -247,7 +259,7 @@ test.describe('Polje za lozinku', () => {
     await expect(password).toHaveValue(PASSWORD)
     await expect(page).toHaveURL(/\/prijava$/)
     await page.getByRole('button', { name: 'Prijava', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'U kojem ste gradu' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
   })
 })
 
@@ -300,6 +312,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
 
     await page.goto('/zahtjevi')
     await expect(page.getByText(title)).toBeVisible()
+    await expect(page.locator('.city-select')).toHaveValue('Split') // zahtjev za Zagreb ne mijenja zapamćeni grad
   })
 
   test('PT-28 način plaćanja vide klijent na zahtjevu i majstor', async ({ page, browser }) => {

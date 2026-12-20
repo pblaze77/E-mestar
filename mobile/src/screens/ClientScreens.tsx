@@ -7,7 +7,7 @@ import {
   type Category, type Job, type Offer, type PaymentMethod, type Urgency,
 } from '../api'
 import { useAuth } from '../auth'
-import { cities } from '../city'
+import { cities, type City } from '../city'
 import { successHaptic } from '../haptics'
 import { ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
@@ -67,7 +67,9 @@ export function MyJobsScreen() {
 }
 
 export function NewJobScreen() {
-  const { city, chooseCity } = useAuth()
+  const { city: home } = useAuth()
+  const [otherCity, setOtherCity] = useState<City | null>(null) // vrijedi samo za ovaj zahtjev
+  const city = otherCity ?? home
   const qc = useQueryClient()
   const nav = useRootNavigation()
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
@@ -91,7 +93,7 @@ export function NewJobScreen() {
         try { await uploadPhoto(job.id, uri) } catch (e) { photoError = (e as Error).message }
       }
       await qc.invalidateQueries({ queryKey: ['jobs'] })
-      setTitle(''); setDescription(''); setCategoryId(null); setPhotos([])
+      setTitle(''); setDescription(''); setCategoryId(null); setPhotos([]); setOtherCity(null)
       if (photoError) Alert.alert('Zahtjev je objavljen', `Fotografija nije poslana: ${photoError}`)
       nav.navigate('JobOffers', { jobId: job.id, title: job.title })
     } catch (e) {
@@ -125,7 +127,7 @@ export function NewJobScreen() {
       <PhotoButtons count={photos.length} onAdd={uris => setPhotos(list => [...list, ...uris].slice(0, MAX_PHOTOS))} />
       <Meta>Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</Meta>
       <Text style={s.label}>Grad</Text>
-      <Segments value={city ?? cities[0]} onChange={chooseCity} items={cities.map(c => [c, c])} />
+      <Segments value={city ?? cities[0]} onChange={setOtherCity} items={cities.map(c => [c, c])} />
       <Text style={s.label}>Kada vam odgovara</Text>
       <View style={s.wrap}>
         {(Object.keys(urgencyLabel) as Urgency[]).map(u => <Chip key={u} title={urgencyLabel[u]} on={urgency === u} onPress={() => setUrgency(u)} />)}

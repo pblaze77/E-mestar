@@ -11,14 +11,13 @@ import { useAuth } from '../useAuth'
 
 /** Postavke računa: profilna slika i osobni podaci klijenta ili majstora. */
 export default function SettingsPage() {
-  const { user, city, chooseCity, updateUser } = useAuth()
+  const { user, updateUser } = useAuth()
   const qc = useQueryClient()
   const [edits, setEdits] = useState<Partial<Record<'firstName' | 'lastName' | 'email' | 'city' | 'phone', string>>>({})
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   if (!user) return null
-  // Klijentu vrijedi grad odabran nakon prijave, isti kao u gornjoj traci.
-  const base = { firstName: user.firstName, lastName: user.lastName, email: user.email, city: (user.role === 'Client' && city) || user.city, phone: user.phone ?? '' }
+  const base = { firstName: user.firstName, lastName: user.lastName, email: user.email, city: user.city, phone: user.phone ?? '' }
   const form = { ...base, ...edits }
   const changed = (Object.keys(base) as (keyof typeof base)[]).some(k => form[k].trim() !== base[k])
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setEdits({ ...edits, [k]: e.target.value }); setMsg(null) }
@@ -44,7 +43,6 @@ export default function SettingsPage() {
     const saved = await run(() => put<User>('/auth/me', { ...form, phone: form.phone.trim() }), u =>
       u.pendingEmail && u.pendingEmail !== pendingBefore ? 'Podaci su spremljeni. Novi e-mail vrijedi kad ga potvrdite kodom.' : 'Podaci su spremljeni.')
     if (!saved) return
-    if (saved.role === 'Client' && isCity(form.city)) chooseCity(form.city)
     setEdits({})
   }
 

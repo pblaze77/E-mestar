@@ -42,6 +42,9 @@ public class AuthController : ApiControllerBase
     {
         if (req.Role == UserRole.Admin)
             return BadRequest(new { message = "Administratorski račun nije moguće registrirati." });
+        var city = req.City?.Trim() ?? "";
+        if (city.Length == 0 && req.Role == UserRole.Contractor)
+            return BadRequest(new { message = "Odaberite grad." });
         var email = EmailConfirmationService.Normalize(req.Email);
         if (await _db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { message = "Račun s tom e-mail adresom već postoji." });
@@ -52,7 +55,7 @@ public class AuthController : ApiControllerBase
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.Password),
             FirstName = req.FirstName.Trim(),
             LastName = req.LastName.Trim(),
-            City = req.City.Trim(),
+            City = city,
             Phone = string.IsNullOrEmpty(req.Phone) ? null : req.Phone,
             Role = req.Role
         };
@@ -120,18 +123,32 @@ public class AuthController : ApiControllerBase
         if (user is null) return NotFound();
         user.FirstName = req.FirstName.Trim();
         user.LastName = req.LastName.Trim();
-        if (!string.IsNullOrWhiteSpace(req.City))
-        {
-            var city = req.City.Trim();
-            // Područje rada koje je ostalo na gradu iz registracije prati promjenu grada; ručno upisano se ne dira.
-            if (user.ContractorProfile is { } profile && profile.ServiceArea == user.City) profile.ServiceArea = city;
-            user.City = city;
-        }
+        if (!string.IsNullOrWhiteSpace(req.City)) SetCity(user, req.City);
         user.Phone = string.IsNullOrEmpty(req.Phone) ? null : req.Phone;
         if (!string.IsNullOrWhiteSpace(req.Email)) await _emails.RequestChangeAsync(user, req.Email);
         await _db.SaveChangesAsync();
         return Ok(UserDto.From(user));
     });
+
+    /// <summary>Grad se pamti uz račun, pa vrijedi pri svakoj prijavi i na svim uređajima.</summary>
+    [Authorize]
+    [HttpPut("me/city")]
+    public Task<IActionResult> ChangeCity(ChangeCityRequest req) => Run(async () =>
+    {
+        var user = await _db.Users.Include(u => u.ContractorProfile).FirstOrDefaultAsync(u => u.Id == CurrentUserId);
+        if (user is null) return NotFound();
+        SetCity(user, req.City);
+        await _db.SaveChangesAsync();
+        return Ok(UserDto.From(user));
+    });
+
+    private static void SetCity(User user, string value)
+    {
+        var city = value.Trim();
+        // Područje rada koje je ostalo na gradu iz registracije prati promjenu grada; ručno upisano se ne dira.
+        if (user.ContractorProfile is { } profile && profile.ServiceArea == user.City) profile.ServiceArea = city;
+        user.City = city;
+    }
 
     /// <summary>Nova lozinka uz trenutačnu. Odjavljuje sve uređaje, a ovaj dobiva novu sesiju.</summary>
     [Authorize]

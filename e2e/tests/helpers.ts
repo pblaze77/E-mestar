@@ -18,7 +18,7 @@ export const unique = (text: string) => `${text} ${Date.now().toString(36).slice
 
 const baseURL = () => process.env.BASE_URL ?? 'https://localhost:8443'
 
-/** Prijava; klijent nakon nje bira grad. */
+/** Prijava; klijent zatim radi u zadanom gradu (odabere ga prvi put ili promijeni zapamćeni). */
 export async function login(page: Page, email: string, password = PASSWORD, city: 'Zagreb' | 'Split' = 'Split') {
   await page.goto('/prijava')
   await page.getByLabel('E-mail').fill(email)
@@ -29,6 +29,11 @@ export async function login(page: Page, email: string, password = PASSWORD, city
   await question.or(nav).waitFor()
   if (await question.isVisible()) await page.getByRole('button', { name: city, exact: true }).click()
   await nav.waitFor()
+  const remembered = page.locator('.city-select')
+  if (await remembered.count()) {
+    if (await remembered.inputValue() !== city) await remembered.selectOption(city)
+    await expect(remembered).toHaveValue(city)
+  }
 }
 
 /** Novi preglednički kontekst (zasebni kolačići) s prijavljenim korisnikom. */

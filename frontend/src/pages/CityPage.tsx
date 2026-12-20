@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BrandMark } from '../App'
 import { cities, inCity, type City } from '../city'
@@ -9,14 +10,27 @@ const landmark: Record<City, string> = {
   Split: 'M15 44V15h14v29M13 15h18M17 15V9h10v6M17 9l5-6 5 6M15 25h14M15 35h14M20 25v-4a2 2 0 0 1 4 0v4M20 35v-4a2 2 0 0 1 4 0v4M20 44v-4a2 2 0 0 1 4 0v4M1 44q2.5-3 5 0t5 0M33 44q2.5-3 5 0t5 0',
 }
 
-/** Klijent nakon prijave bira grad; prema njemu vidi majstore i objavljuje zahtjeve. */
+/** Klijent nakon registracije bira grad, koji se pamti uz račun; prema njemu vidi majstore i objavljuje zahtjeve. */
 export default function CityPage() {
   const { user, loading, chooseCity } = useAuth()
   const navigate = useNavigate()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const from = (useLocation().state as { from?: string } | null)?.from
   if (loading) return null
   if (!user) return <Navigate to="/prijava" replace />
   if (user.role !== 'Client') return <Navigate to="/" replace />
+
+  async function choose(c: City) {
+    setBusy(true); setError('')
+    try {
+      await chooseCity(c)
+      navigate(from ?? '/', { replace: true })
+    } catch (err) {
+      setError((err as Error).message); setBusy(false)
+    }
+  }
+
   return (
     <div className="auth-wrap">
       <div className="auth-card" style={{ maxWidth: 520 }}>
@@ -25,9 +39,10 @@ export default function CityPage() {
           <h1>U kojem ste gradu, {user.firstName}?</h1>
           <p>Prikazat ćemo vam majstore iz tog grada. Grad možete promijeniti u bilo kojem trenutku.</p>
         </div>
+        {error && <div className="error" role="alert">{error}</div>}
         <div className="seg">
           {cities.map(c => (
-            <button key={c} type="button" className="city-card" aria-label={c} onClick={() => { chooseCity(c); navigate(from ?? '/', { replace: true }) }}>
+            <button key={c} type="button" className="city-card" aria-label={c} disabled={busy} onClick={() => { void choose(c) }}>
               <svg width="84" height="88" viewBox="0 0 44 46" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={landmark[c]} /></svg>
               <b>{c}</b>
               <span>Majstori {inCity[c]}</span>

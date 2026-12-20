@@ -8,7 +8,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 
 | Zahtjev | Test | Zadano | Kada | Tada |
 |---|---|---|---|---|
-| Z1 Registracija i autentikacija | PT-01 | Posjetitelj nema račun | registrira se kao klijent, odjavi i ponovno prijavi | vidi stranicu „Moji zahtjevi” |
+| Z1 Registracija i autentikacija | PT-01 | Posjetitelj nema račun | registrira se kao klijent i odabere grad, odjavi se i ponovno prijavi, pa promijeni grad | vidi stranicu „Moji zahtjevi”; grad se pamti i ne bira ponovno |
 | | PT-02 | Postoji račun | prijavi se pogrešnom lozinkom | dobiva poruku o pogrešci i ostaje odjavljen |
 | Z2 Profil izvođača s opisom usluga i cjenikom | PT-03 | Novi majstor nema podataka u profilu | upiše opis, odabere uslugu i doda stavku cjenika | podaci ostaju spremljeni, a klijent ih vidi na javnom profilu i odande može otvoriti obrazac za zahtjev |
 | Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji | PT-04 | Klijent je prijavljen | objavi zahtjev | zahtjev je na njegovu popisu i uz njega stoji uobičajeni raspon cijena |
@@ -30,7 +30,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-21 | Razgovor ima 25 poruka | klijent ga otvori i odabere „Starije poruke” | prvo vidi 20 najnovijih, a nakon učitavanja starijih ostaje na istom mjestu u razgovoru |
 | | PT-22 | Klijent ima 22 razgovora s nepročitanim porukama | otvori „Poruke”, pa drugu stranicu i zadnji razgovor, i vrati se; zatim stigne nova poruka | na stranici je 12 razgovora, najnoviji su prvi; broj nepročitanih od početka obuhvaća sve razgovore i smanji se nakon otvaranja; povratak otvara drugu stranicu, a razgovor s novom porukom dolazi na vrh prve |
 | Dodatno (nije u prijavi teme) | PT-16 | Postoje zahtjevi i ponude iz različitih razdoblja | administrator otvori statistiku i promijeni razdoblje | brojke odgovaraju razdoblju i rastu nakon novog zahtjeva i ponude, a klijent nema pristup |
-| | PT-24 | Postoje majstori u Zagrebu i Splitu | klijent nakon prijave odabere Zagreb, pa ga promijeni u Split; administrator otvori majstore | klijent vidi samo majstore iz odabranog grada, a administrator iz oba, uz filtar po gradu |
+| | PT-24 | Postoje majstori u Zagrebu i Splitu | klijent odabere Zagreb, pa ga promijeni u Split; administrator otvori majstore | klijent vidi samo majstore iz odabranog grada, a administrator iz oba, uz filtar po gradu |
 | | PT-25 | Obnova sesije pri otvaranju stranice odgovara sporo | korisnik se prijavi prije nego što odgovor stigne | ostaje prijavljen |
 | | PT-26 | U Splitu je više od 12 majstora | klijent otvori drugu stranicu, pa profil majstora, i vrati se | opet je na drugoj stranici, a promjena grada vraća na prvu |
 | | PT-27 | Klijent je odabrao Split | upiše ime majstora bez kvačica, zatim ime majstora iz Zagreba, pa promijeni grad | nađe majstora i bez kvačica; majstor iz Zagreba prikaže se tek nakon promjene grada |

@@ -8,7 +8,9 @@ import { MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoPreview } from '../PhotoStrip'
 
 export default function NewJobPage() {
-  const { city, chooseCity } = useAuth()
+  const { city: home } = useAuth()
+  const [otherCity, setOtherCity] = useState<City | null>(null) // vrijedi samo za ovaj zahtjev
+  const city = otherCity ?? home
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
@@ -81,7 +83,7 @@ export default function NewJobPage() {
           <span className="hint">Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</span>
         </div>
         <label className="field">Lokacija
-          <select required value={city ?? ''} onChange={e => chooseCity(e.target.value as City)}>
+          <select required value={city ?? ''} onChange={e => setOtherCity(e.target.value as City)}>
             {cities.map(c => <option key={c}>{c}</option>)}
           </select>
         </label>

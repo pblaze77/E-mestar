@@ -75,7 +75,7 @@ let changes = 0
 let refreshing: Promise<AuthResponse | null> | null = null
 const expiredListeners = new Set<() => void>()
 
-try { localStorage.removeItem('erez.token') } catch { /* starije verzije čuvale su token ovdje */ }
+try { ['erez.token', 'emestar.grad'].forEach(k => localStorage.removeItem(k)) } catch { /* starije verzije čuvale su token i grad ovdje */ }
 
 export const session = {
   set(r: AuthResponse | null) {

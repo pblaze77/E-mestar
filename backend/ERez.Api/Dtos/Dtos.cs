@@ -3,12 +3,13 @@ using ERez.Api.Models;
 
 namespace ERez.Api.Dtos;
 
+/// <summary>Grad upisuje majstor; klijent ga može izostaviti i odabrati nakon registracije.</summary>
 public record RegisterRequest(
     [Required, EmailAddress, MaxLength(200)] string Email,
     [Required, MinLength(8)] string Password,
     [Required, MaxLength(100)] string FirstName,
     [Required, MaxLength(100)] string LastName,
-    [Required, MaxLength(100)] string City,
+    [MaxLength(100)] string? City,
     [Required, EnumDataType(typeof(UserRole), ErrorMessage = "Nepostojeća uloga.")] UserRole Role,
     [RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone);
 
@@ -26,6 +27,8 @@ public record UpdateAccountRequest(
     [MaxLength(100)] string? City,
     [RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone,
     [EmailAddress, MaxLength(200)] string? Email = null);
+
+public record ChangeCityRequest([Required, MaxLength(100)] string City);
 
 public record ConfirmEmailRequest([Required, RegularExpression("[0-9]{6}", ErrorMessage = "Kod ima šest znamenki.")] string Code);
 

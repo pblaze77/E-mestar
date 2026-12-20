@@ -125,6 +125,27 @@ public class AccessTests : IClassFixture<ApiFactory>
         Assert.True((await ana.GetFromJsonAsync<JobDto>($"/api/jobs/{job}", Json))!.HasReview);
     }
 
+    [Fact]
+    public async Task ClientCity_IsChosenAfterRegistration_AndRemembered()
+    {
+        var client = _factory.CreateClient();
+        object Data(string email, string role) => new { email, password = "Lozinka123!", firstName = "A", lastName = "B", role };
+        var contractor = await client.PostAsJsonAsync("/api/auth/register", Data($"g.{Guid.NewGuid():N}@primjer.hr", "Contractor"));
+        Assert.Equal(HttpStatusCode.BadRequest, contractor.StatusCode);
+        Assert.Contains("Odaberite grad.", await contractor.Content.ReadAsStringAsync());
+
+        var email = $"g.{Guid.NewGuid():N}@primjer.hr";
+        var auth = (await (await client.PostAsJsonAsync("/api/auth/register", Data(email, "Client"))).Content.ReadFromJsonAsync<AuthResponse>(Json))!;
+        Assert.Equal("", auth.User.City);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync("/api/auth/me/city", new { city = "Split" })).StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", auth.Token);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/auth/me/city", new { city = " " })).StatusCode);
+        (await client.PutAsJsonAsync("/api/auth/me/city", new { city = " Split " })).EnsureSuccessStatusCode();
+
+        var login = await _factory.CreateClient().PostAsJsonAsync("/api/auth/login", new { email, password = "Lozinka123!" });
+        Assert.Equal("Split", (await login.Content.ReadFromJsonAsync<AuthResponse>(Json))!.User.City);
+    }
+
     [Theory]
     [InlineData(99)]
     [InlineData(-1)]

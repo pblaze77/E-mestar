@@ -5,9 +5,9 @@ import type { City } from './city'
 export interface AuthState {
   user: User | null
   loading: boolean
-  /** Grad koji je klijent odabrao nakon prijave; null dok nije odabran. */
+  /** Grad zapamćen uz račun; null dok ga klijent ne odabere nakon registracije. */
   city: City | null
-  chooseCity: (city: City) => void
+  chooseCity: (city: City) => Promise<void>
   login: (email: string, password: string) => Promise<User>
   register: (data: Record<string, unknown>) => Promise<User>
   /** Nova lozinka kodom iz poruke; uspjeh ujedno prijavljuje. */
