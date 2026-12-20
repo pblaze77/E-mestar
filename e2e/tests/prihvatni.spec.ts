@@ -13,7 +13,9 @@ test.describe('Z1 Registracija i autentikacija', () => {
   test('PT-01 klijent se registrira, odjavi i ponovno prijavi', async ({ page }) => {
     const email = `iva.${Date.now()}@test.hr`
     await page.goto('/registracija')
-    await page.getByRole('button', { name: 'Klijent', exact: true }).click()
+    await page.getByRole('button', { name: 'Ja sam majstor' }).click()
+    await expect(page.getByLabel('Grad')).toBeVisible()
+    await page.getByRole('button', { name: 'Trebam majstora' }).click()
     await page.getByLabel('Ime', { exact: true }).fill('Iva')
     await page.getByLabel('Prezime').fill('Test')
     await page.getByLabel('E-mail').fill(email)

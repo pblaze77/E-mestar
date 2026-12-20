@@ -53,6 +53,8 @@ fotografija. Svi testovi prolaze.
 - Hookovi i pomoćne funkcije premješteni su iz datoteka s komponentama u `useAuth.ts`, `useRealtimeConnected.ts` i `prices.ts`.
 - Prikaz fotografija i obrazac „Moj profil” uređeni su prema novim pravilima za React. Za korisnika rade isto kao prije.
 
+- Pri registraciji se vrsta računa bira karticama „Trebam majstora” i „Ja sam majstor” (web i mobilna aplikacija).
+
 ## Mobilna aplikacija
 
 - Klijent i majstor mogu otvoriti račun i u mobilnoj aplikaciji, s istim podacima kao na webu. Nakon registracije upisuju kod iz poruke, a klijent to može i odgoditi.

@@ -1,19 +1,26 @@
 import { useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Role } from '../api'
 import { useAuth } from '../auth'
 import { cities, type City } from '../city'
+import { Icon, type IconName } from '../icons'
 import { useRootNavigation } from '../navigation'
 import { MIN_PASSWORD } from '../password'
-import { Button, Chip, colors, Field, Notice, PasswordField, s, Segments } from '../ui'
+import { Button, Chip, colors, Field, Meta, Notice, PasswordField, s } from '../ui'
+
+type AccountRole = Exclude<Role, 'Admin'>
+const roles: { value: AccountRole; title: string; text: string; icon: IconName }[] = [
+  { value: 'Client', title: 'Trebam majstora', text: 'Objavite što treba popraviti i usporedite ponude.', icon: 'house' },
+  { value: 'Contractor', title: 'Ja sam majstor', text: 'Pronađite poslove u blizini i šaljite ponude.', icon: 'wrench' },
+]
 
 /** Novi račun klijenta ili majstora, s istim podacima kao na webu. */
 export default function RegisterScreen() {
   const { register } = useAuth()
   const nav = useRootNavigation()
   const insets = useSafeAreaInsets()
-  const [role, setRole] = useState<Exclude<Role, 'Admin'>>('Client')
+  const [role, setRole] = useState<AccountRole>('Client')
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' })
   const [city, setCity] = useState<City | null>(null)
   const [error, setError] = useState('')
@@ -40,10 +47,19 @@ export default function RegisterScreen() {
     <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 40 }]}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.7, color: colors.text }}>Novi račun</Text>
-      <View style={{ gap: 6 }}>
-        <Text style={s.label}>Registriram se kao</Text>
-        <Segments items={[['Client', 'Klijent'], ['Contractor', 'Majstor']]} value={role} onChange={setRole} />
-      </View>
+      {roles.map(r => {
+        const on = role === r.value
+        return (
+          <Pressable key={r.value} accessibilityRole="button" accessibilityLabel={`${r.title}. ${r.text}`} accessibilityState={{ selected: on }} onPress={() => setRole(r.value)}
+            style={({ pressed }) => [s.card, { flexDirection: 'row', alignItems: 'center', gap: 16, borderWidth: 2 }, on && { borderColor: colors.accent, backgroundColor: colors.accentSoft }, pressed && { opacity: 0.6 }]}>
+            <Icon name={r.icon} color={on ? colors.accent : colors.muted} size={32} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.h3}>{r.title}</Text>
+              <Meta style={{ lineHeight: 20 }}>{r.text}</Meta>
+            </View>
+          </Pressable>
+        )
+      })}
       <Field label="Ime" value={form.firstName} onChangeText={set('firstName')} maxLength={100} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" />
       <Field label="Prezime" value={form.lastName} onChangeText={set('lastName')} maxLength={100} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" />
       <Field label="E-mail" value={form.email} onChangeText={set('email')} maxLength={200} keyboardType="email-address"
