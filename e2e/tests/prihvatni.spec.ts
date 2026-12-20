@@ -305,10 +305,12 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
 
     const client = await openAs(browser, users.ana)
     await client.page.goto(`/poruke/${job.id}/${ivan.id}`)
-    await expect(client.page.getByText('Broj telefona šaljete na vlastitu odgovornost.')).toBeVisible()
+    const system = client.page.locator('.bubble.system')
+    await expect(system).toContainText('Broj telefona šaljete na vlastitu odgovornost.')
     await client.page.getByLabel('Poruka').fill(text)
     await client.page.getByRole('button', { name: 'Pošalji' }).click()
     await expect(client.page.getByText(text)).toBeVisible()
+    await expect(system).toHaveCount(1)
 
     await expect(page.locator('.chat, main').getByText(text).first()).toBeVisible({ timeout: 4_000 })
     await client.context.close()
@@ -434,14 +436,17 @@ test.describe('Straničenje dugih popisa', () => {
 
     await login(page, client.email)
     await page.goto(`/poruke/${job.id}/${ivan.id}`)
-    const bubbles = page.locator('.bubble')
+    const bubbles = page.locator('.bubble:not(.system)')
+    const system = page.locator('.bubble.system')
     await expect(bubbles).toHaveCount(20)
     await expect(bubbles.last()).toContainText('br. 25.')
     await expect(bubbles.last()).toBeInViewport()
+    await expect(system).toHaveCount(0) // stoji na početku razgovora, koji još nije učitan
 
     await page.getByRole('button', { name: 'Starije poruke' }).click()
     await expect(bubbles).toHaveCount(25)
     await expect(bubbles.first()).toContainText('br. 1.')
+    await expect(system).toHaveCount(1)
     // pogled ostaje na poruci koja je prije bila prva
     await expect(page.locator('.bubble', { hasText: 'br. 6.' })).toBeInViewport()
     await expect(page.getByRole('button', { name: 'Starije poruke' })).toHaveCount(0)
@@ -484,7 +489,7 @@ test.describe('Straničenje razgovora', () => {
     await expect(page).toHaveURL(/\/poruke\/\d+\/\d+$/)
     await expect(list).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Ivan Babić' })).toBeVisible()
-    await expect(page.locator('.bubble')).toContainText('Pitanje 1.')
+    await expect(page.locator('.bubble:not(.system)')).toContainText('Pitanje 1.')
     await expect(nav.getByLabel('Nepročitano: 21')).toBeVisible()
 
     await page.goBack()

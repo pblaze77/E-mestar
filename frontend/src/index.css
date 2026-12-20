@@ -112,6 +112,8 @@ button, input, select, textarea { font: inherit; }
 .chat-body { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
 .bubble { max-width: 70%; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: #fff; border: 1px solid var(--border); line-height: 1.45; font-size: 15px; }
 .bubble.mine { align-self: flex-end; background: var(--accent); color: #fff; border-color: var(--accent); border-radius: 16px 16px 4px 16px; }
+.bubble.system { align-self: flex-start; background: var(--accent-soft); border-color: var(--accent-soft); }
+.bubble.system b { display: block; font-size: 13px; color: var(--accent); }
 .bubble time { display: block; font-size: 11px; opacity: .7; margin-top: 4px; }
 .load-more { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
 .pagination { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 24px; font-size: 14px; color: var(--muted); }
@@ -121,8 +123,7 @@ button, input, select, textarea { font: inherit; }
 .pagination button[aria-current] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pagination button:disabled { opacity: .45; cursor: not-allowed; }
 .chat-body .load-more { margin: 0 0 6px; }
-.chat-hint { margin: 0; padding: 10px 16px 0; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
-.chat-form { display: flex; gap: 8px; padding: 10px 12px 12px; }
+.chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
 .conversation { flex-direction: row; gap: 14px; align-items: center; text-decoration: none; color: inherit; }
 .conversation:hover { color: inherit; border-color: #a9b0bc; }
 .conversation.unread { border-color: var(--accent); }

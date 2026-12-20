@@ -15,7 +15,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-05 | Postoji zahtjev za električara u Velikoj Gorici | majstor filtrira po usluzi i mjestu | vidi zahtjev samo kad oba filtra odgovaraju |
 | | PT-15 | Klijent ima fotografiju kvara s upisanom lokacijom | priloži je uz novi zahtjev | majstor je vidi prije slanja ponude, lokacija je uklonjena, a drugi klijent nema pristup |
 | Z4 Slanje ponuda i komunikacija | PT-06 | Postoji otvoren zahtjev | majstor pošalje ponudu, a klijent je prihvati i poslije označi posao završenim | klijent uz ponudu vidi usporedbu s uobičajenom cijenom i potvrđuje prihvaćanje, a majstor vidi oznaku „Ponuda poslana” i poslije status „Prihvaćena” |
-| | PT-07 | Majstor ima otvoren razgovor | klijent pošalje poruku | poruka se majstoru prikaže bez osvježavanja stranice, a uz polje za pisanje stoji napomena o slanju broja telefona |
+| | PT-07 | Majstor ima otvoren razgovor | klijent pošalje poruku | poruka se majstoru prikaže bez osvježavanja stranice, a razgovor počinje jednom sistemskom porukom o slanju broja telefona |
 | | PT-08 | Zahtjev ima dvije ponude | jedan majstor povuče ponudu, a klijent otkaže zahtjev | povučena ponuda nestaje s popisa, zahtjev je otkazan |
 | | PT-17 | Majstor nije poslao ponudu, a klijent nije prijavljen | majstor pošalje pitanje, a klijent se poslije prijavi | klijent vidi broj nepročitanih poruka, otvori razgovor i odgovori |
 | Z5 Ocjenjivanje i recenzije | PT-09 | Posao je završen | klijent ostavi ocjenu i komentar | recenzija je na profilu majstora, a obrazac se više ne nudi |

@@ -9,12 +9,22 @@ import { Icon } from '../icons'
 import { useRealtimeConnected } from '../realtime'
 import type { RootStackParamList } from '../navigation'
 import { beforeFirst, loadNext, usePaged } from '../paging'
-import { colors, Empty, ListFooter, Loading, Meta, Notice, s } from '../ui'
+import { colors, ListFooter, Loading, Meta, Notice, s } from '../ui'
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>
 
 /** Dan poruke po vremenu uređaja, u obliku 2026-12-19. */
 const dayOf = (m: Message) => todayIso(new Date(m.sentAt))
+
+/** Sistemska poruka na početku razgovora; ne sprema se u bazu i ne broji kao nepročitana. */
+function SystemMessage() {
+  return (
+    <View style={{ alignSelf: 'flex-start', maxWidth: '80%', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, borderBottomLeftRadius: 6, backgroundColor: colors.accentSoft }}>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.accent }}>M Meštar</Text>
+      <Text style={{ color: colors.text, fontSize: 16, lineHeight: 22 }}>Broj telefona šaljete na vlastitu odgovornost.</Text>
+    </View>
+  )
+}
 
 /** Razgovor u okviru jednog zahtjeva. Nove poruke stižu kroz SignalR, a bez veze se dohvaćaju svakih 10 sekundi. */
 export default function ChatScreen({ route }: Props) {
@@ -58,9 +68,9 @@ export default function ChatScreen({ route }: Props) {
 
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + 44}>
-      {messages.length === 0 && (
+      {!thread.data && (
         <View style={s.content}>
-          {thread.data ? <Empty text="Još nema poruka. Napišite prvu." /> : thread.error ? <Notice text={(thread.error as Error).message} /> : <Loading />}
+          {thread.error ? <Notice text={(thread.error as Error).message} /> : <Loading />}
         </View>
       )}
       <FlatList
@@ -70,7 +80,7 @@ export default function ChatScreen({ route }: Props) {
         data={messages}
         keyExtractor={m => String(m.id)}
         onEndReached={loadNext(thread)}
-        ListFooterComponent={<ListFooter list={thread} />}
+        ListFooterComponent={thread.data && !thread.hasNextPage ? <SystemMessage /> : <ListFooter list={thread} />}
         renderItem={({ item: m, index }) => {
           const mine = m.senderId === user?.id
           const older = messages[index + 1]
@@ -93,10 +103,7 @@ export default function ChatScreen({ route }: Props) {
         }}
       />
       {error ? <View style={{ paddingHorizontal: 16 }}><Notice text={error} /></View> : null}
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
-        <Text style={{ fontSize: 13, color: colors.muted }}>Broj telefona šaljete na vlastitu odgovornost.</Text>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingTop: 8, paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10), backgroundColor: colors.card }}>
+      <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10), borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
         <TextInput value={text} onChangeText={setText} placeholder="Poruka" maxLength={2000} placeholderTextColor="#9aa1ad"
           style={[s.input, { flex: 1, height: 46, borderRadius: 23, backgroundColor: colors.bg }]} onSubmitEditing={send} returnKeyType="send" />
         <Pressable accessibilityRole="button" accessibilityLabel="Pošalji" disabled={!text.trim()} onPress={send}
