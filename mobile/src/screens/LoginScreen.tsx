@@ -17,8 +17,7 @@ export default function LoginScreen() {
   async function submit() {
     setError(''); setBusy(true)
     try {
-      const user = await login(email, password)
-      if (user.role === 'Admin') setError('Administracija je dostupna u web aplikaciji.')
+      await login(email, password)
     } catch (e) {
       setError((e as Error).message)
     } finally {

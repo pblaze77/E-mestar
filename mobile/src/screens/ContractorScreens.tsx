@@ -7,7 +7,7 @@ import {
   type Category, type ContractorProfile, type Job,
 } from '../api'
 import { useAuth } from '../auth'
-import { inCity } from '../city'
+import { cities, inCity, type City } from '../city'
 import { successHaptic } from '../haptics'
 import { ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
@@ -16,13 +16,16 @@ import { useDebounced, usePages } from '../paging'
 import { PhotoStrip } from '../photos'
 import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
-  PriceRangeBox, s, SearchField, Tag, usePriceRange,
+  PriceRangeBox, s, SearchField, Segments, Tag, usePriceRange,
 } from '../ui'
 import { VerificationCard } from './VerificationScreen'
 
-/** Pretraga majstora u odabranom gradu (klijent): usluga i dostupnost. */
+/** Pretraga majstora po usluzi i dostupnosti: klijent u svojem gradu, administrator u oba, uz filtar. */
 export function ContractorsScreen() {
-  const { city } = useAuth()
+  const { user, city: ownCity } = useAuth()
+  const isAdmin = user?.role === 'Admin'
+  const [cityFilter, setCityFilter] = useState<City | null>(null)
+  const city = isAdmin ? cityFilter : ownCity
   const nav = useRootNavigation()
   const [nameInput, setNameInput] = useState('')
   const name = useDebounced(nameInput.trim())
@@ -55,6 +58,7 @@ export function ContractorsScreen() {
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           <SearchField label="Ime majstora" value={nameInput} onChangeText={setNameInput} />
+          {isAdmin ? <Segments items={[['', 'Svi gradovi'], ...cities.map((c): [City, string] => [c, c])]} value={cityFilter ?? ''} onChange={value => setCityFilter(value || null)} /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             <Chip title="Danas" on={today} onPress={() => setToday(v => !v)} />
             <Chip title="Hitno" on={urgent} onPress={() => setUrgent(v => !v)} />

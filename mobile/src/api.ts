@@ -55,6 +55,16 @@ export interface Verification {
   businessType: BusinessType; businessName: string; oib: string; note: string | null
   status: VerificationStatus; submittedAt: string; reviewedAt: string | null; adminNote: string | null
 }
+export interface Statistics {
+  from: string; to: string; jobs: number; jobsWithOffer: number; offers: number; completedJobs: number
+  averageMinutesToFirstOffer: number | null
+  daily: { date: string; jobs: number }[]
+  categories: { categoryId: number; category: string; jobs: number; jobsWithOffer: number; offers: number; medianPrice: number | null }[]
+}
+export interface AdminReview {
+  id: number; contractorProfileId: number; contractorName: string; clientName: string; jobTitle: string
+  rating: number; comment: string; createdAt: string; isHidden: boolean; hiddenReason: string | null
+}
 export interface PriceRange {
   categoryId: number; category: string; city: string | null; cityOnly: boolean
   sampleSize: number; min: number; low: number; median: number; high: number; max: number

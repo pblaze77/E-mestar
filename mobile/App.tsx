@@ -15,6 +15,7 @@ import LoginScreen from './src/screens/LoginScreen'
 import RegisterScreen from './src/screens/RegisterScreen'
 import EditProfileScreen from './src/screens/EditProfileScreen'
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen'
+import { AdminReviewsScreen, AdminStatisticsScreen, AdminVerificationsScreen, usePendingCount } from './src/screens/AdminScreens'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
 import ConversationsScreen from './src/screens/ConversationsScreen'
@@ -118,13 +119,27 @@ function ContractorTabs() {
   )
 }
 
+function AdminTabs() {
+  const tabOptions = useTabOptions()
+  const pending = usePendingCount()
+  return (
+    <Tabs.Navigator screenOptions={{ ...tabOptions, headerRight: () => <SettingsButton /> }}>
+      <Tabs.Screen name="AdminVerifications" component={AdminVerificationsScreen} options={{ title: 'Provjere', tabBarIcon: icon('check'), tabBarBadge: pending || undefined }} />
+      <Tabs.Screen name="AdminReviews" component={AdminReviewsScreen} options={{ title: 'Recenzije', tabBarIcon: icon('star') }} />
+      <Tabs.Screen name="AdminStatistics" component={AdminStatisticsScreen} options={{ title: 'Statistika', tabBarIcon: icon('chart') }} />
+      <Tabs.Screen name="Contractors" component={ContractorsScreen} options={{ title: 'Majstori', tabBarIcon: icon('person') }} />
+    </Tabs.Navigator>
+  )
+}
+
+const tabsFor = { Client: ClientTabs, Contractor: ContractorTabs, Admin: AdminTabs }
+
 function Root() {
   const { user, loading, city, askCode } = useAuth()
   if (loading) return <Loading />
-  const signedIn = user && user.role !== 'Admin'
   return (
     <Stack.Navigator screenOptions={{ headerBackTitle: 'Natrag', headerTintColor: colors.accent, headerTitleStyle: { color: colors.text }, headerStyle: { backgroundColor: colors.bg }, headerShadowVisible: false }}>
-      {!signedIn ? (
+      {!user ? (
         <>
           <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
@@ -136,7 +151,7 @@ function Root() {
         <Stack.Screen name="ChooseCity" component={CityScreen} options={{ headerShown: false }} />
       ) : (
         <>
-          <Stack.Screen name="Tabs" component={user.role === 'Contractor' ? ContractorTabs : ClientTabs} options={{ headerShown: false }} />
+          <Stack.Screen name="Tabs" component={tabsFor[user.role]} options={{ headerShown: false }} />
           <Stack.Screen name="City" component={CityScreen} options={{ title: 'Promjena grada' }} />
           <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Postavke' }} />
           {user.role === 'Contractor' && <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ title: 'Uređivanje profila' }} />}

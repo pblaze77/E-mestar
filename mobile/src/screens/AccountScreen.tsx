@@ -72,7 +72,7 @@ export default function AccountScreen() {
           <Button small title={user.photoId ? 'Promijeni sliku' : 'Dodaj sliku'} disabled={busy} onPress={choosePhoto} />
           {user.photoId ? <Button small title="Ukloni sliku" disabled={busy} onPress={() => { void run(deleteAvatar, () => 'Slika je uklonjena.', setPhotoMsg) }} /> : null}
         </View>
-        <Meta style={{ textAlign: 'center' }}>{isContractor ? 'Sliku vide klijenti na vašem profilu, uz ponude i u razgovorima.' : 'Sliku vide majstori u razgovorima.'}</Meta>
+        {user.role === 'Admin' ? null : <Meta style={{ textAlign: 'center' }}>{isContractor ? 'Sliku vide klijenti na vašem profilu, uz ponude i u razgovorima.' : 'Sliku vide majstori u razgovorima.'}</Meta>}
       </View>
       {!user.emailConfirmed || user.pendingEmail ? (
         <Card>

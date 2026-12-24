@@ -57,6 +57,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Administrator se može prijaviti i u mobilnoj aplikaciji: obrađuje zahtjeve za provjeru, skriva recenzije, gleda statistiku i pretražuje majstore iz oba grada.
 - Majstor i u mobilnoj aplikaciji uređuje opis, područje rada, usluge, cjenik i dostupnost te šalje zahtjev za provjeru profila i prati njegovo stanje.
 - Klijent i majstor mogu otvoriti račun i u mobilnoj aplikaciji, s istim podacima kao na webu. Nakon registracije upisuju kod iz poruke, a klijent to može i odgoditi.
 - Majstori, poslovi i razgovori i ovdje su podijeljeni na stranice s brojevima.
