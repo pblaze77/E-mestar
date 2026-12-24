@@ -52,15 +52,12 @@ public class EmailCodeService
         {
             await _sender.SendAsync(to, $"{code} je vaš kod za E Meštar",
                 $"{title} {code}\n\nUpišite ga u aplikaciju E Meštar. Vrijedi {minutes} minuta.\n\n{ignore}",
-                $"""
-                <div style="font-family:Arial,sans-serif;max-width:440px;margin:0 auto;padding:24px;color:#14171f">
-                  <p style="font-size:20px;font-weight:700;color:#1d4ed8;margin:0 0 20px">E Meštar</p>
+                EmailLayout.Html($"""
                   <p style="font-size:16px;margin:0 0 12px">{title}</p>
                   <p style="font-size:34px;font-weight:700;letter-spacing:6px;background:#e8eefc;border-radius:12px;padding:16px;text-align:center;margin:0 0 16px">{code}</p>
                   <p style="font-size:15px;line-height:1.5;margin:0 0 12px">Upišite ga u aplikaciju. Vrijedi {minutes} minuta.</p>
                   <p style="font-size:13px;color:#5b6270;margin:0">{ignore}</p>
-                </div>
-                """);
+                """));
         }
         catch (Exception ex)
         {

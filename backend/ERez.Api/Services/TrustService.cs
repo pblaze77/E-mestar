@@ -66,17 +66,19 @@ public class TrustService
         await _db.SaveChangesAsync();
     }
 
-    /// <summary>Administrator ukida oznaku provjere, npr. ako se pokaže da podaci više ne vrijede.</summary>
-    public async Task RevokeAsync(int adminId, int contractorProfileId)
+    /// <summary>Administrator ukida oznaku provjere, npr. ako se pokaže da podaci više ne vrijede. Vraća false ako oznake već nema.</summary>
+    public async Task<bool> RevokeAsync(int adminId, int contractorProfileId)
     {
         await RequireAdmin(adminId);
         var profile = await _db.ContractorProfiles.Include(p => p.VerificationRequests)
             .FirstOrDefaultAsync(p => p.Id == contractorProfileId)
             ?? throw new BusinessRuleException("Profil ne postoji.", 404);
+        var wasVerified = profile.IsVerified;
         profile.IsVerified = false;
         foreach (var v in profile.VerificationRequests.Where(v => v.Status == VerificationStatus.Approved))
             v.Status = VerificationStatus.Revoked;
         await _db.SaveChangesAsync();
+        return wasVerified;
     }
 
     public async Task HideReviewAsync(int adminId, int reviewId, string reason)

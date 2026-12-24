@@ -785,6 +785,7 @@ test.describe('Z6 Pretraga izvođača prema dostupnosti i provjerenosti', () => 
     await admin.page.getByRole('button', { name: 'Odobreni' }).click()
     await card.getByRole('button', { name: 'Ukloni oznaku' }).click()
     await expect(admin.page.getByText('Oznaka provjere je uklonjena')).toBeVisible()
+    await expect(page.getByText('Administrator je uklonio oznaku', { exact: false })).toBeVisible() // obavijest uživo
     await expect(card).toHaveCount(0)
     await admin.page.getByRole('button', { name: 'Ukinuti' }).click()
     await expect(card).toBeVisible()

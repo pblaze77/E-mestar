@@ -20,6 +20,7 @@ public static class NotificationTypes
     public const string MessageReceived = "MessageReceived";
     public const string VerificationApproved = "VerificationApproved";
     public const string VerificationRejected = "VerificationRejected";
+    public const string VerificationRevoked = "VerificationRevoked";
 }
 
 /// <summary>

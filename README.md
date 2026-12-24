@@ -83,7 +83,7 @@ određuje Expo ne dira, nego se oni nadograđuju naredbom `npx expo install --fi
 - **Dostupnost majstora:** radni dani, primanje hitnih intervencija i razdoblje nedostupnosti. Pretraga majstora filtrira po danu (`availableOn`), hitnosti (`urgent`) i provjerenim profilima (`verifiedOnly`).
 - **Cjenik:** majstor objavljuje stavke (naziv, jedinica, cijena) za usluge koje nudi.
 - **Uobičajeni raspon cijena:** `GET /api/prices/range` računa medijan i kvartile iz dosadašnjih ponuda za istu vrstu posla u istom mjestu (ili na cijeloj platformi ako u mjestu nema barem 3 ponude). Klijent uz svaku ponudu vidi je li ispod, unutar ili iznad uobičajenog raspona.
-- **Provjera majstora:** majstor šalje naziv obrta ili tvrtke i OIB (bilo kojih 11 znamenki; kontrolna znamenka se ne provjerava), a administrator zahtjev odobrava ili odbija s obrazloženjem. Odobrenu oznaku može poslije ukinuti, a majstor tada može poslati novi zahtjev.
+- **Provjera majstora:** majstor šalje naziv obrta ili tvrtke i OIB (bilo kojih 11 znamenki; kontrolna znamenka se ne provjerava), a administrator zahtjev odobrava ili odbija s obrazloženjem. Odobrenu oznaku može poslije ukinuti, a majstor tada može poslati novi zahtjev. Odobrenje, odbijanje (s razlogom) i ukidanje majstoru stižu kao obavijest u otvorenoj aplikaciji i e-mailom.
 - **Moderiranje recenzija:** administrator može sakriti recenziju uz razlog; skrivena recenzija ne ulazi u prosječnu ocjenu.
 
 ## Tijek posla i obavijesti

@@ -15,10 +15,10 @@ public class AdminController : ApiControllerBase
 {
     private readonly AppDbContext _db;
     private readonly TrustService _trust;
-    private readonly INotifier _notify;
+    private readonly VerificationNotifier _notify;
     private readonly StatisticsService _statistics;
 
-    public AdminController(AppDbContext db, TrustService trust, INotifier notify, StatisticsService statistics)
+    public AdminController(AppDbContext db, TrustService trust, VerificationNotifier notify, StatisticsService statistics)
     {
         _db = db;
         _trust = trust;
@@ -30,13 +30,6 @@ public class AdminController : ApiControllerBase
     [HttpGet("statistics")]
     public Task<IActionResult> Statistics([FromQuery] int days = 30) =>
         Run(async () => Ok(await _statistics.GetAsync(days)));
-
-    private async Task NotifyContractor(int requestId, string type, string text)
-    {
-        var userId = await _db.VerificationRequests.Where(v => v.Id == requestId)
-            .Select(v => v.ContractorProfile.UserId).FirstAsync();
-        await _notify.SendAsync(userId, new Notification(type, text));
-    }
 
     /// <summary>Zahtjevi za provjeru; bez parametra status vraća one koji čekaju obradu.</summary>
     [HttpGet("verifications")]
@@ -53,7 +46,7 @@ public class AdminController : ApiControllerBase
     public Task<IActionResult> Approve(int id) => Run(async () =>
     {
         await _trust.ApproveAsync(CurrentUserId, id);
-        await NotifyContractor(id, NotificationTypes.VerificationApproved, "Vaš profil je provjeren. Klijenti sada vide oznaku provjerenog majstora.");
+        await _notify.ApprovedAsync(id);
         return NoContent();
     });
 
@@ -61,14 +54,14 @@ public class AdminController : ApiControllerBase
     public Task<IActionResult> Reject(int id, RejectVerificationRequest req) => Run(async () =>
     {
         await _trust.RejectAsync(CurrentUserId, id, req.Note);
-        await NotifyContractor(id, NotificationTypes.VerificationRejected, $"Zahtjev za provjeru je odbijen: {req.Note.Trim()}");
+        await _notify.RejectedAsync(id, req.Note.Trim());
         return NoContent();
     });
 
     [HttpPost("contractors/{profileId:int}/revoke-verification")]
     public Task<IActionResult> Revoke(int profileId) => Run(async () =>
     {
-        await _trust.RevokeAsync(CurrentUserId, profileId);
+        if (await _trust.RevokeAsync(CurrentUserId, profileId)) await _notify.RevokedAsync(profileId);
         return NoContent();
     });
 

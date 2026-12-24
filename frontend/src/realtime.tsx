@@ -16,6 +16,7 @@ function invalidate(qc: QueryClient, n: Notification) {
       return Promise.all([qc.invalidateQueries({ queryKey: ['messages'] }), qc.invalidateQueries({ queryKey: ['conversations'] })])
     case 'VerificationApproved':
     case 'VerificationRejected':
+    case 'VerificationRevoked':
       return Promise.all([qc.invalidateQueries({ queryKey: ['verification'] }), qc.invalidateQueries({ queryKey: ['contractor'] })])
     default:
       return Promise.all([

@@ -23,10 +23,11 @@ namespace ERez.Tests;
 /// Pokreće cijeli API nad zasebnom PostgreSQL bazom (erez_test).
 /// Connection string se može promijeniti varijablom okruženja EREZ_TEST_DB.
 /// </summary>
-/// <summary>Umjesto slanja pamti zadnji kod za svaku adresu.</summary>
+/// <summary>Umjesto slanja pamti poruke i zadnji kod za svaku adresu.</summary>
 public class FakeEmailSender : IEmailSender
 {
     public ConcurrentDictionary<string, string> Codes { get; } = new();
+    public ConcurrentQueue<(string To, string Subject, string Text, string Html)> Messages { get; } = new();
     public int Sent;
     public bool Fails { get; set; }
 
@@ -34,7 +35,9 @@ public class FakeEmailSender : IEmailSender
     {
         if (Fails) throw new SmtpException("Poslužitelj nije dostupan.");
         Interlocked.Increment(ref Sent);
+        Messages.Enqueue((to, subject, text, html));
         var code = subject.Split(' ')[0];
+        if (!code.All(char.IsAsciiDigit)) return Task.CompletedTask; // obavijest, a ne kod
         Codes[to] = code;
         Assert.Contains(code, text);
         Assert.Contains(code, html);
