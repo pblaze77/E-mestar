@@ -114,6 +114,8 @@ public class AppDbContext : DbContext
                 .HasForeignKey(j => j.ClientId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(j => j.ServiceCategory).WithMany()
                 .HasForeignKey(j => j.ServiceCategoryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(j => j.DirectContractor).WithMany()
+                .HasForeignKey(j => j.DirectContractorId).OnDelete(DeleteBehavior.SetNull);
             e.Property(j => j.Title).HasMaxLength(150);
             e.Property(j => j.Description).HasMaxLength(2000);
             e.Property(j => j.City).HasMaxLength(100);

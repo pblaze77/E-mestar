@@ -12,6 +12,7 @@ export type RootStackParamList = {
   Account: undefined
   EditProfile: undefined
   Verification: undefined
+  DirectJob: { profileId: number; name: string }
   JobOffers: { jobId: number; title: string }
   ContractorProfile: { profileId: number; name: string }
   Chat: { jobId: number; userId: number; name: string }

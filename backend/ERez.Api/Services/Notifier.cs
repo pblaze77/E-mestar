@@ -11,6 +11,8 @@ public record Notification(string Type, string Text, int? JobId = null, int? Fro
 
 public static class NotificationTypes
 {
+    public const string JobPosted = "JobPosted";
+    public const string JobDeclined = "JobDeclined";
     public const string OfferReceived = "OfferReceived";
     public const string OfferWithdrawn = "OfferWithdrawn";
     public const string OfferAccepted = "OfferAccepted";

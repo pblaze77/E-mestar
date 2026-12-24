@@ -493,6 +493,60 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await client.context.close()
   })
 
+  test('PT-36 zahtjev upućen jednom majstoru drugi vide tek kad ga klijent objavi svima', async ({ page, browser }) => {
+    const title = unique('Zahtjev samo za Ivana')
+    const ivan = await openAs(browser, users.ivan)
+    await ivan.page.goto('/poslovi')
+    await expect(ivan.page.locator('.live-dot.on')).toBeVisible()
+
+    const profileId = (await (await (await apiAs(users.ivan)).api.get('/api/contractors/me')).json()).id as number
+    await login(page, users.ana)
+    await page.goto(`/majstori/${profileId}`)
+    await page.getByRole('link', { name: 'Pošalji zahtjev ovom majstoru' }).click()
+    await expect(page.locator('.direct')).toContainText('Zahtjev vidi samo Ivan Babić.')
+    await page.getByRole('button', { name: 'Vodoinstalater', exact: true }).click()
+    await page.getByLabel('Naslov').fill(title)
+    await page.getByLabel('Opis problema').fill('Treba mi baš ovaj majstor.')
+    await page.getByLabel('Ulica i kućni broj').fill('Ulica slobode 5')
+    await page.getByRole('button', { name: 'Pošalji zahtjev' }).click()
+    await expect(page).toHaveURL(/\/zahtjevi\/\d+$/)
+    await expect(page.locator('.direct')).toContainText('Zahtjev vidi samo Ivan Babić.')
+
+    // obavijest i zahtjev stižu bez osvježavanja, a drugi majstor ga ne vidi
+    await expect(ivan.page.locator('.toast', { hasText: title })).toContainText('šalje zahtjev samo vama')
+    const marko = await openAs(browser, users.marko)
+    await marko.page.goto('/poslovi')
+    await marko.page.getByLabel('Pretraga').fill(title)
+    await expect(marko.page.getByText('Nema otvorenih poslova za odabrane filtre.')).toBeVisible()
+
+    const card = ivan.page.locator('article.card', { hasText: title })
+    await expect(card).toContainText('Samo vama')
+    ivan.page.once('dialog', d => d.accept())
+    await card.getByRole('button', { name: 'Odbij' }).click()
+    await expect(card).toHaveCount(0)
+
+    await expect(page.locator('.direct')).toContainText('Ivan Babić ne može preuzeti ovaj posao.')
+    await page.getByRole('button', { name: 'Objavi svima' }).click()
+    await expect(page.getByText('Zahtjev sada vide svi majstori.')).toBeVisible()
+    await expect(marko.page.locator('article.card', { hasText: title })).toBeVisible()
+    await ivan.context.close()
+    await marko.context.close()
+  })
+
+  test('PT-37 majstor u postavkama isključuje e-mail o novim poslovima', async ({ page }) => {
+    await login(page, await apiRegister('Contractor'))
+    await page.goto('/postavke')
+    const emails = page.getByLabel('Šalji mi e-mail o novim poslovima')
+    const save = page.locator('form.card').getByRole('button', { name: 'Spremi' }).first()
+    await expect(emails).toBeChecked()
+    await expect(save).toBeDisabled()
+    await emails.uncheck()
+    await save.click()
+    await expect(page.getByText('Podaci su spremljeni.')).toBeVisible()
+    await page.reload()
+    await expect(emails).not.toBeChecked()
+  })
+
   test('PT-07 poruka klijenta stiže majstoru bez osvježavanja stranice', async ({ page, browser }) => {
     const ana = await apiAs(users.ana)
     const ivan = await apiAs(users.ivan)

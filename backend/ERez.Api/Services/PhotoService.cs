@@ -43,7 +43,7 @@ public class PhotoService
             .Select(p => (bool?)(role == UserRole.Admin
                 || p.JobRequest.ClientId == userId
                 || (role == UserRole.Contractor
-                    && (p.JobRequest.Status == JobStatus.Open || p.JobRequest.Offers.Any(o => o.ContractorId == userId)))))
+                    && ((p.JobRequest.Status == JobStatus.Open && (!p.JobRequest.IsDirect || p.JobRequest.DirectContractorId == userId)) || p.JobRequest.Offers.Any(o => o.ContractorId == userId)))))
             .FirstOrDefaultAsync()
             ?? throw new BusinessRuleException("Fotografija nije pronađena.", 404);
         if (!allowed) throw new BusinessRuleException("Nemate pristup ovoj fotografiji.", 403);

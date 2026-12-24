@@ -15,12 +15,14 @@ public class JobsController : ApiControllerBase
     private readonly AppDbContext _db;
     private readonly MarketplaceService _market;
     private readonly INotifier _notify;
+    private readonly JobAnnouncer _announcer;
 
-    public JobsController(AppDbContext db, MarketplaceService market, INotifier notify)
+    public JobsController(AppDbContext db, MarketplaceService market, INotifier notify, JobAnnouncer announcer)
     {
         _db = db;
         _market = market;
         _notify = notify;
+        _announcer = announcer;
     }
 
     [AllowAnonymous]
@@ -39,6 +41,7 @@ public class JobsController : ApiControllerBase
         [FromQuery] int skip = 0, [FromQuery] int take = Paging.DefaultSize)
     {
         var query = _db.JobRequests.Where(j => j.Status == JobStatus.Open);
+        if (!User.IsInRole(nameof(UserRole.Admin))) query = query.Where(j => !j.IsDirect); // upućeni su na zasebnom popisu
         if (categoryId is not null) query = query.Where(j => j.ServiceCategoryId == categoryId);
         if (!string.IsNullOrWhiteSpace(city)) query = query.Where(j => EF.Functions.ILike(j.City, $"%{city.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(q))
@@ -46,6 +49,18 @@ public class JobsController : ApiControllerBase
         var total = await query.CountAsync();
         var page = query.OrderByDescending(j => j.CreatedAt).ThenByDescending(j => j.Id).Skip(Math.Max(skip, 0));
         return (await Project(page).ToPageAsync(take)) with { Total = total };
+    }
+
+    /// <summary>Zahtjevi upućeni samo trenutnom majstoru, koji čekaju njegovu ponudu ili odbijanje.</summary>
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [HttpGet("jobs/direct")]
+    public async Task<IEnumerable<JobDto>> Direct()
+    {
+        var me = CurrentUserId;
+        return await Project(_db.JobRequests
+            .Where(j => j.Status == JobStatus.Open && j.DirectContractorId == me && !j.DirectDeclined
+                && !j.Offers.Any(o => o.ContractorId == me && o.Status != OfferStatus.Withdrawn))
+            .OrderByDescending(j => j.CreatedAt)).ToListAsync();
     }
 
     [HttpGet("jobs/mine")]
@@ -65,8 +80,30 @@ public class JobsController : ApiControllerBase
     public Task<IActionResult> Create(CreateJobRequest req) => Run(async () =>
     {
         var job = await _market.CreateJobAsync(CurrentUserId, req);
+        await _announcer.AnnounceAsync(job.Id);
         var dto = await Project(_db.JobRequests.Where(j => j.Id == job.Id)).FirstAsync();
         return CreatedAtAction(nameof(Get), new { id = job.Id }, dto);
+    });
+
+    /// <summary>Majstor odbija zahtjev upućen samo njemu; klijent ga tada može objaviti svima.</summary>
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [HttpPost("jobs/{id:int}/decline")]
+    public Task<IActionResult> Decline(int id) => Run(async () =>
+    {
+        var job = await _market.DeclineJobAsync(CurrentUserId, id);
+        await _notify.SendAsync(job.ClientId, new Notification(NotificationTypes.JobDeclined,
+            $"Majstor ne može preuzeti „{job.Title}”. Zahtjev možete objaviti svima.", job.Id, CurrentUserId));
+        return NoContent();
+    });
+
+    /// <summary>Zahtjev upućen jednom majstoru od sada vide svi.</summary>
+    [Authorize(Roles = nameof(UserRole.Client))]
+    [HttpPost("jobs/{id:int}/publish")]
+    public Task<IActionResult> Publish(int id) => Run(async () =>
+    {
+        var previous = await _market.PublishJobAsync(CurrentUserId, id);
+        await _announcer.AnnounceAsync(id, previous);
+        return NoContent();
     });
 
     [Authorize(Roles = nameof(UserRole.Client))]
@@ -223,5 +260,6 @@ public class JobsController : ApiControllerBase
         j.ClientId == CurrentUserId || (j.Status != JobStatus.Cancelled && j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status == OfferStatus.Accepted)) ? j.Address : null,
         j.ClientId == CurrentUserId || j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status == OfferStatus.Accepted) ? j.VisitAt : null,
         j.ClientId == CurrentUserId || j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status == OfferStatus.Accepted) ? j.ProposedVisitAt : null,
-        j.VisitProposedByClient));
+        j.VisitProposedByClient, j.IsDirect, j.DirectDeclined,
+        j.DirectContractor != null ? j.DirectContractor.FirstName + " " + j.DirectContractor.LastName : null));
 }

@@ -174,6 +174,15 @@ namespace ERez.Api.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<int?>("DirectContractorId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("DirectDeclined")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDirect")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PaymentMethod")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -209,6 +218,8 @@ namespace ERez.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("DirectContractorId");
 
                     b.HasIndex("ServiceCategoryId");
 
@@ -511,6 +522,9 @@ namespace ERez.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("JobEmails")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -680,6 +694,11 @@ namespace ERez.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ERez.Api.Models.User", "DirectContractor")
+                        .WithMany()
+                        .HasForeignKey("DirectContractorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ERez.Api.Models.ServiceCategory", "ServiceCategory")
                         .WithMany()
                         .HasForeignKey("ServiceCategoryId")
@@ -687,6 +706,8 @@ namespace ERez.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Client");
+
+                    b.Navigation("DirectContractor");
 
                     b.Navigation("ServiceCategory");
                 });

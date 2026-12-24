@@ -51,6 +51,14 @@ public class AccountDeletionService
                 ? $"Majstor je izbrisao račun. Zahtjev „{o.Title}” ponovno je otvoren za ponude."
                 : $"Majstor je izbrisao račun, pa je njegova ponuda za „{o.Title}” uklonjena.", o.JobRequestId))).ToList();
 
+            // Zahtjevi upućeni samo njemu ne smiju time postati vidljivi svima; klijent odlučuje hoće li ih objaviti.
+            var answered = affected.Select(o => o.JobRequestId).ToList();
+            var direct = await _db.JobRequests.Where(j => j.DirectContractorId == userId && j.Status == JobStatus.Open && !j.DirectDeclined && !answered.Contains(j.Id))
+                .Select(j => new { j.ClientId, j.Id, j.Title }).ToListAsync();
+            notices.AddRange(direct.Select(j => (j.ClientId, new Notification(NotificationTypes.JobDeclined,
+                $"Majstor je izbrisao račun. Zahtjev „{j.Title}” možete objaviti svima.", j.Id))));
+            await _db.JobRequests.Where(j => j.DirectContractorId == userId).ExecuteUpdateAsync(u => u.SetProperty(j => j.DirectDeclined, true));
+
             var reopened = affected.Where(o => o.Accepted).Select(o => o.JobRequestId).ToList();
             await _db.JobRequests.Where(j => reopened.Contains(j.Id)).ExecuteUpdateAsync(u => u
                 .SetProperty(j => j.Status, JobStatus.Open)

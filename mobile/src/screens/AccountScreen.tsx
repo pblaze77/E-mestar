@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { put, type User } from '../api'
 import { useAuth } from '../auth'
@@ -9,13 +9,14 @@ import { ConfirmEmail } from '../ConfirmEmail'
 import { DeleteAccount } from '../DeleteAccount'
 import { successHaptic } from '../haptics'
 import { changeAvatar, deleteAvatar } from '../photos'
-import { Avatar, Button, Card, Chip, Field, Meta, Notice, s } from '../ui'
+import { Avatar, Button, Card, Chip, colors, Field, Meta, Notice, s } from '../ui'
 
 /** Postavke klijenta i majstora: profilna slika, osobni podaci i odjava. */
 export default function AccountScreen() {
   const { user, updateUser, logout } = useAuth()
   const qc = useQueryClient()
   const [edits, setEdits] = useState<Partial<Record<'firstName' | 'lastName' | 'email' | 'city' | 'phone', string>>>({})
+  const [jobEmails, setJobEmails] = useState<boolean | null>(null) // null dok nije promijenjeno
   const [photoMsg, setPhotoMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -25,6 +26,7 @@ export default function AccountScreen() {
   const base = { firstName: user.firstName, lastName: user.lastName, email: user.email, city: user.city, phone: user.phone ?? '' }
   const form = { ...base, ...edits }
   const changed = (Object.keys(base) as (keyof typeof base)[]).some(k => form[k].trim() !== base[k])
+    || (jobEmails !== null && jobEmails !== user.jobEmails)
   const set = (k: keyof typeof form) => (value: string) => { setEdits(e => ({ ...e, [k]: value })); setMsg(null) }
 
   async function run(action: () => Promise<User | null>, text: (saved: User) => string, show: typeof setMsg) {
@@ -49,10 +51,10 @@ export default function AccountScreen() {
     if (!form.firstName.trim() || !form.lastName.trim()) { setMsg({ ok: false, text: 'Upišite ime i prezime.' }); return }
     if (!form.email.trim()) { setMsg({ ok: false, text: 'Upišite e-mail.' }); return }
     const pendingBefore = user?.pendingEmail
-    const saved = await run(() => put<User>('/auth/me', { ...form, email: form.email.trim(), phone: form.phone.trim() }), u =>
+    const saved = await run(() => put<User>('/auth/me', { ...form, email: form.email.trim(), phone: form.phone.trim(), jobEmails: jobEmails ?? user?.jobEmails }), u =>
       u.pendingEmail && u.pendingEmail !== pendingBefore ? 'Podaci su spremljeni. Novi e-mail vrijedi kad ga potvrdite kodom na vrhu zaslona.' : 'Podaci su spremljeni.', setMsg)
     if (!saved) return
-    setEdits({})
+    setEdits({}); setJobEmails(null)
   }
 
   const pickPhoto = (source: 'camera' | 'gallery') => { void run(() => changeAvatar(source), () => 'Slika je spremljena.', setPhotoMsg) }
@@ -96,6 +98,13 @@ export default function AccountScreen() {
         <Field label="Broj telefona" value={form.phone} onChangeText={set('phone')} maxLength={50} placeholder="npr. 091 234 5678"
           keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
         <Meta>Nije obavezno. Drugi korisnici ga ne vide.</Meta>
+        {isContractor ? (
+          <View style={s.row}>
+            <Text style={[s.body, { flex: 1 }]}>Šalji mi e-mail o novim poslovima</Text>
+            <Switch accessibilityLabel="Šalji mi e-mail o novim poslovima" value={jobEmails ?? user.jobEmails} trackColor={{ true: colors.accent }}
+              onValueChange={v => { setJobEmails(v); setMsg(null) }} />
+          </View>
+        ) : null}
         {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
         <Button title={busy ? 'Spremanje…' : 'Spremi'} primary disabled={busy || !changed} onPress={() => { void save() }} />
       </Card>

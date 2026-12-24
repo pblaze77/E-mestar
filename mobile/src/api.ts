@@ -14,7 +14,7 @@ export type JobStatus = 'Open' | 'InProgress' | 'Completed' | 'Cancelled'
 export type OfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Withdrawn'
 export type PriceUnit = 'Fixed' | 'PerHour' | 'PerSquareMeter' | 'PerPiece'
 
-export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null; photoId: string | null; emailConfirmed: boolean; pendingEmail: string | null }
+export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null; photoId: string | null; emailConfirmed: boolean; pendingEmail: string | null; jobEmails: boolean }
 export interface AuthResponse { token: string; user: User; expiresAt: string; refreshToken?: string | null }
 export interface Category { id: number; name: string }
 export interface Job {
@@ -22,6 +22,8 @@ export interface Job {
   serviceCategoryId: number; serviceCategory: string; clientId: number; clientName: string
   createdAt: string; offerCount: number; cancelReason: string | null; photoIds: number[]; hasReview: boolean; hasMyOffer: boolean; clientPhotoId: string | null
   address: string | null; visitAt: string | null; proposedVisitAt: string | null; visitProposedByClient: boolean
+  /** upućen samo jednom majstoru; ime je prazno ako je izbrisao račun */
+  isDirect: boolean; directDeclined: boolean; directContractorName: string | null
 }
 export interface MyOffer {
   id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; paymentMethod: PaymentMethod; jobStatus: JobStatus

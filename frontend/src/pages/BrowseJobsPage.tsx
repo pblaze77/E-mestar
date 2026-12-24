@@ -33,6 +33,7 @@ export default function BrowseJobsPage() {
   if (q) params.set('q', q)
   const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
   const shown = jobs.data?.items
+  const direct = useQuery({ queryKey: ['jobs', 'direct'], queryFn: () => api<Job[]>('/jobs/direct') })
 
   async function send(jobId: number) {
     setMsg(null)
@@ -46,6 +47,57 @@ export default function BrowseJobsPage() {
     }
   }
 
+  async function decline(j: Job) {
+    if (!window.confirm(`Odbiti zahtjev „${j.title}”? ${j.clientName} će ga moći objaviti drugim majstorima.`)) return
+    setMsg(null)
+    try {
+      await post(`/jobs/${j.id}/decline`)
+      setMsg({ ok: true, text: 'Zahtjev je odbijen.' })
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message })
+    }
+    await qc.invalidateQueries({ queryKey: ['jobs'] })
+  }
+
+  const card = (j: Job) => (
+    <article key={j.id} className="card">
+      <div className="row">
+        <span className="tag">{j.serviceCategory}</span>
+        {j.isDirect ? <span className="tag ok">Samo vama</span> : <span className="meta">{timeAgo(j.createdAt)}</span>}
+      </div>
+      <h3>{j.title}</h3>
+      <p className="desc">{j.description}</p>
+      <PhotoStrip ids={j.photoIds} />
+      <span className="meta" style={j.urgency === 'Urgent' ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>
+        {j.city} · {urgencyLabel[j.urgency]} · {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
+      </span>
+      <span className="meta">{paymentText(j.paymentMethod)}</span>
+      {openId === j.id ? (
+        <div className="form" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
+          <OfferRangeHint job={j} />
+          <label className="field">Cijena (€)
+            <input type="number" min={1} step="0.01" value={offer.price} onChange={e => setOffer({ ...offer, price: e.target.value })} />
+          </label>
+          <VisitInput label="Kada možete doći" value={offer.visitAt} onChange={visitAt => setOffer({ ...offer, visitAt })} />
+          <label className="field">Napomena
+            <textarea maxLength={1000} value={offer.note} onChange={e => setOffer({ ...offer, note: e.target.value })} placeholder="Što je uključeno u cijenu" />
+          </label>
+          <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <button className="btn small" onClick={() => setOpenId(null)}>Odustani</button>
+            <button className="btn small primary" disabled={!offer.price || !offer.visitAt} onClick={() => send(j.id)}>Pošalji ponudu</button>
+          </div>
+        </div>
+      ) : (
+        <div className="card-foot">
+          <span style={{ display: 'flex', gap: 16 }}><Link to={`/poruke/${j.id}/${j.clientId}`}>Poruke</Link>{j.isDirect && <button className="link-btn" style={{ color: 'var(--danger)' }} onClick={() => decline(j)}>Odbij</button>}</span>
+          {j.hasMyOffer
+            ? <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="tag ok" style={{ alignSelf: 'center' }}>Ponuda poslana</span><Link to="/moje-ponude">Moje ponude</Link></span>
+            : <button className="btn small primary" onClick={() => { setOpenId(j.id); setMsg(null) }}>Pošalji ponudu</button>}
+        </div>
+      )}
+    </article>
+  )
+
   return (
     <>
       <div className="page-head">
@@ -55,6 +107,13 @@ export default function BrowseJobsPage() {
         </div>
         {total > 0 && <span className="eyebrow">{total} {plural(total, 'posao', 'posla', 'poslova')}{pages > 1 && `, stranica ${page} od ${pages}`}</span>}
       </div>
+      {msg && <div className={msg.ok ? 'success' : 'error'} style={{ marginBottom: 16 }}>{msg.text}</div>}
+      {direct.data && direct.data.length > 0 && (
+        <section style={{ marginBottom: 26 }}>
+          <h2 style={{ fontSize: 20, marginBottom: 12 }}>Zahtjevi samo za vas ({direct.data.length})</h2>
+          <div className="grid">{direct.data.map(card)}</div>
+        </section>
+      )}
       <div className="filters">
         <input type="search" aria-label="Pretraga" placeholder="Pretražite poslove" value={q} onChange={e => setQ(e.target.value)} />
         <select aria-label="Vrsta usluge" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
@@ -63,48 +122,10 @@ export default function BrowseJobsPage() {
         </select>
         <input aria-label="Lokacija" placeholder="Lokacija" value={city} onChange={e => setCity(e.target.value)} style={{ flex: '0 1 200px' }} />
       </div>
-      {msg && <div className={msg.ok ? 'success' : 'error'} style={{ marginBottom: 16 }}>{msg.text}</div>}
       {jobs.error && <div className="error" role="alert">{(jobs.error as Error).message}</div>}
       {shown?.length === 0 && <div className="empty">Nema otvorenih poslova za odabrane filtre.</div>}
       <div className="grid">
-        {shown?.map(j => (
-          <article key={j.id} className="card">
-            <div className="row">
-              <span className="tag">{j.serviceCategory}</span>
-              <span className="meta">{timeAgo(j.createdAt)}</span>
-            </div>
-            <h3>{j.title}</h3>
-            <p className="desc">{j.description}</p>
-            <PhotoStrip ids={j.photoIds} />
-            <span className="meta" style={j.urgency === 'Urgent' ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>
-              {j.city} · {urgencyLabel[j.urgency]} · {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
-            </span>
-            <span className="meta">{paymentText(j.paymentMethod)}</span>
-            {openId === j.id ? (
-              <div className="form" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
-                <OfferRangeHint job={j} />
-                <label className="field">Cijena (€)
-                  <input type="number" min={1} step="0.01" value={offer.price} onChange={e => setOffer({ ...offer, price: e.target.value })} />
-                </label>
-                <VisitInput label="Kada možete doći" value={offer.visitAt} onChange={visitAt => setOffer({ ...offer, visitAt })} />
-                <label className="field">Napomena
-                  <textarea maxLength={1000} value={offer.note} onChange={e => setOffer({ ...offer, note: e.target.value })} placeholder="Što je uključeno u cijenu" />
-                </label>
-                <div className="row" style={{ justifyContent: 'flex-end' }}>
-                  <button className="btn small" onClick={() => setOpenId(null)}>Odustani</button>
-                  <button className="btn small primary" disabled={!offer.price || !offer.visitAt} onClick={() => send(j.id)}>Pošalji ponudu</button>
-                </div>
-              </div>
-            ) : (
-              <div className="card-foot">
-                <Link to={`/poruke/${j.id}/${j.clientId}`}>Poruke</Link>
-                {j.hasMyOffer
-                  ? <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="tag ok" style={{ alignSelf: 'center' }}>Ponuda poslana</span><Link to="/moje-ponude">Moje ponude</Link></span>
-                  : <button className="btn small primary" onClick={() => { setOpenId(j.id); setMsg(null) }}>Pošalji ponudu</button>}
-              </div>
-            )}
-          </article>
-        ))}
+        {shown?.map(card)}
       </div>
       <Pagination page={page} pages={pages} total={total} setPage={setPage} />
     </>

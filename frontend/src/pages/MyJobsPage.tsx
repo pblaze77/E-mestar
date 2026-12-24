@@ -44,7 +44,11 @@ export default function MyJobsPage() {
               ? <span style={{ color: 'var(--warn)', fontWeight: 600 }}>Majstor predlaže novi termin</span>
               : <span>{j.visitAt ? <>Dolazak: <b>{visitText(j.visitAt)}</b></> : 'Termin još nije dogovoren'}</span>)}
             <div className="card-foot">
-              {j.status === 'Open'
+              {j.status === 'Open' && j.isDirect && !j.offerCount
+                ? j.directDeclined
+                  ? <span style={{ fontWeight: 600, color: 'var(--warn)' }}>Majstor ga ne može preuzeti</span>
+                  : <span className="meta">Poslano samo: {j.directContractorName}</span>
+                : j.status === 'Open'
                 ? <span style={{ fontWeight: 600, color: j.offerCount ? 'var(--ok)' : 'var(--muted)' }}>
                     {j.offerCount ? offersText(j.offerCount) : 'Čeka se ponuda'}
                   </span>

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -167,19 +168,22 @@ export function ContractorProfileScreen({ route }: ProfileProps) {
   const { profileId } = route.params
   const { user } = useAuth()
   const nav = useRootNavigation()
+  const insets = useSafeAreaInsets()
   const profile = useQuery({ queryKey: ['contractor', String(profileId)], queryFn: () => api<ContractorProfile>(`/contractors/${profileId}`) })
   if (profile.isLoading) return <Loading />
   if (!profile.data) return <View style={s.content}><Notice text="Profil nije pronađen." /></View>
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content}>
-      <ProfileView p={profile.data} />
+    <View style={s.screen}>
+      <ScrollView contentContainerStyle={s.content}>
+        <ProfileView p={profile.data} />
+      </ScrollView>
       {user?.role === 'Client' && (
-        <Card>
-          <Text style={s.body}>Trebate popravak? Objavite zahtjev. Vide ga svi majstori, pa {profile.data.fullName} i drugi mogu poslati ponudu.</Text>
-          <Button title="Objavi zahtjev" primary onPress={() => nav.navigate('Tabs', { screen: 'NewJob' })} />
-        </Card>
+        <View style={{ gap: 8, padding: 12, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
+          {profile.data.services.length ? <Button title="Pošalji zahtjev ovom majstoru" primary onPress={() => nav.navigate('DirectJob', { profileId, name: profile.data.fullName })} /> : null}
+          <Button title="Objavi zahtjev svima" onPress={() => nav.navigate('Tabs', { screen: 'NewJob' })} />
+        </View>
       )}
-    </ScrollView>
+    </View>
   )
 }
 
@@ -198,8 +202,61 @@ export function BrowseJobsScreen() {
   if (categoryId) params.set('categoryId', String(categoryId))
   if (city) params.set('city', city)
   const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
+  const direct = useQuery({ queryKey: ['jobs', 'direct'], queryFn: () => api<Job[]>('/jobs/direct') })
   const top = useRef<FlatList<Job>>(null)
   const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
+
+  function decline(j: Job) {
+    Alert.alert('Odbiti zahtjev?', `${j.clientName} će „${j.title}” moći objaviti drugim majstorima.`, [
+      { text: 'Odustani', style: 'cancel' },
+      { text: 'Odbij', style: 'destructive', onPress: async () => {
+        setMsg(null)
+        try {
+          await post(`/jobs/${j.id}/decline`)
+          setMsg({ ok: true, text: 'Zahtjev je odbijen.' })
+        } catch (e) {
+          setMsg({ ok: false, text: (e as Error).message })
+        }
+        await qc.invalidateQueries({ queryKey: ['jobs'] })
+      } },
+    ])
+  }
+
+  const card = (j: Job) => (
+    <Card>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <ServiceIcon name={j.serviceCategory} size={50} />
+        <View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{j.title}</Text><Meta>{j.city}, {timeAgo(j.createdAt)}</Meta></View>
+        <View style={{ gap: 4, alignItems: 'flex-end' }}>{j.isDirect && <Tag tone="ok">Samo vama</Tag>}{j.urgency === 'Urgent' && <Tag tone="warn">Hitno</Tag>}</View>
+      </View>
+      <Text style={s.body}>{j.description}</Text>
+      <PhotoStrip ids={j.photoIds} />
+      <Meta>
+        {j.offerCount ? offersText(j.offerCount) : 'Još nema ponuda'}{j.urgency === 'Urgent' ? '' : `, ${urgencyLabel[j.urgency].toLowerCase()}`}
+      </Meta>
+      <Meta>{paymentText(j.paymentMethod)}</Meta>
+      {openId === j.id ? (
+        <OfferForm job={j} onCancel={() => setOpenId(null)} onSent={async price => {
+          successHaptic()
+          setOpenId(null)
+          setMsg({ ok: true, text: `Ponuda od ${eur(price)} je poslana.` })
+          await qc.invalidateQueries({ queryKey: ['jobs'] })
+        }} />
+      ) : (
+        <View style={s.row}>
+          <Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: j.clientId, name: j.clientName })} />
+          {j.hasMyOffer
+            ? <Tag tone="ok">Ponuda poslana</Tag>
+            : <View style={{ flex: 1 }}><Button primary title="Pošalji ponudu" onPress={() => { setOpenId(j.id); setMsg(null) }} /></View>}
+        </View>
+      )}
+      {j.isDirect && openId !== j.id ? (
+        <Pressable accessibilityRole="button" style={{ alignItems: 'center', padding: 10 }} onPress={() => decline(j)}>
+          <Text style={{ color: colors.danger, fontWeight: '600' }}>Odbij zahtjev</Text>
+        </Pressable>
+      ) : null}
+    </Card>
+  )
 
   return (
     <FlatList
@@ -210,51 +267,25 @@ export function BrowseJobsScreen() {
       ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={j => String(j.id)}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={jobs.isRefetching && !jobs.isPlaceholderData} onRefresh={() => { void jobs.refetch() }} />}
+      refreshControl={<RefreshControl refreshing={jobs.isRefetching && !jobs.isPlaceholderData} onRefresh={() => { void jobs.refetch(); void direct.refetch() }} />}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
+          {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
+          {direct.data?.length ? <Text style={s.h2}>Zahtjevi samo za vas ({direct.data.length})</Text> : null}
+          {direct.data?.map(j => <View key={j.id}>{card(j)}</View>)}
+          {direct.data?.length ? <Text style={[s.h2, { marginTop: 10 }]}>Svi poslovi</Text> : null}
           <Field label="Mjesto" value={city} onChangeText={setCity} placeholder="npr. Zaprešić" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             <Chip title="Sve usluge" on={categoryId === null} onPress={() => setCategoryId(null)} />
             {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
           </ScrollView>
-          {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
           {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
           {jobs.isLoading ? <Loading /> : null}
           {total > 0 && <Meta>{total} {plural(total, 'posao', 'posla', 'poslova')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta>}
         </View>
       }
       ListEmptyComponent={jobs.data ? <Empty text="Nema otvorenih poslova za odabrane filtre." /> : undefined}
-      renderItem={({ item: j }) => (
-        <Card>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <ServiceIcon name={j.serviceCategory} size={50} />
-            <View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{j.title}</Text><Meta>{j.city}, {timeAgo(j.createdAt)}</Meta></View>
-            {j.urgency === 'Urgent' && <Tag tone="warn">Hitno</Tag>}
-          </View>
-          <Text style={s.body}>{j.description}</Text>
-          <PhotoStrip ids={j.photoIds} />
-          <Meta>
-            {j.offerCount ? offersText(j.offerCount) : 'Još nema ponuda'}{j.urgency === 'Urgent' ? '' : `, ${urgencyLabel[j.urgency].toLowerCase()}`}
-          </Meta>
-          <Meta>{paymentText(j.paymentMethod)}</Meta>
-          {openId === j.id ? (
-            <OfferForm job={j} onCancel={() => setOpenId(null)} onSent={async price => {
-              successHaptic()
-              setOpenId(null)
-              setMsg({ ok: true, text: `Ponuda od ${eur(price)} je poslana.` })
-              await qc.invalidateQueries({ queryKey: ['jobs'] })
-            }} />
-          ) : (
-            <View style={s.row}>
-              <Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: j.clientId, name: j.clientName })} />
-              {j.hasMyOffer
-                ? <Tag tone="ok">Ponuda poslana</Tag>
-                : <View style={{ flex: 1 }}><Button primary title="Pošalji ponudu" onPress={() => { setOpenId(j.id); setMsg(null) }} /></View>}
-            </View>
-          )}
-        </Card>
-      )}
+      renderItem={({ item: j }) => card(j)}
     />
   )
 }

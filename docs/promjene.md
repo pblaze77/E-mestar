@@ -36,6 +36,8 @@ fotografija. Svi testovi prolaze.
 ## Web aplikacija
 
 - Klijent uz zahtjev upisuje adresu, a majstor uz ponudu dan i sat dolaska (web i mobilna aplikacija). Adresu vidi samo majstor čija je ponuda prihvaćena. Obje strane mogu predložiti drugi termin, koji vrijedi kad ga druga strana prihvati.
+- Majstor dobiva obavijest i e-mail kad se objavi posao za njegovu uslugu u njegovu gradu. E-mail može isključiti u postavkama.
+- Klijent s profila majstora može poslati zahtjev samo njemu. Ako ga majstor odbije, klijent ga jednim dodirom objavljuje svima.
 - Majstor na novoj stranici „Moji termini” vidi dogovorene poslove po danima, s adresom koja otvara kartu. U mobilnoj aplikaciji to je nova kartica u donjoj traci.
 - Klijent nakon registracije bira grad (Zagreb ili Split), koji se pamti uz račun i vrijedi pri svakoj sljedećoj prijavi. Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
 - Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
@@ -86,8 +88,8 @@ fotografija. Svi testovi prolaze.
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 158 od 158 |
-| Prihvatni testovi (Playwright) | 35 od 35 |
+| Backend testovi | 161 od 161 |
+| Prihvatni testovi (Playwright) | 37 od 37 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

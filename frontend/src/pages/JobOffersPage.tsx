@@ -75,7 +75,17 @@ export default function JobOffersPage() {
         <section className="main">
           <h2 style={{ fontSize: 20, marginBottom: 14 }}>Ponude ({sorted.length})</h2>
           {offers.error && <div className="error" role="alert">{(offers.error as Error).message}</div>}
-          {offers.data?.length === 0 && <div className="empty">Majstori još nisu poslali ponude.</div>}
+          {j.status === 'Open' && j.isDirect && (
+            <div className="direct" style={{ marginBottom: 12 }}>
+              <span>{!j.directContractorName ? 'Majstor kojem ste poslali zahtjev više nema račun.'
+                : j.directDeclined ? <><b>{j.directContractorName}</b> ne može preuzeti ovaj posao.</>
+                : <>Zahtjev vidi samo <b>{j.directContractorName}</b>.</>}</span>
+              <button className={`btn small ${j.directDeclined ? 'primary' : ''}`} onClick={() => {
+                if (j.directDeclined || window.confirm('Objaviti zahtjev svim majstorima?')) void act(() => post(`/jobs/${j.id}/publish`), 'Zahtjev sada vide svi majstori.')
+              }}>Objavi svima</button>
+            </div>
+          )}
+          {offers.data?.length === 0 && <div className="empty">{j.isDirect ? 'Još nema ponude.' : 'Majstori još nisu poslali ponude.'}</div>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {sorted.map(o => (
               <article key={o.id} className="card">

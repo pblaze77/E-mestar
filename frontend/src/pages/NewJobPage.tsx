@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, paymentLabel, post, urgencyLabel, type Category, type Job, type PaymentMethod, type Urgency } from '../api'
+import { api, paymentLabel, post, urgencyLabel, type Category, type ContractorProfile, type Job, type PaymentMethod, type Urgency } from '../api'
 import { cities, type City } from '../city'
 import { useAuth } from '../useAuth'
 import { MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
@@ -14,8 +14,13 @@ export default function NewJobPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
-  const preselected = Number(useSearchParams()[0].get('usluga')) // s profila majstora koji nudi jednu uslugu
-  const [categoryId, setCategoryId] = useState<number | null>(preselected || null)
+  const [search, setSearch] = useSearchParams()
+  const targetId = search.get('majstor') // s profila majstora: zahtjev vidi samo on
+  const target = useQuery({ queryKey: ['contractor', targetId], queryFn: () => api<ContractorProfile>(`/contractors/${targetId}`), enabled: !!targetId })
+  const preselected = Number(search.get('usluga')) // s profila majstora koji nudi jednu uslugu
+  const [picked, setCategoryId] = useState<number | null>(preselected || null)
+  const offered = targetId ? target.data?.services.map(s => s.categoryId) ?? [] : null
+  const categoryId = !offered ? picked : offered.length === 1 ? offered[0] : picked && offered.includes(picked) ? picked : null
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [address, setAddress] = useState('')
@@ -41,7 +46,7 @@ export default function NewJobPage() {
     if (!categoryId) { setError('Odaberite vrstu usluge.'); return }
     setBusy(true); setError('')
     try {
-      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address })
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address, contractorProfileId: targetId ? Number(targetId) : null })
       // Zahtjev je već objavljen, pa neuspjelo slanje slike ne smije vratiti korisnika na obrazac.
       let photoError = ''
       for (const photo of photos) {
@@ -61,9 +66,12 @@ export default function NewJobPage() {
       <div className="page-head"><h1>Novi zahtjev</h1></div>
       <form className="form card" onSubmit={submit} style={{ padding: 24 }}>
         {error && <div className="error" role="alert">{error}</div>}
+        {targetId && (target.error
+          ? <div className="error" role="alert">Majstor više nije dostupan. <button type="button" className="link-btn" onClick={() => setSearch({})}>Objavi svima</button></div>
+          : <div className="direct"><span>Zahtjev vidi samo <b>{target.data?.fullName ?? '…'}</b>.</span><button type="button" className="link-btn" onClick={() => setSearch({})}>Ipak objavi svima</button></div>)}
         <div className="field">Vrsta usluge
           <div className="chips">
-            {categories.map(c => (
+            {categories.filter(c => !offered || offered.includes(c.id)).map(c => (
               <button type="button" key={c.id} className={`chip ${categoryId === c.id ? 'on' : ''}`} onClick={() => setCategoryId(c.id)}>{c.name}</button>
             ))}
           </div>
@@ -81,7 +89,7 @@ export default function NewJobPage() {
             </div>
           )}
           <PhotoInput label="Dodaj fotografije" disabled={busy || photos.length >= MAX_PHOTOS} onPick={addPhotos} />
-          <span className="hint">Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</span>
+          <span className="hint">{targetId ? 'Vidi ih samo majstor kojem šaljete zahtjev.' : 'Vide ih svi majstori dok je zahtjev otvoren.'} Pazite da se na slici ne vide osobni podaci.</span>
         </div>
         <label className="field">Lokacija
           <select required value={city ?? ''} onChange={e => setOtherCity(e.target.value as City)}>
@@ -107,7 +115,7 @@ export default function NewJobPage() {
           </div>
           <span className="hint">Zasad je moguće samo plaćanje gotovinom. Majstor to vidi uz vaš zahtjev.</span>
         </div>
-        <button className="btn primary" disabled={busy}>{busy ? 'Objavljivanje…' : 'Objavi zahtjev'}</button>
+        <button className="btn primary" disabled={busy || (!!targetId && !target.data)}>{busy ? 'Slanje…' : targetId ? 'Pošalji zahtjev' : 'Objavi zahtjev'}</button>
       </form>
     </div>
   )

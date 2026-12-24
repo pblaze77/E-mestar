@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   api, eur, offersText, paymentLabel, paymentText, post, ratingText, statusLabel, timeAgo, urgencyLabel,
-  type Category, type Job, type Offer, type PaymentMethod, type Urgency,
+  type Category, type ContractorProfile, type Job, type Offer, type PaymentMethod, type Urgency,
 } from '../api'
 import { useAuth } from '../auth'
 import { cities, type City } from '../city'
@@ -66,7 +67,9 @@ export function MyJobsScreen() {
                 <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ok }}>{j.offerCount === 1 ? 'Pogledaj' : 'Usporedi'}</Text>
               </View>
             ) : (
-              <View style={s.row}><Meta>{j.status === 'Open' ? 'Čeka se prva ponuda' : statusLabel[j.status]}</Meta><Meta>{timeAgo(j.createdAt)}</Meta></View>
+              <View style={s.row}>{j.status === 'Open' && j.directDeclined
+                ? <Text style={{ fontSize: 15, fontWeight: '600', color: colors.warn }}>Majstor ga ne može preuzeti</Text>
+                : <Meta>{j.status !== 'Open' ? statusLabel[j.status] : j.isDirect ? `Poslano samo: ${j.directContractorName}` : 'Čeka se prva ponuda'}</Meta>}<Meta>{timeAgo(j.createdAt)}</Meta></View>
             )}
           </Card>
         </Pressable>
@@ -75,14 +78,19 @@ export function MyJobsScreen() {
   )
 }
 
-export function NewJobScreen() {
+/** Novi zahtjev za sve majstore ili, uz target, samo za jednoga. */
+export function NewJobScreen({ target }: { target?: { profileId: number; name: string } }) {
+  const insets = useSafeAreaInsets()
   const { city: home } = useAuth()
   const [otherCity, setOtherCity] = useState<City | null>(null) // vrijedi samo za ovaj zahtjev
   const city = otherCity ?? home
   const qc = useQueryClient()
   const nav = useRootNavigation()
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
-  const [categoryId, setCategoryId] = useState<number | null>(null)
+  const profile = useQuery({ queryKey: ['contractor', String(target?.profileId)], queryFn: () => api<ContractorProfile>(`/contractors/${target?.profileId}`), enabled: !!target })
+  const offered = target ? profile.data?.services.map(x => x.categoryId) ?? [] : null
+  const [picked, setCategoryId] = useState<number | null>(null)
+  const categoryId = offered?.length === 1 ? offered[0] : picked
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [address, setAddress] = useState('')
@@ -96,7 +104,7 @@ export function NewJobScreen() {
   async function submit() {
     setError(''); setBusy(true)
     try {
-      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address })
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address, contractorProfileId: target?.profileId ?? null })
       // Zahtjev je već objavljen; ako slanje slike ne uspije, klijent je može dodati na stranici zahtjeva.
       let photoError = ''
       for (const uri of photos) {
@@ -104,8 +112,9 @@ export function NewJobScreen() {
       }
       await qc.invalidateQueries({ queryKey: ['jobs'] })
       setTitle(''); setDescription(''); setAddress(''); setCategoryId(null); setPhotos([]); setOtherCity(null)
-      if (photoError) Alert.alert('Zahtjev je objavljen', `Fotografija nije poslana: ${photoError}`)
-      nav.navigate('JobOffers', { jobId: job.id, title: job.title })
+      if (photoError) Alert.alert(target ? 'Zahtjev je poslan' : 'Zahtjev je objavljen', `Fotografija nije poslana: ${photoError}`)
+      if (target) nav.replace('JobOffers', { jobId: job.id, title: job.title })
+      else nav.navigate('JobOffers', { jobId: job.id, title: job.title })
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -117,9 +126,11 @@ export function NewJobScreen() {
     <View style={s.screen}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {error ? <Notice text={error} /> : null}
+      {target ? <Card><Text style={s.body}>Zahtjev vidi samo <Text style={{ fontWeight: '700' }}>{target.name}</Text>.</Text></Card> : null}
+      {profile.error ? <Notice text="Majstor više nije dostupan." /> : null}
       <Text style={s.label}>Vrsta usluge</Text>
       <View style={s.wrap}>
-        {categories.data?.map(c => {
+        {categories.data?.filter(c => !offered || offered.includes(c.id)).map(c => {
           const on = categoryId === c.id
           return (
             <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategoryId(c.id)}
@@ -135,7 +146,7 @@ export function NewJobScreen() {
       <Text style={s.label}>Fotografije kvara (nije obavezno, najviše {MAX_PHOTOS})</Text>
       <LocalPhotos uris={photos} onRemove={uri => setPhotos(photos.filter(x => x !== uri))} />
       <PhotoButtons count={photos.length} onAdd={uris => setPhotos(list => [...list, ...uris].slice(0, MAX_PHOTOS))} />
-      <Meta>Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</Meta>
+      <Meta>{target ? 'Vidi ih samo majstor kojem šaljete zahtjev.' : 'Vide ih svi majstori dok je zahtjev otvoren.'} Pazite da se na slici ne vide osobni podaci.</Meta>
       <Text style={s.label}>Grad</Text>
       <Segments value={city ?? cities[0]} onChange={setOtherCity} items={cities.map(c => [c, c])} />
       <Field label="Ulica i kućni broj" value={address} onChangeText={setAddress} maxLength={200} autoComplete="street-address" textContentType="fullStreetAddress" placeholder="npr. Ulica slobode 5, 2. kat" />
@@ -151,8 +162,8 @@ export function NewJobScreen() {
       <Meta>Zasad je moguće samo plaćanje gotovinom. Majstor to vidi uz vaš zahtjev.</Meta>
       {categoryId ? <Card><PriceRangeBox range={range.isLoading ? undefined : range.data} /></Card> : null}
     </ScrollView>
-    <View style={{ padding: 12, paddingHorizontal: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Button title={busy ? 'Objavljivanje…' : 'Objavi zahtjev'} primary disabled={busy || !categoryId || !title.trim() || !description.trim() || !address.trim() || !city} onPress={submit} />
+    <View style={{ padding: 12, paddingHorizontal: 16, paddingBottom: target ? Math.max(insets.bottom, 12) : 12, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Button title={busy ? 'Slanje…' : target ? 'Pošalji zahtjev' : 'Objavi zahtjev'} primary disabled={busy || !categoryId || !title.trim() || !description.trim() || !address.trim() || !city} onPress={submit} />
     </View>
     </View>
   )
@@ -199,6 +210,12 @@ export function JobOffersScreen({ route }: OffersProps) {
       { text: 'Odustani', style: 'cancel' },
       { text: 'Prihvati', onPress: () => { void act(async () => { await post(`/offers/${o.id}/accept`); successHaptic() }, 'Ponuda je prihvaćena.') } },
     ])
+  }
+
+  function publish() {
+    const send = () => { void act(() => post(`/jobs/${jobId}/publish`), 'Zahtjev sada vide svi majstori.') }
+    if (job.data?.directDeclined) send()
+    else Alert.alert('Objaviti svima?', 'Zahtjev će vidjeti svi majstori.', [{ text: 'Odustani', style: 'cancel' }, { text: 'Objavi', onPress: send }])
   }
 
   function complete() {
@@ -248,8 +265,15 @@ export function JobOffersScreen({ route }: OffersProps) {
         </Card>
       )}
 
+      {j.status === 'Open' && j.isDirect ? (
+        <Card>
+          <Text style={s.body}>{!j.directContractorName ? 'Majstor kojem ste poslali zahtjev više nema račun.'
+            : j.directDeclined ? `${j.directContractorName} ne može preuzeti ovaj posao.` : `Zahtjev vidi samo ${j.directContractorName}.`}</Text>
+          <Button title="Objavi svima" primary={j.directDeclined} onPress={publish} />
+        </Card>
+      ) : null}
       <Text style={s.h2}>Ponude ({sorted.length})</Text>
-      {offers.isLoading ? <Loading /> : offers.error ? <Notice text={(offers.error as Error).message} /> : sorted.length === 0 ? <Empty text="Majstori još nisu poslali ponude." /> : null}
+      {offers.isLoading ? <Loading /> : offers.error ? <Notice text={(offers.error as Error).message} /> : sorted.length === 0 ? <Empty text={j.isDirect ? 'Još nema ponude.' : 'Majstori još nisu poslali ponude.'} /> : null}
       {sorted.map(o => {
         const pos = range.data ? pricePosition(o.price, range.data) : null
         return (

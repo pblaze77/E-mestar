@@ -26,7 +26,8 @@ public record UpdateAccountRequest(
     [Required, MaxLength(100)] string LastName,
     [MaxLength(100)] string? City,
     [RegularExpression(PhoneNumber.Pattern, ErrorMessage = PhoneNumber.Error)] string? Phone,
-    [EmailAddress, MaxLength(200)] string? Email = null);
+    [EmailAddress, MaxLength(200)] string? Email = null,
+    bool? JobEmails = null);
 
 public record ChangeCityRequest([Required, MaxLength(100)] string City);
 
@@ -55,9 +56,9 @@ public record RefreshRequest(string? RefreshToken);
 
 /// <summary>Podaci prijavljenog korisnika; telefon vidi samo on.</summary>
 public record UserDto(int Id, string Email, string FirstName, string LastName, string City, UserRole Role, string? Phone, Guid? PhotoId,
-    bool EmailConfirmed, string? PendingEmail)
+    bool EmailConfirmed, string? PendingEmail, bool JobEmails)
 {
-    public static UserDto From(User u) => new(u.Id, u.Email, u.FirstName, u.LastName, u.City, u.Role, u.Phone, u.PhotoId, u.EmailConfirmed, u.PendingEmail);
+    public static UserDto From(User u) => new(u.Id, u.Email, u.FirstName, u.LastName, u.City, u.Role, u.Phone, u.PhotoId, u.EmailConfirmed, u.PendingEmail, u.JobEmails);
 }
 
 public record CategoryDto(int Id, string Name);
@@ -65,6 +66,7 @@ public record CategoryDto(int Id, string Name);
 /// <summary>Dio popisa; HasMore kaže postoji li još zapisa nakon njega, a Total (gdje postoje brojevi stranica) koliko ih je ukupno.</summary>
 public record PageDto<T>(List<T> Items, bool HasMore, int? Total = null);
 
+/// <summary>Uz ContractorProfileId zahtjev vidi samo taj majstor.</summary>
 public record CreateJobRequest(
     [Required] int ServiceCategoryId,
     [Required, MaxLength(150)] string Title,
@@ -72,7 +74,8 @@ public record CreateJobRequest(
     [Required, MaxLength(100)] string City,
     [EnumDataType(typeof(Urgency), ErrorMessage = "Nepostojeća hitnost.")] Urgency Urgency,
     [EnumDataType(typeof(PaymentMethod), ErrorMessage = "Nepostojeći način plaćanja.")] PaymentMethod PaymentMethod = PaymentMethod.Cash,
-    [MaxLength(200)] string? Address = null);
+    [MaxLength(200)] string? Address = null,
+    int? ContractorProfileId = null);
 
 public record ChangeAddressRequest([Required, MaxLength(200)] string Address);
 
@@ -85,7 +88,8 @@ public record JobDto(
     int ServiceCategoryId, string ServiceCategory, int ClientId, string ClientName,
     DateTime CreatedAt, int OfferCount, string? CancelReason = null,
     List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false, Guid? ClientPhotoId = null,
-    string? Address = null, DateTime? VisitAt = null, DateTime? ProposedVisitAt = null, bool VisitProposedByClient = false);
+    string? Address = null, DateTime? VisitAt = null, DateTime? ProposedVisitAt = null, bool VisitProposedByClient = false,
+    bool IsDirect = false, bool DirectDeclined = false, string? DirectContractorName = null);
 
 public record PhotoDto(int Id);
 

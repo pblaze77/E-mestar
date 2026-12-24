@@ -233,3 +233,6 @@ button, input, select, textarea { font: inherit; }
 .visit { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #eef0f3; padding-top: 12px; }
 .visit > div:first-child { display: flex; flex-direction: column; gap: 2px; }
 .visit-offer { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: #fdf1e3; }
+
+/* Zahtjev upućen jednom majstoru */
+.direct { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-radius: 12px; background: #eef0f3; }

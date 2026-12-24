@@ -95,6 +95,8 @@ public class User
     public bool EmailConfirmed { get; set; }
     /// <summary>Nova adresa koja čeka potvrdu; do tada vrijedi stara.</summary>
     public string? PendingEmail { get; set; }
+    /// <summary>Želi li majstor e-mail kad stigne novi posao.</summary>
+    public bool JobEmails { get; set; } = true;
     public List<RefreshToken> RefreshTokens { get; set; } = new();
 
     public ContractorProfile? ContractorProfile { get; set; }
@@ -212,6 +214,12 @@ public class JobRequest
     /// <summary>Prijedlog novog termina koji čeka odgovor druge strane; do tada vrijedi VisitAt.</summary>
     public DateTime? ProposedVisitAt { get; set; }
     public bool VisitProposedByClient { get; set; }
+    /// <summary>Zahtjev upućen jednom majstoru: dok ga klijent ne objavi svima, ostali majstori ga ne vide.</summary>
+    public bool IsDirect { get; set; }
+    /// <summary>Majstor kojem je upućen; null ako je u međuvremenu izbrisao račun.</summary>
+    public int? DirectContractorId { get; set; }
+    public User? DirectContractor { get; set; }
+    public bool DirectDeclined { get; set; }
     public DateTime? CancelledAt { get; set; }
     public string? CancelReason { get; set; }
 

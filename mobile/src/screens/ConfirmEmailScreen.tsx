@@ -1,6 +1,8 @@
 import { ScrollView, Text } from 'react-native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '../auth'
+import type { RootStackParamList } from '../navigation'
 import { ConfirmEmail } from '../ConfirmEmail'
 import { Button, Card, colors, s } from '../ui'
 import { NewJobScreen } from './ClientScreens'
@@ -21,9 +23,9 @@ export default function ConfirmEmailScreen() {
 }
 
 /** Zahtjev može objaviti samo klijent s potvrđenim e-mailom. */
-export function NewJobTab() {
+export function NewJobTab({ target }: { target?: { profileId: number; name: string } }) {
   const { user } = useAuth()
-  if (user?.emailConfirmed) return <NewJobScreen />
+  if (user?.emailConfirmed) return <NewJobScreen target={target} />
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Card>
@@ -32,4 +34,9 @@ export function NewJobTab() {
       </Card>
     </ScrollView>
   )
+}
+
+/** Zahtjev koji vidi samo odabrani majstor. */
+export function DirectJobScreen({ route }: NativeStackScreenProps<RootStackParamList, 'DirectJob'>) {
+  return <NewJobTab target={route.params} />
 }

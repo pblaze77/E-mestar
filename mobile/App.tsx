@@ -23,7 +23,7 @@ import ConversationsScreen from './src/screens/ConversationsScreen'
 import VerificationScreen from './src/screens/VerificationScreen'
 import { useUnreadCount } from './src/conversations'
 import { RealtimeProvider } from './src/realtime'
-import ConfirmEmailScreen, { NewJobTab } from './src/screens/ConfirmEmailScreen'
+import ConfirmEmailScreen, { DirectJobScreen, NewJobTab } from './src/screens/ConfirmEmailScreen'
 import { JobOffersScreen, MyJobsScreen } from './src/screens/ClientScreens'
 import { BrowseJobsScreen, ContractorProfileScreen, ContractorsScreen, MyProfileScreen } from './src/screens/ContractorScreens'
 
@@ -158,6 +158,7 @@ function Root() {
           <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Postavke' }} />
           {user.role === 'Contractor' && <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ title: 'Uređivanje profila' }} />}
           {user.role === 'Contractor' && <Stack.Screen name="Verification" component={VerificationScreen} options={{ title: 'Provjera profila' }} />}
+          {user.role === 'Client' && <Stack.Screen name="DirectJob" component={DirectJobScreen} options={{ title: 'Zahtjev majstoru' }} />}
           <Stack.Screen name="JobOffers" component={JobOffersScreen} options={({ route }) => ({ title: route.params.title })} />
           <Stack.Screen name="ContractorProfile" component={ContractorProfileScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="Chat" component={ChatScreen} options={({ route }) => ({ title: route.params.name })} />

@@ -15,12 +15,14 @@ export default function SettingsPage() {
   const { user, updateUser } = useAuth()
   const qc = useQueryClient()
   const [edits, setEdits] = useState<Partial<Record<'firstName' | 'lastName' | 'email' | 'city' | 'phone', string>>>({})
+  const [jobEmails, setJobEmails] = useState<boolean | null>(null) // null dok nije promijenjeno
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   if (!user) return null
   const base = { firstName: user.firstName, lastName: user.lastName, email: user.email, city: user.city, phone: user.phone ?? '' }
   const form = { ...base, ...edits }
   const changed = (Object.keys(base) as (keyof typeof base)[]).some(k => form[k].trim() !== base[k])
+    || (jobEmails !== null && jobEmails !== user.jobEmails)
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setEdits({ ...edits, [k]: e.target.value }); setMsg(null) }
 
   async function run(action: () => Promise<User>, text: (saved: User) => string) {
@@ -41,10 +43,10 @@ export default function SettingsPage() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     const pendingBefore = user?.pendingEmail
-    const saved = await run(() => put<User>('/auth/me', { ...form, phone: form.phone.trim() }), u =>
+    const saved = await run(() => put<User>('/auth/me', { ...form, phone: form.phone.trim(), jobEmails: jobEmails ?? user?.jobEmails }), u =>
       u.pendingEmail && u.pendingEmail !== pendingBefore ? 'Podaci su spremljeni. Novi e-mail vrijedi kad ga potvrdite kodom.' : 'Podaci su spremljeni.')
     if (!saved) return
-    setEdits({})
+    setEdits({}); setJobEmails(null)
   }
 
   return (
@@ -89,6 +91,9 @@ export default function SettingsPage() {
           <input type="tel" autoComplete="tel" maxLength={50} value={form.phone} onChange={set('phone')} placeholder="npr. 091 234 5678" />
           <span className="hint">Nije obavezno. Drugi korisnici ga ne vide.</span>
         </label>
+        {user.role === 'Contractor' && (
+          <label className="check"><input type="checkbox" checked={jobEmails ?? user.jobEmails} onChange={e => { setJobEmails(e.target.checked); setMsg(null) }} />Šalji mi e-mail o novim poslovima</label>
+        )}
         <button className="btn primary" disabled={busy || !changed}>{busy ? 'Spremanje…' : 'Spremi'}</button>
       </form>
       <ChangePassword />

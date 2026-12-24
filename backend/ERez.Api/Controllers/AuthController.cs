@@ -125,6 +125,7 @@ public class AuthController : ApiControllerBase
         user.LastName = req.LastName.Trim();
         if (!string.IsNullOrWhiteSpace(req.City)) SetCity(user, req.City);
         user.Phone = string.IsNullOrEmpty(req.Phone) ? null : req.Phone;
+        if (req.JobEmails is { } jobEmails) user.JobEmails = jobEmails;
         if (!string.IsNullOrWhiteSpace(req.Email)) await _emails.RequestChangeAsync(user, req.Email);
         await _db.SaveChangesAsync();
         return Ok(UserDto.From(user));

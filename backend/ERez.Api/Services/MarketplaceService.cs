@@ -27,8 +27,20 @@ public class MarketplaceService
         if (!await _db.ServiceCategories.AnyAsync(c => c.Id == req.ServiceCategoryId))
             throw new BusinessRuleException("Nepostojeća vrsta usluge.");
 
+        int? directId = null;
+        if (req.ContractorProfileId is { } profileId)
+        {
+            var target = await _db.ContractorProfiles.Where(p => p.Id == profileId && p.User.EmailConfirmed)
+                .Select(p => new { p.UserId, Offers = p.Services.Any(s => s.ServiceCategoryId == req.ServiceCategoryId) }).FirstOrDefaultAsync()
+                ?? throw new BusinessRuleException("Majstor više nije dostupan.", 404);
+            if (!target.Offers) throw new BusinessRuleException("Majstor ne nudi tu uslugu.");
+            directId = target.UserId;
+        }
+
         var job = new JobRequest
         {
+            IsDirect = directId is not null,
+            DirectContractorId = directId,
             ClientId = clientId,
             ServiceCategoryId = req.ServiceCategoryId,
             Title = req.Title.Trim(),
@@ -44,7 +56,8 @@ public class MarketplaceService
     }
 
     /// <summary>
-    /// Provjerava smije li korisnik vidjeti zahtjev. Vide ga autor, administrator i majstori: svi dok je otvoren,
+    /// Provjerava smije li korisnik vidjeti zahtjev; onaj upućen jednom majstoru ostali majstori ne vide.
+    /// Vide ga autor, administrator i majstori: svi dok je otvoren,
     /// a nakon toga samo oni koji su poslali ponudu ili poruku. Vraća true ako korisnik smije vidjeti i sve ponude.
     /// </summary>
     public async Task<bool> CheckJobAccessAsync(int userId, int jobId)
@@ -52,14 +65,14 @@ public class MarketplaceService
         var job = await _db.JobRequests.Where(j => j.Id == jobId)
             .Select(j => new
             {
-                j.ClientId, j.Status,
+                j.ClientId, j.Status, Hidden = j.IsDirect && j.DirectContractorId != userId,
                 Involved = j.Offers.Any(o => o.ContractorId == userId) || j.Messages.Any(m => m.SenderId == userId)
             })
             .FirstOrDefaultAsync()
             ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
         var role = (await _db.Users.FindAsync(userId))?.Role;
         if (job.ClientId == userId || role == UserRole.Admin) return true;
-        if (role == UserRole.Contractor && (job.Status == JobStatus.Open || job.Involved)) return false;
+        if (role == UserRole.Contractor && ((job.Status == JobStatus.Open && !job.Hidden) || job.Involved)) return false;
         throw new BusinessRuleException("Nemate pristup ovom zahtjevu.", 403);
     }
 
@@ -74,6 +87,10 @@ public class MarketplaceService
             ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
         if (job.Status != JobStatus.Open)
             throw new BusinessRuleException("Zahtjev više ne prima ponude.", 409);
+        if (job.IsDirect && job.DirectContractorId != contractorId)
+            throw new BusinessRuleException("Nemate pristup ovom zahtjevu.", 403);
+        if (job.DirectDeclined)
+            throw new BusinessRuleException("Ovaj ste zahtjev odbili.", 409);
         var existing = await _db.Offers.FirstOrDefaultAsync(o => o.JobRequestId == jobId && o.ContractorId == contractorId);
         if (existing is not null && existing.Status != OfferStatus.Withdrawn)
             throw new BusinessRuleException("Već ste poslali ponudu za ovaj zahtjev.", 409);
@@ -103,6 +120,38 @@ public class MarketplaceService
         _db.Offers.Add(offer);
         await _db.SaveChangesAsync();
         return offer;
+    }
+
+    /// <summary>Majstor odbija zahtjev koji je upućen samo njemu.</summary>
+    public async Task<JobRequest> DeclineJobAsync(int contractorId, int jobId)
+    {
+        var job = await _db.JobRequests.Include(j => j.Offers).FirstOrDefaultAsync(j => j.Id == jobId)
+            ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
+        if (!job.IsDirect || job.DirectContractorId != contractorId)
+            throw new BusinessRuleException("Zahtjev nije upućen vama.", 403);
+        if (job.Status != JobStatus.Open || job.DirectDeclined)
+            throw new BusinessRuleException("Zahtjev više ne čeka vaš odgovor.", 409);
+        if (job.Offers.Any(o => o.ContractorId == contractorId && o.Status == OfferStatus.Pending))
+            throw new BusinessRuleException("Već ste poslali ponudu. Prvo je povucite.", 409);
+        job.DirectDeclined = true;
+        await _db.SaveChangesAsync();
+        return job;
+    }
+
+    /// <summary>Klijent zahtjev upućen jednom majstoru objavljuje svima. Vraća majstora kojem je bio upućen.</summary>
+    public async Task<int?> PublishJobAsync(int clientId, int jobId)
+    {
+        var job = await _db.JobRequests.FindAsync(jobId)
+            ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
+        if (job.ClientId != clientId)
+            throw new BusinessRuleException("Zahtjev može objaviti samo njegov autor.", 403);
+        if (job.Status != JobStatus.Open || !job.IsDirect)
+            throw new BusinessRuleException("Zahtjev je već objavljen svima ili više nije otvoren.", 409);
+        var previous = job.DirectContractorId;
+        job.IsDirect = job.DirectDeclined = false;
+        job.DirectContractorId = null;
+        await _db.SaveChangesAsync();
+        return previous;
     }
 
     /// <summary>
@@ -305,6 +354,8 @@ public class MarketplaceService
         int contractorId = senderIsClient ? req.RecipientId : senderId;
         if (job.Offers.All(o => o.ContractorId != contractorId))
         {
+            if (!senderIsClient && job.IsDirect && job.DirectContractorId != senderId)
+                throw new BusinessRuleException("Nemate pristup ovom zahtjevu.", 403);
             bool known = senderIsClient
                 ? await _db.Messages.AnyAsync(m => m.JobRequestId == jobId && m.SenderId == contractorId)
                 : (await _db.Users.FindAsync(senderId))?.Role == UserRole.Contractor;

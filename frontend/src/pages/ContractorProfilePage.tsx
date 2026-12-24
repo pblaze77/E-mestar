@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, dateHr, eur, plural, unitLabel, workDaysText, type ContractorProfile } from '../api'
@@ -5,7 +6,7 @@ import { Avatar } from '../Avatar'
 import { useAuth } from '../useAuth'
 import { AvailabilityTag } from '../components'
 
-export function ProfileView({ p }: { p: ContractorProfile }) {
+export function ProfileView({ p, children }: { p: ContractorProfile; children?: ReactNode }) {
   const groups = p.services.map(s => ({ ...s, items: p.priceList.filter(i => i.categoryId === s.categoryId) }))
   return (
     <div className="two-col">
@@ -27,6 +28,7 @@ export function ProfileView({ p }: { p: ContractorProfile }) {
           <div className="stat"><b>{p.reviewCount}</b><span>{plural(p.reviewCount, 'recenzija', 'recenzije', 'recenzija')}</span></div>
           <div className="stat"><b>{p.yearsOfExperience} god.</b><span>iskustva</span></div>
         </div>
+        {children}
         <div>
           <h2 style={{ fontSize: 18, marginBottom: 8 }}>O meni</h2>
           <p className="desc" style={{ margin: 0, lineHeight: 1.6 }}>{p.bio || 'Majstor još nije dodao opis.'}</p>
@@ -94,15 +96,17 @@ export default function ContractorProfilePage() {
   // Vrsta usluge unaprijed se odabire samo kad majstor nudi jednu; inače bira klijent.
   const only = data.services.length === 1 ? `?usluga=${data.services[0].categoryId}` : ''
   return (
-    <>
-      <ProfileView p={data} />
+    <ProfileView p={data}>
       {user?.role === 'Client' && (
-        <div className="card" style={{ marginTop: 24, alignItems: 'flex-start' }}>
+        <div className="card" style={{ alignItems: 'flex-start' }}>
           <h3>Trebate popravak?</h3>
-          <p className="desc">Objavite zahtjev. Vide ga svi majstori, pa {data.fullName} i drugi mogu poslati ponudu.</p>
-          <Link to={`/zahtjevi/novi${only}`} className="btn primary">Objavi zahtjev</Link>
+          <p className="desc">{data.services.length > 0 && 'Pošaljite zahtjev samo ovom majstoru ili ga objavite svima. '}Kad ga objavite svima, {data.fullName} i drugi mogu poslati ponudu.</p>
+          <div className="chips">
+            {data.services.length > 0 && <Link to={`/zahtjevi/novi?majstor=${data.id}`} className="btn primary">Pošalji zahtjev ovom majstoru</Link>}
+            <Link to={`/zahtjevi/novi${only}`} className="btn">Objavi zahtjev svima</Link>
+          </div>
         </div>
       )}
-    </>
+    </ProfileView>
   )
 }
