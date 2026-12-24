@@ -275,9 +275,9 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
         Assert.Equal(7, mine!.WorkDays);
         Assert.Equal("Bojanje zidova", mine.PriceList.Single().Name);
 
-        var bad = await client.PostAsJsonAsync("/api/contractors/me/verification", new { businessType = "Craft", businessName = "Obrt", oib = "12345678901" });
+        var bad = await client.PostAsJsonAsync("/api/contractors/me/verification", new { businessType = "Craft", businessName = "Obrt", oib = "1234567890a" });
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
-        var sent = await client.PostAsJsonAsync("/api/contractors/me/verification", new { businessType = "Craft", businessName = "Obrt Ličilac", oib = "12345678903" });
+        var sent = await client.PostAsJsonAsync("/api/contractors/me/verification", new { businessType = "Craft", businessName = "Obrt Ličilac", oib = "12345678901" });
         Assert.Equal(HttpStatusCode.Created, sent.StatusCode);
         var request = await sent.Content.ReadFromJsonAsync<VerificationDto>(Json);
 

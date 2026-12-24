@@ -29,7 +29,7 @@ public class TrustService
 
         var oib = req.Oib.Trim();
         if (!OibValidator.IsValid(oib))
-            throw new BusinessRuleException("OIB nije ispravan.");
+            throw new BusinessRuleException("OIB mora imati točno 11 znamenki.");
 
         var request = new VerificationRequest
         {

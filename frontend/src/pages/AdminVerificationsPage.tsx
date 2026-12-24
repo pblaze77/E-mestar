@@ -39,7 +39,7 @@ export default function AdminVerificationsPage() {
         </div>
       </div>
       <p className="meta" style={{ marginTop: -8, marginBottom: 16, color: 'var(--muted)' }}>
-        OIB je automatski provjeren (kontrolna znamenka). Prije odobravanja provjerite naziv i OIB u obrtnom ili sudskom registru.
+        Sustav provjerava samo da OIB ima 11 znamenki. Prije odobravanja provjerite naziv i OIB u obrtnom ili sudskom registru.
       </p>
       <div className="chips" style={{ marginBottom: 18 }}>
         {tabs.map(t => <button key={t.status} className={`chip ${status === t.status ? 'on' : ''}`} onClick={() => setStatus(t.status)}>{t.label}</button>)}

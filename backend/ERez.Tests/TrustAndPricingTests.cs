@@ -95,11 +95,13 @@ public class OibValidatorTests
     [Theory]
     [InlineData("12345678903", true)]
     [InlineData("98765432106", true)]
-    [InlineData("12345678901", false)]
+    [InlineData("12345678901", true)]
+    [InlineData("00000000000", true)]
+    [InlineData("123456789012", false)]
     [InlineData("1234567890", false)]
     [InlineData("1234567890a", false)]
     [InlineData(null, false)]
-    public void ChecksControlDigit(string? oib, bool expected) => Assert.Equal(expected, OibValidator.IsValid(oib));
+    public void AcceptsAnyElevenDigits(string? oib, bool expected) => Assert.Equal(expected, OibValidator.IsValid(oib));
 }
 
 /// <summary>Pravila uređivanja profila i provjere majstora nad bazom u memoriji.</summary>
@@ -186,7 +188,7 @@ public class ProfileAndTrustServiceTests
     [Fact]
     public async Task Submit_WithInvalidOib_IsRejected()
     {
-        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => Submit("12345678901"));
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => Submit("1234567890a"));
         Assert.Equal(400, ex.StatusCode);
     }
 
