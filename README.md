@@ -125,9 +125,9 @@ Nakon registracije i pri svakoj promjeni adrese korisnik dobiva kod od šest zna
 
 Klijent i majstor u postavkama mogu trajno izbrisati račun (`DELETE /api/auth/me`), uz potvrdu. Potvrda o brisanju stiže e-mailom, a ista adresa može se odmah ponovno registrirati, s praznim računom.
 
-- Brišu se profil, slike, zahtjevi, ponude, razgovori, recenzije, zahtjevi za provjeru i sesije. Razgovori nestaju i drugoj strani.
+- Brišu se profil, slike, zahtjevi, ponude, razgovori, recenzije o majstoru, zahtjevi za provjeru i sesije. Razgovori nestaju i drugoj strani.
 - Kad se izbriše majstor, njegov posao u izvršenju ponovno se otvara, a ponude koje su zbog njega bile odbijene vraćaju se na čekanje. Klijent dobiva obavijest.
-- Kad se izbriše klijent, nestaju i recenzije koje je napisao, a majstori s aktivnom ponudom dobivaju obavijest.
+- Kad se izbriše klijent, recenzije koje je napisao ostaju majstorima s potpisom „Anonimni korisnik”, bez veze s njim i s poslom. Majstori s aktivnom ponudom dobivaju obavijest.
 - Administratorski račun ne može se izbrisati.
 
 ## Lozinka

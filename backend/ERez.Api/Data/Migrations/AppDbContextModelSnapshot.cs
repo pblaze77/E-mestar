@@ -371,7 +371,7 @@ namespace ERez.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ClientId")
+                    b.Property<int?>("ClientId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Comment")
@@ -392,7 +392,7 @@ namespace ERez.Api.Data.Migrations
                     b.Property<bool>("IsHidden")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("JobRequestId")
+                    b.Property<int?>("JobRequestId")
                         .HasColumnType("integer");
 
                     b.Property<int>("Rating")
@@ -756,8 +756,7 @@ namespace ERez.Api.Data.Migrations
                     b.HasOne("ERez.Api.Models.User", "Client")
                         .WithMany()
                         .HasForeignKey("ClientId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("ERez.Api.Models.ContractorProfile", "ContractorProfile")
                         .WithMany("Reviews")
@@ -768,8 +767,7 @@ namespace ERez.Api.Data.Migrations
                     b.HasOne("ERez.Api.Models.JobRequest", "JobRequest")
                         .WithMany()
                         .HasForeignKey("JobRequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Client");
 

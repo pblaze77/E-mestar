@@ -109,7 +109,7 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task DeletedClient_TakesJobsMessagesAndReviews()
+    public async Task DeletedClient_LeavesOnlyAnonymousReview()
     {
         var client = await Register("Client");
         var contractor = await Register("Contractor");
@@ -126,7 +126,17 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
         var id = client.User.Id;
         Assert.False(await Db(db => db.Users.AnyAsync(u => u.Id == id)));
         Assert.False(await Db(db => db.JobRequests.AnyAsync(j => j.ClientId == id)));
-        Assert.False(await Db(db => db.Reviews.AnyAsync(r => r.ClientId == id)));
+        Assert.False(await Db(db => db.Messages.AnyAsync(m => m.SenderId == id || m.RecipientId == id)));
+        // Ocjena ostaje majstoru, ali ništa u njoj ne vodi do izbrisanog klijenta.
+        var profile = (await contractor.Api.GetFromJsonAsync<ContractorProfileDto>("/api/contractors/me", Json))!;
+        Assert.Equal(4, profile.AverageRating);
+        var review = Assert.Single(profile.Reviews);
+        Assert.Equal(("Anonimni korisnik", "Dobro"), (review.ClientName, review.Comment));
+        Assert.True(await Db(db => db.Reviews.AnyAsync(r => r.Id == review.Id && r.ClientId == null && r.JobRequestId == null)));
+        var admin = _factory.CreateClient();
+        var auth = (await (await admin.PostAsJsonAsync("/api/auth/login", new { email = "admin@primjer.hr", password = "Lozinka123!" })).Content.ReadFromJsonAsync<AuthResponse>(Json))!;
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        Assert.Equal("Anonimni korisnik", (await admin.GetFromJsonAsync<List<AdminReviewDto>>("/api/admin/reviews", Json))!.Single(r => r.Id == review.Id).ClientName);
         Assert.Empty((await contractor.Api.GetFromJsonAsync<List<MyOfferDto>>("/api/offers/mine", Json))!);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.Api.PostAsJsonAsync("/api/jobs",
             new { serviceCategoryId = 1, title = "Curi", description = "Curi", city = "Split", urgency = "Urgent" })).StatusCode); // stari token više ne vrijedi za objavu

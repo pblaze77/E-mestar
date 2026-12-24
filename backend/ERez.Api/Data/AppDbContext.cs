@@ -155,9 +155,9 @@ public class AppDbContext : DbContext
             e.HasOne(r => r.ContractorProfile).WithMany(p => p.Reviews)
                 .HasForeignKey(r => r.ContractorProfileId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(r => r.Client).WithMany()
-                .HasForeignKey(r => r.ClientId).OnDelete(DeleteBehavior.Restrict);
+                .HasForeignKey(r => r.ClientId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(r => r.JobRequest).WithMany()
-                .HasForeignKey(r => r.JobRequestId).OnDelete(DeleteBehavior.Restrict);
+                .HasForeignKey(r => r.JobRequestId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(r => r.JobRequestId).IsUnique();
             e.Property(r => r.Comment).HasMaxLength(1000);
             e.Property(r => r.HiddenReason).HasMaxLength(500);

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ERez.Api.Services;
 
 /// <summary>
-/// Trajno brisanje računa klijenta ili majstora sa svim podacima, pa se ista adresa može registrirati ispočetka.
+/// Trajno brisanje računa klijenta ili majstora s njegovim podacima, pa se ista adresa može registrirati ispočetka.
 /// Drugoj strani posao ne smije ostati zaglavljen, pa se poslovi u izvršenju ponovno otvaraju.
 /// </summary>
 public class AccountDeletionService
@@ -59,7 +59,7 @@ public class AccountDeletionService
         }
 
         // Ove veze baza ne briše sama; ostalo (zahtjevi, fotografije, profil, sesije, kodovi) nestaje zajedno s korisnikom.
-        await _db.Reviews.Where(r => r.ClientId == userId).ExecuteDeleteAsync();
+        // Recenzije koje je klijent napisao ostaju majstorima, ali bez veze s njim i s poslom.
         await _db.Messages.Where(m => m.SenderId == userId || m.RecipientId == userId).ExecuteDeleteAsync();
         await _db.Offers.Where(o => o.ContractorId == userId).ExecuteDeleteAsync();
         await _db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
@@ -73,7 +73,8 @@ public class AccountDeletionService
     private async Task SendEmailAsync(User user)
     {
         const string title = "Vaš račun je izbrisan.";
-        const string details = "Izbrisali smo vaš profil i sve podatke vezane uz njega. To se ne može poništiti.";
+        var details = "Izbrisali smo vaš profil i sve podatke vezane uz njega. To se ne može poništiti."
+            + (user.Role == UserRole.Client ? $" Recenzije koje ste napisali ostaju majstorima, potpisane kao „{Review.AnonymousAuthor}”." : "");
         const string again = "Ako se predomislite, možete se ponovno registrirati istom e-mail adresom. Počinjete ispočetka, s praznim računom.";
         try
         {

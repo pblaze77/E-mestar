@@ -279,13 +279,17 @@ public class Message
 
 public class Review
 {
+    /// <summary>Potpis recenzije čiji je autor izbrisao račun.</summary>
+    public const string AnonymousAuthor = "Anonimni korisnik";
+
     public int Id { get; set; }
     public int ContractorProfileId { get; set; }
     public ContractorProfile ContractorProfile { get; set; } = null!;
-    public int ClientId { get; set; }
-    public User Client { get; set; } = null!;
-    public int JobRequestId { get; set; }
-    public JobRequest JobRequest { get; set; } = null!;
+    /// <summary>Autor i posao; null nakon što klijent izbriše račun, a recenzija ostaje majstoru.</summary>
+    public int? ClientId { get; set; }
+    public User? Client { get; set; }
+    public int? JobRequestId { get; set; }
+    public JobRequest? JobRequest { get; set; }
     public int Rating { get; set; }
     public string Comment { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

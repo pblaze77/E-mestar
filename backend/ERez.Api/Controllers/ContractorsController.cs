@@ -131,7 +131,7 @@ public class ContractorsController : ApiControllerBase
             p.Services.OrderBy(s => s.ServiceCategoryId)
                 .Select(s => new ContractorServiceDto(s.ServiceCategoryId, s.ServiceCategory.Name, s.PriceFrom)).ToList(),
             reviews.OrderByDescending(r => r.CreatedAt)
-                .Select(r => new ReviewDto(r.Id, $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt))
+                .Select(r => new ReviewDto(r.Id, r.Client is null ? Models.Review.AnonymousAuthor : $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt))
                 .ToList(),
             (int)p.WorkDays, p.AcceptsUrgent, p.UnavailableUntil,
             Availability.IsAvailableOn(p, today), Availability.NextAvailableDay(p, today),
