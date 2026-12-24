@@ -284,13 +284,16 @@ function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; 
   )
 }
 
-/** Majstorov pregled vlastitog profila; uređivanje cjenika i dostupnosti je u web aplikaciji. */
+/** Majstorov pregled vlastitog profila; zahtjev za provjeru šalje se u web aplikaciji. */
 export function MyProfileScreen() {
+  const nav = useRootNavigation()
   const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}
       refreshControl={<RefreshControl refreshing={profile.isRefetching} onRefresh={() => { void profile.refetch() }} />}>
-      <Meta>Ovako klijenti vide vaš profil. Cjenik, dostupnost i provjeru profila uređujete u web aplikaciji.</Meta>
+      {profile.data?.services.length === 0 ? <Notice text="Još niste odabrali usluge, pa vas klijenti ne nalaze po vrsti usluge." /> : null}
+      <Button title="Uredi profil" primary onPress={() => nav.navigate('EditProfile')} />
+      <Meta>Ovako klijenti vide vaš profil.{profile.data?.isVerified ? '' : ' Provjeru profila zatražite u web aplikaciji.'}</Meta>
       {profile.isLoading ? <Loading /> : profile.data ? <ProfileView p={profile.data} /> : <Notice text="Profil nije pronađen." />}
     </ScrollView>
   )

@@ -154,7 +154,7 @@ export const paymentText = (p: PaymentMethod) => `Plaćanje: ${paymentLabel[p].t
 export const statusLabel: Record<JobStatus, string> = { Open: 'Otvoren', InProgress: 'U izvršenju', Completed: 'Završen', Cancelled: 'Otkazan' }
 export const unitLabel: Record<PriceUnit, string> = { Fixed: 'paušalno', PerHour: 'po satu', PerSquareMeter: 'po m²', PerPiece: 'po komadu' }
 
-const dayShort = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned']
+export const dayShort = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned']
 export const workDaysText = (mask: number) => dayShort.filter((_, i) => mask & (1 << i)).join(', ') || 'nije navedeno'
 
 export const todayIso = (d = new Date()) => {

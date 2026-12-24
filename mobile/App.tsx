@@ -13,6 +13,7 @@ import AccountScreen from './src/screens/AccountScreen'
 import CityScreen from './src/screens/CityScreen'
 import LoginScreen from './src/screens/LoginScreen'
 import RegisterScreen from './src/screens/RegisterScreen'
+import EditProfileScreen from './src/screens/EditProfileScreen'
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
@@ -137,6 +138,7 @@ function Root() {
           <Stack.Screen name="Tabs" component={user.role === 'Contractor' ? ContractorTabs : ClientTabs} options={{ headerShown: false }} />
           <Stack.Screen name="City" component={CityScreen} options={{ title: 'Promjena grada' }} />
           <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Postavke' }} />
+          {user.role === 'Contractor' && <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ title: 'Uređivanje profila' }} />}
           <Stack.Screen name="JobOffers" component={JobOffersScreen} options={({ route }) => ({ title: route.params.title })} />
           <Stack.Screen name="ContractorProfile" component={ContractorProfileScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="Chat" component={ChatScreen} options={({ route }) => ({ title: route.params.name })} />
