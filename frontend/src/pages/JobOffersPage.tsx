@@ -6,6 +6,9 @@ import { Avatar } from '../Avatar'
 import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox } from '../components'
+import { AddressBox } from '../AddressBox'
+import { VisitBox } from '../VisitBox'
+import { visitText } from '../visit'
 import { positionLabel, pricePosition, usePriceRange } from '../prices'
 
 export default function JobOffersPage() {
@@ -39,7 +42,8 @@ export default function JobOffersPage() {
   function accept(o: Offer) {
     const others = (offers.data ?? []).filter(x => x.status === 'Pending' && x.id !== o.id).length
     const rest = others ? '\n\nOstale ponude bit će odbijene i to se ne može poništiti.' : '\n\nTo se ne može poništiti.'
-    if (window.confirm(`Prihvatiti ponudu od ${eur(o.price)} (${o.contractorName})?${rest}`))
+    const visit = !o.visitAt ? '' : new Date(o.visitAt) > new Date() ? `\n\nMajstor dolazi ${visitText(o.visitAt)}.` : '\n\nPonuđeni termin je prošao, pa ćete novi dogovoriti nakon prihvaćanja.'
+    if (window.confirm(`Prihvatiti ponudu od ${eur(o.price)} (${o.contractorName})?${visit}${rest}`))
       void act(() => post(`/offers/${o.id}/accept`), 'Ponuda je prihvaćena, majstor je obaviješten.')
   }
 
@@ -94,6 +98,7 @@ export default function JobOffersPage() {
                     })()}
                   </div>
                 </div>
+                {o.visitAt && o.status === 'Pending' && <span className="meta">Može doći <b>{visitText(o.visitAt)}</b></span>}
                 {o.note && <p className="desc">{o.note}</p>}
                 <div className="row" style={{ justifyContent: 'flex-end' }}>
                   {o.status !== 'Pending' && <span className={`tag ${o.status === 'Accepted' ? 'ok' : 'grey'}`}>{o.status === 'Accepted' ? 'Prihvaćena' : 'Odbijena'}</span>}
@@ -117,6 +122,8 @@ export default function JobOffersPage() {
           )}
           <span className="meta">{j.city} · {urgencyLabel[j.urgency]}</span>
           <span className="meta">{paymentText(j.paymentMethod)}</span>
+          {j.status === 'InProgress' && <VisitBox jobId={j.id} visit={j} isClient />}
+          {j.status !== 'Cancelled' && <AddressBox jobId={j.id} address={j.address} city={j.city} open={j.status === 'Open'} editable={j.status === 'Open' || j.status === 'InProgress'} act={act} />}
           <div style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
             <PriceRangeBox range={range.isLoading ? undefined : range.data} />
           </div>

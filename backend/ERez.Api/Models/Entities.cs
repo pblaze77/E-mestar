@@ -205,6 +205,13 @@ public class JobRequest
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Cash;
     public JobStatus Status { get; set; } = JobStatus.Open;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Ulica i kućni broj; osim klijenta vidi je samo majstor čija je ponuda prihvaćena.</summary>
+    public string? Address { get; set; }
+    /// <summary>Dogovoreni dolazak majstora (UTC).</summary>
+    public DateTime? VisitAt { get; set; }
+    /// <summary>Prijedlog novog termina koji čeka odgovor druge strane; do tada vrijedi VisitAt.</summary>
+    public DateTime? ProposedVisitAt { get; set; }
+    public bool VisitProposedByClient { get; set; }
     public DateTime? CancelledAt { get; set; }
     public string? CancelReason { get; set; }
 
@@ -259,6 +266,8 @@ public class Offer
     public User Contractor { get; set; } = null!;
     public decimal Price { get; set; }
     public string Note { get; set; } = string.Empty;
+    /// <summary>Dolazak koji majstor nudi uz ponudu (UTC); prihvaćanjem ponude postaje dogovoreni termin.</summary>
+    public DateTime? VisitAt { get; set; }
     public OfferStatus Status { get; set; } = OfferStatus.Pending;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

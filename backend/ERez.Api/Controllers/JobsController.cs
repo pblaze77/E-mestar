@@ -82,6 +82,47 @@ public class JobsController : ApiControllerBase
         return NoContent();
     });
 
+    /// <summary>Klijent upisuje ili mijenja adresu; majstor s prihvaćenom ponudom dobiva obavijest.</summary>
+    [Authorize(Roles = nameof(UserRole.Client))]
+    [HttpPut("jobs/{id:int}/address")]
+    public Task<IActionResult> ChangeAddress(int id, ChangeAddressRequest req) => Run(async () =>
+    {
+        var (job, contractorId) = await _market.ChangeAddressAsync(CurrentUserId, id, req.Address);
+        if (contractorId is not null)
+            await _notify.SendAsync(contractorId.Value, new Notification(NotificationTypes.AddressChanged,
+                $"Klijent je upisao novu adresu za „{job.Title}”.", job.Id, CurrentUserId));
+        return NoContent();
+    });
+
+    /// <summary>Prijedlog novog termina; vrijedi tek kad ga druga strana potvrdi.</summary>
+    [HttpPost("jobs/{id:int}/visit")]
+    public Task<IActionResult> ProposeVisit(int id, VisitRequest req) => Run(async () =>
+    {
+        var (job, other) = await _market.ProposeVisitAsync(CurrentUserId, id, req.At!.Value);
+        await _notify.SendAsync(other, new Notification(NotificationTypes.VisitProposed,
+            $"Predložen je termin za „{job.Title}”: {Availability.FormatVisit(job.ProposedVisitAt!.Value)}.", job.Id, CurrentUserId));
+        return NoContent();
+    });
+
+    [HttpPost("jobs/{id:int}/visit/confirm")]
+    public Task<IActionResult> ConfirmVisit(int id, VisitRequest req) => Run(async () =>
+    {
+        var (job, other) = await _market.ConfirmVisitAsync(CurrentUserId, id, req.At!.Value);
+        await _notify.SendAsync(other, new Notification(NotificationTypes.VisitConfirmed,
+            $"Dogovoren je termin za „{job.Title}”: {Availability.FormatVisit(job.VisitAt!.Value)}.", job.Id, CurrentUserId));
+        return NoContent();
+    });
+
+    /// <summary>Odbijanje tuđeg ili povlačenje vlastitog prijedloga termina.</summary>
+    [HttpPost("jobs/{id:int}/visit/decline")]
+    public Task<IActionResult> DeclineVisit(int id) => Run(async () =>
+    {
+        var (job, other, withdrawn) = await _market.DeclineVisitAsync(CurrentUserId, id);
+        await _notify.SendAsync(other, new Notification(NotificationTypes.VisitDeclined,
+            $"Prijedlog termina za „{job.Title}” je {(withdrawn ? "povučen" : "odbijen")}.", job.Id, CurrentUserId));
+        return NoContent();
+    });
+
     /// <summary>Klijent otkazuje zahtjev; majstori koji su poslali ponudu dobivaju obavijest.</summary>
     [Authorize(Roles = nameof(UserRole.Client))]
     [HttpPost("jobs/{id:int}/cancel")]
@@ -114,7 +155,11 @@ public class JobsController : ApiControllerBase
                 o.Id, o.JobRequestId, o.JobRequest.Title, o.JobRequest.Description, o.JobRequest.ServiceCategory.Name, o.JobRequest.City,
                 o.JobRequest.PaymentMethod, o.JobRequest.Status, o.JobRequest.ClientId, o.JobRequest.Client.FirstName + " " + o.JobRequest.Client.LastName,
                 o.Price, o.Note, o.Status, o.CreatedAt, o.JobRequest.CancelReason,
-                o.JobRequest.Photos.OrderBy(p => p.Id).Select(p => p.Id).ToList()))
+                o.JobRequest.Photos.OrderBy(p => p.Id).Select(p => p.Id).ToList(), o.VisitAt,
+                o.Status == OfferStatus.Accepted && o.JobRequest.Status != JobStatus.Cancelled ? o.JobRequest.Address : null,
+                o.Status == OfferStatus.Accepted ? o.JobRequest.VisitAt : null,
+                o.Status == OfferStatus.Accepted ? o.JobRequest.ProposedVisitAt : null,
+                o.JobRequest.VisitProposedByClient))
             .ToListAsync();
 
     [Authorize(Roles = nameof(UserRole.Contractor))]
@@ -165,7 +210,7 @@ public class JobsController : ApiControllerBase
         o.Contractor.ContractorProfile!.Reviews.Where(r => !r.IsHidden).Select(r => (double?)r.Rating).Average(),
         o.Contractor.ContractorProfile!.Reviews.Count(r => !r.IsHidden),
         o.Contractor.ContractorProfile!.IsVerified,
-        o.CreatedAt, o.Contractor.PhotoId));
+        o.CreatedAt, o.Contractor.PhotoId, o.VisitAt));
 
     private IQueryable<JobDto> Project(IQueryable<JobRequest> q) => q.Select(j => new JobDto(
         j.Id, j.Title, j.Description, j.City, j.Urgency, j.PaymentMethod, j.Status,
@@ -174,5 +219,9 @@ public class JobsController : ApiControllerBase
         j.Offers.Count(o => o.Status != OfferStatus.Withdrawn), j.CancelReason,
         j.Photos.OrderBy(p => p.Id).Select(p => p.Id).ToList(),
         _db.Reviews.Any(r => r.JobRequestId == j.Id),
-        j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status != OfferStatus.Withdrawn), j.Client.PhotoId));
+        j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status != OfferStatus.Withdrawn), j.Client.PhotoId,
+        j.ClientId == CurrentUserId || (j.Status != JobStatus.Cancelled && j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status == OfferStatus.Accepted)) ? j.Address : null,
+        j.ClientId == CurrentUserId || j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status == OfferStatus.Accepted) ? j.VisitAt : null,
+        j.ClientId == CurrentUserId || j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status == OfferStatus.Accepted) ? j.ProposedVisitAt : null,
+        j.VisitProposedByClient));
 }

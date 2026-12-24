@@ -91,7 +91,7 @@ export async function apiRegister(role: 'Client' | 'Contractor', city = 'Zagreb'
   return email
 }
 
-export async function createJob(client: ApiUser, data: { title: string; categoryId?: number; city?: string; urgency?: string }) {
+export async function createJob(client: ApiUser, data: { title: string; categoryId?: number; city?: string; urgency?: string; address?: string }) {
   const res = await client.api.post('/api/jobs', {
     data: {
       serviceCategoryId: data.categoryId ?? category.vodoinstalater,
@@ -99,14 +99,15 @@ export async function createJob(client: ApiUser, data: { title: string; category
       description: 'Opis kvara za prihvatni test.',
       city: data.city ?? 'Split', // demo majstori Marko, Ivan i Tomislav rade u Splitu
       urgency: data.urgency ?? 'ThisWeek',
+      address: data.address,
     },
   })
   expect(res.ok(), `novi zahtjev: ${res.status()}`).toBeTruthy()
   return (await res.json()) as { id: number; title: string }
 }
 
-export async function sendOffer(contractor: ApiUser, jobId: number, price: number, note = '') {
-  const res = await contractor.api.post(`/api/jobs/${jobId}/offers`, { data: { price, note } })
+export async function sendOffer(contractor: ApiUser, jobId: number, price: number, note = '', visitAt?: string) {
+  const res = await contractor.api.post(`/api/jobs/${jobId}/offers`, { data: { price, note, visitAt } })
   expect(res.ok(), `ponuda: ${res.status()}`).toBeTruthy()
   return (await res.json()) as { id: number; contractorProfileId: number | null }
 }
@@ -131,6 +132,13 @@ export function nextMonday() {
   now.setDate(now.getDate() + add)
   const p = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
+}
+
+/** Trenutak zadanog dana i sata po zagrebačkom vremenu, neovisno o zoni računala koje izvodi testove. */
+export function zagrebTime(day: string, time: string) {
+  const summer = new Date(`${day}T${time}:00+02:00`)
+  const matches = summer.toLocaleTimeString('hr-HR', { timeZone: 'Europe/Zagreb', hour: '2-digit', minute: '2-digit' }) === time
+  return (matches ? summer : new Date(`${day}T${time}:00+01:00`)).toISOString()
 }
 
 /** Testna fotografija 2400 x 1800 nacrtana u pregledniku (JPEG). */

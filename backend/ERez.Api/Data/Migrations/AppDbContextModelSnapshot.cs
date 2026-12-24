@@ -147,6 +147,10 @@ namespace ERez.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("CancelReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -175,6 +179,9 @@ namespace ERez.Api.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<DateTime?>("ProposedVisitAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("ServiceCategoryId")
                         .HasColumnType("integer");
 
@@ -192,6 +199,12 @@ namespace ERez.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("VisitAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("VisitProposedByClient")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
@@ -273,6 +286,9 @@ namespace ERez.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("VisitAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 

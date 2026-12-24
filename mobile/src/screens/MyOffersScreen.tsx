@@ -5,6 +5,8 @@ import { api, eur, paymentText, post, statusLabel, timeAgo, type MyOffer, type O
 import { useRootNavigation } from '../navigation'
 import { ServiceIcon } from '../icons'
 import { PhotoStrip } from '../photos'
+import { visitText } from '../visit'
+import { LinkButton } from '../VisitBox'
 import { Button, Card, Empty, Loading, Meta, Notice, s, Segments, Tag } from '../ui'
 
 const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
@@ -67,6 +69,13 @@ export default function MyOffersScreen() {
           {o.jobStatus === 'Cancelled' && o.cancelReason ? <Text style={s.body}>Razlog otkazivanja: {o.cancelReason}</Text> : null}
           <Meta>{paymentText(o.paymentMethod)}</Meta>
           <PhotoStrip ids={o.photoIds} />
+          {o.status === 'Pending' && o.offeredVisitAt ? <Meta>Ponuđeni dolazak: {visitText(o.offeredVisitAt)}</Meta> : null}
+          {o.status === 'Accepted' && o.jobStatus === 'InProgress' ? (
+            <View style={{ gap: 4 }}>
+              <Text style={s.body}>{o.visitAt ? `Dolazak: ${visitText(o.visitAt)}` : 'Termin još nije dogovoren'}</Text>
+              <LinkButton title="Termin i adresa" onPress={() => nav.navigate('Tabs', { screen: 'Visits' })} />
+            </View>
+          ) : null}
           <View style={s.row}>
             <Text style={s.price}>{eur(o.price)}</Text>
             <Tag tone={offerTone[o.status]}>{offerLabel[o.status]}</Tag>

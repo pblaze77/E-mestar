@@ -32,6 +32,7 @@ function invalidate(qc: QueryClient, n: Notification) {
 function linkFor(n: Notification, role: string | undefined): string | null {
   if (n.type === 'MessageReceived' && n.jobId && n.fromUserId) return `/poruke/${n.jobId}/${n.fromUserId}`
   if (role === 'Client' && n.jobId) return `/zahtjevi/${n.jobId}`
+  if (role === 'Contractor' && (n.type.startsWith('Visit') || n.type === 'AddressChanged')) return '/moji-termini'
   if (role === 'Contractor' && (n.type.startsWith('Offer') || n.type.startsWith('Job'))) return '/moje-ponude'
   if (n.type.startsWith('Verification')) return '/moj-profil'
   return null

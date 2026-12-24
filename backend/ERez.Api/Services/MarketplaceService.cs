@@ -35,7 +35,8 @@ public class MarketplaceService
             Description = req.Description.Trim(),
             City = req.City.Trim(),
             Urgency = req.Urgency,
-            PaymentMethod = req.PaymentMethod
+            PaymentMethod = req.PaymentMethod,
+            Address = string.IsNullOrWhiteSpace(req.Address) ? null : req.Address.Trim()
         };
         _db.JobRequests.Add(job);
         await _db.SaveChangesAsync();
@@ -77,11 +78,14 @@ public class MarketplaceService
         if (existing is not null && existing.Status != OfferStatus.Withdrawn)
             throw new BusinessRuleException("Već ste poslali ponudu za ovaj zahtjev.", 409);
 
+        DateTime? visitAt = req.VisitAt is { } at ? CheckVisitTime(at) : null;
+
         // Majstor koji je povukao ponudu može poslati novu; zapis se ponovno koristi jer je par (zahtjev, majstor) jedinstven.
         if (existing is not null)
         {
             existing.Price = req.Price;
             existing.Note = req.Note?.Trim() ?? string.Empty;
+            existing.VisitAt = visitAt;
             existing.Status = OfferStatus.Pending;
             existing.CreatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync();
@@ -93,14 +97,18 @@ public class MarketplaceService
             JobRequestId = jobId,
             ContractorId = contractorId,
             Price = req.Price,
-            Note = req.Note?.Trim() ?? string.Empty
+            Note = req.Note?.Trim() ?? string.Empty,
+            VisitAt = visitAt
         };
         _db.Offers.Add(offer);
         await _db.SaveChangesAsync();
         return offer;
     }
 
-    /// <summary>Klijent prihvaća ponudu: ona postaje prihvaćena, ostale se odbijaju, a zahtjev prelazi u izvršenje.</summary>
+    /// <summary>
+    /// Klijent prihvaća ponudu: ona postaje prihvaćena, ostale se odbijaju, a zahtjev prelazi u izvršenje.
+    /// Dolazak iz ponude postaje dogovoreni termin, osim ako je u međuvremenu prošao.
+    /// </summary>
     public async Task<Offer> AcceptOfferAsync(int clientId, int offerId)
     {
         var offer = await _db.Offers.Include(o => o.JobRequest).ThenInclude(j => j.Offers)
@@ -116,8 +124,83 @@ public class MarketplaceService
         foreach (var other in job.Offers.Where(o => o.Id != offer.Id && o.Status == OfferStatus.Pending))
             other.Status = OfferStatus.Rejected;
         job.Status = JobStatus.InProgress;
+        job.VisitAt = offer.VisitAt > DateTime.UtcNow ? offer.VisitAt : null;
+        job.ProposedVisitAt = null;
         await _db.SaveChangesAsync();
         return offer;
+    }
+
+    /// <summary>Klijent upisuje ili mijenja adresu. Vraća majstora kojeg treba obavijestiti, ako je posao u izvršenju.</summary>
+    public async Task<(JobRequest Job, int? ContractorId)> ChangeAddressAsync(int clientId, int jobId, string address)
+    {
+        var job = await _db.JobRequests.Include(j => j.Offers).FirstOrDefaultAsync(j => j.Id == jobId)
+            ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
+        if (job.ClientId != clientId)
+            throw new BusinessRuleException("Adresu može promijeniti samo autor zahtjeva.", 403);
+        if (job.Status is not (JobStatus.Open or JobStatus.InProgress))
+            throw new BusinessRuleException("Zahtjev je zatvoren, pa se adresa više ne može mijenjati.", 409);
+        job.Address = address.Trim();
+        await _db.SaveChangesAsync();
+        return (job, job.Offers.FirstOrDefault(o => o.Status == OfferStatus.Accepted)?.ContractorId);
+    }
+
+    /// <summary>Klijent ili majstor predlaže termin; stari vrijedi dok druga strana ne potvrdi novi. Vraća i koga obavijestiti.</summary>
+    public async Task<(JobRequest Job, int OtherId)> ProposeVisitAsync(int userId, int jobId, DateTimeOffset at)
+    {
+        var (job, byClient, otherId) = await VisitPartiesAsync(userId, jobId);
+        var time = CheckVisitTime(at);
+        if (time == job.VisitAt)
+            throw new BusinessRuleException("Taj je termin već dogovoren.", 409);
+        job.ProposedVisitAt = time;
+        job.VisitProposedByClient = byClient;
+        await _db.SaveChangesAsync();
+        return (job, otherId);
+    }
+
+    /// <summary>Druga strana potvrđuje prijedlog. Šalje termin koji je vidjela, da ne potvrdi prijedlog koji se u međuvremenu promijenio.</summary>
+    public async Task<(JobRequest Job, int OtherId)> ConfirmVisitAsync(int userId, int jobId, DateTimeOffset at)
+    {
+        var (job, byClient, otherId) = await VisitPartiesAsync(userId, jobId);
+        if (job.ProposedVisitAt is null || job.VisitProposedByClient == byClient || job.ProposedVisitAt != at.UtcDateTime)
+            throw new BusinessRuleException("Prijedlog termina se promijenio. Pogledajte novi.", 409);
+        job.VisitAt = CheckVisitTime(at);
+        job.ProposedVisitAt = null;
+        await _db.SaveChangesAsync();
+        return (job, otherId);
+    }
+
+    /// <summary>Druga strana odbija prijedlog ili ga predlagatelj povlači; dogovoreni termin ostaje kakav je bio.</summary>
+    public async Task<(JobRequest Job, int OtherId, bool Withdrawn)> DeclineVisitAsync(int userId, int jobId)
+    {
+        var (job, byClient, otherId) = await VisitPartiesAsync(userId, jobId);
+        if (job.ProposedVisitAt is null)
+            throw new BusinessRuleException("Nema prijedloga termina koji čeka odgovor.", 409);
+        job.ProposedVisitAt = null;
+        await _db.SaveChangesAsync();
+        return (job, otherId, job.VisitProposedByClient == byClient);
+    }
+
+    /// <summary>O terminu se dogovaraju samo klijent i majstor čija je ponuda prihvaćena, dok je posao u izvršenju.</summary>
+    private async Task<(JobRequest Job, bool ByClient, int OtherId)> VisitPartiesAsync(int userId, int jobId)
+    {
+        var job = await _db.JobRequests.Include(j => j.Offers).FirstOrDefaultAsync(j => j.Id == jobId)
+            ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
+        var contractorId = job.Offers.FirstOrDefault(o => o.Status == OfferStatus.Accepted)?.ContractorId;
+        if (userId != job.ClientId && userId != contractorId)
+            throw new BusinessRuleException("Nemate pristup ovom zahtjevu.", 403);
+        if (job.Status != JobStatus.InProgress || contractorId is null)
+            throw new BusinessRuleException("Termin se dogovara samo za posao u izvršenju.", 409);
+        return userId == job.ClientId ? (job, true, contractorId.Value) : (job, false, job.ClientId);
+    }
+
+    /// <summary>Termin mora biti u budućnosti i unutar godine dana; sprema se u UTC-u, bez sekundi.</summary>
+    private static DateTime CheckVisitTime(DateTimeOffset at)
+    {
+        var time = at.UtcDateTime;
+        time = time.AddTicks(-(time.Ticks % TimeSpan.TicksPerMinute));
+        if (time <= DateTime.UtcNow) throw new BusinessRuleException("Termin mora biti u budućnosti.");
+        if (time > DateTime.UtcNow.AddYears(1)) throw new BusinessRuleException("Termin može biti najviše godinu dana unaprijed.");
+        return time;
     }
 
     public async Task CompleteJobAsync(int clientId, int jobId)

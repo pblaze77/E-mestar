@@ -88,11 +88,13 @@ određuje Expo ne dira, nego se oni nadograđuju naredbom `npx expo install --fi
 
 ## Tijek posla i obavijesti
 
+- **Adresa:** klijent uz zahtjev upisuje ulicu i kućni broj, a dok je zahtjev otvoren ili u izvršenju može ih promijeniti (`PUT /api/jobs/{id}/address`). Osim njega adresu vidi samo majstor čija je ponuda prihvaćena; ostali vide grad. Nakon otkazivanja više je ne vidi ni on.
+- **Termin:** majstor uz ponudu navodi kada može doći (`visitAt`), a prihvaćanjem ponude to postaje dogovoreni termin. Dok je posao u izvršenju, obje strane mogu predložiti drugi (`POST /api/jobs/{id}/visit`), a stari vrijedi dok druga strana ne potvrdi novi (`/visit/confirm`) ili ga ne odbije (`/visit/decline`). Majstor sve dogovorene poslove vidi po danima na stranici „Moji termini”. Aplikacije traže adresu i termin, a u API-ju su neobavezni.
 - **Otkazivanje zahtjeva:** klijent može otkazati otvoren zahtjev ili zahtjev u izvršenju (`POST /api/jobs/{id}/cancel`, razlog nije obavezan). Ponude koje čekaju odluku odbijaju se, a majstori dobivaju obavijest.
 - **Povlačenje ponude:** majstor može povući ponudu dok klijent nije odlučio (`POST /api/offers/{id}/withdraw`). Na istom zahtjevu poslije može poslati novu. Sve svoje ponude vidi na stranici „Moje ponude” (`GET /api/offers/mine`).
 - **Poruke:** majstor može pitati klijenta za detalje i prije ponude, dok je zahtjev otvoren. Nakon toga pišu samo majstori koji su poslali ponudu. Klijent odgovara majstoru koji je poslao ponudu ili mu se prvi javio. Stranica „Poruke” (`GET /api/messages`) prikazuje razgovore, najnovije prve, s brojem nepročitanih poruka u svakom. Ukupan broj nepročitanih vraća `GET /api/messages/unread`.
 - **Pristup zahtjevu i ponudama:** zahtjev vide njegov autor, administrator i majstori: svi dok je otvoren, a poslije samo oni koji su poslali ponudu ili poruku. Sve ponude vide autor i administrator, a majstor samo svoju. Drugi klijenti nemaju pristup.
-- **Obavijesti u stvarnom vremenu:** SignalR hub `/hubs/notifications` šalje obavijesti o novoj ponudi, prihvaćenoj ili odbijenoj ponudi, otkazanom ili završenom poslu, novoj poruci i ishodu provjere profila. Web i mobilna aplikacija tada osvježavaju pogođene podatke. Nginx prosljeđuje `/hubs/` s WebSocket zaglavljima.
+- **Obavijesti u stvarnom vremenu:** SignalR hub `/hubs/notifications` šalje obavijesti o novoj ponudi, prihvaćenoj ili odbijenoj ponudi, otkazanom ili završenom poslu, promjeni adrese, prijedlogu i potvrdi termina, novoj poruci i ishodu provjere profila. Web i mobilna aplikacija tada osvježavaju pogođene podatke. Nginx prosljeđuje `/hubs/` s WebSocket zaglavljima.
 
 ## Fotografije kvara
 

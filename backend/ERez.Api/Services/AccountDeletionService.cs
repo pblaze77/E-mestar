@@ -52,7 +52,9 @@ public class AccountDeletionService
                 : $"Majstor je izbrisao račun, pa je njegova ponuda za „{o.Title}” uklonjena.", o.JobRequestId))).ToList();
 
             var reopened = affected.Where(o => o.Accepted).Select(o => o.JobRequestId).ToList();
-            await _db.JobRequests.Where(j => reopened.Contains(j.Id)).ExecuteUpdateAsync(u => u.SetProperty(j => j.Status, JobStatus.Open));
+            await _db.JobRequests.Where(j => reopened.Contains(j.Id)).ExecuteUpdateAsync(u => u
+                .SetProperty(j => j.Status, JobStatus.Open)
+                .SetProperty(j => j.VisitAt, (DateTime?)null).SetProperty(j => j.ProposedVisitAt, (DateTime?)null));
             // Ostale ponude odbijene su samo zato što je prihvaćena ova.
             await _db.Offers.Where(o => reopened.Contains(o.JobRequestId) && o.Status == OfferStatus.Rejected)
                 .ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, OfferStatus.Pending));

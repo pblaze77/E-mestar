@@ -1,6 +1,6 @@
 # Sažetak promjena
 
-Stanje: 19. prosinca 2026.
+Stanje: 24. prosinca 2026.
 
 Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Router 7. Nova su dva
 ponašanja: dugi se popisi učitavaju u dijelovima, a mobilna aplikacija sama obnavlja istekli token pri prikazu
@@ -35,6 +35,8 @@ fotografija. Svi testovi prolaze.
 
 ## Web aplikacija
 
+- Klijent uz zahtjev upisuje adresu, a majstor uz ponudu dan i sat dolaska (web i mobilna aplikacija). Adresu vidi samo majstor čija je ponuda prihvaćena. Obje strane mogu predložiti drugi termin, koji vrijedi kad ga druga strana prihvati.
+- Majstor na novoj stranici „Moji termini” vidi dogovorene poslove po danima, s adresom koja otvara kartu. U mobilnoj aplikaciji to je nova kartica u donjoj traci.
 - Klijent nakon registracije bira grad (Zagreb ili Split), koji se pamti uz račun i vrijedi pri svakoj sljedećoj prijavi. Prema njemu vidi majstore i objavljuje zahtjeve, a mijenja ga u gornjoj traci. Administrator vidi majstore iz oba grada, uz filtar.
 - Ispravljena je greška zbog koje je korisnik koji se prijavi odmah nakon otvaranja stranice mogao biti vraćen na prijavu.
 - Polje za lozinku pri prijavi i registraciji ima ikonu oka kojom se lozinka prikazuje i skriva.
@@ -84,8 +86,8 @@ fotografija. Svi testovi prolaze.
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 124 od 124 |
-| Prihvatni testovi (Playwright) | 29 od 29 |
+| Backend testovi | 158 od 158 |
+| Prihvatni testovi (Playwright) | 35 od 35 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

@@ -8,6 +8,7 @@ import { usePages } from '../paging'
 import { PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox } from '../components'
 import { usePriceRange } from '../prices'
+import { VisitInput } from '../VisitBox'
 
 /** Majstoru uz obrazac ponude prikazuje koliko se za takav posao obično nudi. */
 function OfferRangeHint({ job }: { job: Job }) {
@@ -22,7 +23,7 @@ export default function BrowseJobsPage() {
   const [city, setCity] = useState(user?.city ?? '')
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<number | null>(null)
-  const [offer, setOffer] = useState({ price: '', note: '' })
+  const [offer, setOffer] = useState({ price: '', note: '', visitAt: '' })
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
@@ -36,9 +37,9 @@ export default function BrowseJobsPage() {
   async function send(jobId: number) {
     setMsg(null)
     try {
-      await post(`/jobs/${jobId}/offers`, { price: Number(offer.price), note: offer.note })
+      await post(`/jobs/${jobId}/offers`, { price: Number(offer.price), note: offer.note, visitAt: new Date(offer.visitAt).toISOString() })
       setMsg({ ok: true, text: `Ponuda od ${eur(Number(offer.price))} je poslana.` })
-      setOpenId(null); setOffer({ price: '', note: '' })
+      setOpenId(null); setOffer({ price: '', note: '', visitAt: '' })
       qc.invalidateQueries({ queryKey: ['jobs'] })
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message })
@@ -85,12 +86,13 @@ export default function BrowseJobsPage() {
                 <label className="field">Cijena (€)
                   <input type="number" min={1} step="0.01" value={offer.price} onChange={e => setOffer({ ...offer, price: e.target.value })} />
                 </label>
+                <VisitInput label="Kada možete doći" value={offer.visitAt} onChange={visitAt => setOffer({ ...offer, visitAt })} />
                 <label className="field">Napomena
-                  <textarea maxLength={1000} value={offer.note} onChange={e => setOffer({ ...offer, note: e.target.value })} placeholder="Što je uključeno u cijenu, kada možete doći" />
+                  <textarea maxLength={1000} value={offer.note} onChange={e => setOffer({ ...offer, note: e.target.value })} placeholder="Što je uključeno u cijenu" />
                 </label>
                 <div className="row" style={{ justifyContent: 'flex-end' }}>
                   <button className="btn small" onClick={() => setOpenId(null)}>Odustani</button>
-                  <button className="btn small primary" disabled={!offer.price} onClick={() => send(j.id)}>Pošalji ponudu</button>
+                  <button className="btn small primary" disabled={!offer.price || !offer.visitAt} onClick={() => send(j.id)}>Pošalji ponudu</button>
                 </div>
               </div>
             ) : (

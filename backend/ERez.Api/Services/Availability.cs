@@ -39,6 +39,15 @@ public static class Availability
     public static DateOnly Today(DateTime? utcNow = null) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcNow ?? DateTime.UtcNow, Zone));
 
+    private static readonly string[] DayNames = { "ned", "pon", "uto", "sri", "čet", "pet", "sub" };
+
+    /// <summary>Termin po hrvatskom vremenu, npr. „pon, 4. 1. u 09:30”.</summary>
+    public static string FormatVisit(DateTime utc)
+    {
+        var d = TimeZoneInfo.ConvertTimeFromUtc(utc, Zone);
+        return $"{DayNames[(int)d.DayOfWeek]}, {d.Day}. {d.Month}. u {d.Hour:00}:{d.Minute:00}";
+    }
+
     private static TimeZoneInfo FindZone()
     {
         try { return TimeZoneInfo.FindSystemTimeZoneById("Europe/Zagreb"); }

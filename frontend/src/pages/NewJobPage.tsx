@@ -18,6 +18,7 @@ export default function NewJobPage() {
   const [categoryId, setCategoryId] = useState<number | null>(preselected || null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [address, setAddress] = useState('')
   const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash')
   const [photos, setPhotos] = useState<Blob[]>([])
@@ -40,7 +41,7 @@ export default function NewJobPage() {
     if (!categoryId) { setError('Odaberite vrstu usluge.'); return }
     setBusy(true); setError('')
     try {
-      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod })
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address })
       // Zahtjev je već objavljen, pa neuspjelo slanje slike ne smije vratiti korisnika na obrazac.
       let photoError = ''
       for (const photo of photos) {
@@ -86,6 +87,10 @@ export default function NewJobPage() {
           <select required value={city ?? ''} onChange={e => setOtherCity(e.target.value as City)}>
             {cities.map(c => <option key={c}>{c}</option>)}
           </select>
+        </label>
+        <label className="field">Ulica i kućni broj
+          <input required maxLength={200} autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} placeholder="npr. Ulica slobode 5, 2. kat" />
+          <span className="hint">Vidi je samo majstor čiju ponudu prihvatite. Ostali vide samo grad.</span>
         </label>
         <div className="field">Kada vam odgovara
           <div className="chips">

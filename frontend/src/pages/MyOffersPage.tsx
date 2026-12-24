@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
+import { visitText } from '../visit'
 import { PhotoStrip } from '../PhotoStrip'
 
 const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
@@ -54,6 +55,8 @@ export default function MyOffersPage() {
             <p className="desc">{o.jobDescription}</p>
             {o.jobStatus === 'Cancelled' && o.cancelReason && <p className="desc">Razlog otkazivanja: {o.cancelReason}</p>}
             <PhotoStrip ids={o.photoIds} />
+            {o.status === 'Pending' && o.offeredVisitAt && <span className="meta">Ponuđeni dolazak: {visitText(o.offeredVisitAt)}</span>}
+            {o.status === 'Accepted' && o.jobStatus === 'InProgress' && <span>{o.visitAt ? <>Dolazak: <b>{visitText(o.visitAt)}</b></> : 'Termin još nije dogovoren'} · <Link to="/moji-termini">Termin i adresa</Link></span>}
             <div className="row">
               <span className="price">{eur(o.price)}</span>
               <span className={`tag ${offerTone[o.status]}`} style={{ alignSelf: 'center' }}>{offerLabel[o.status]}</span>

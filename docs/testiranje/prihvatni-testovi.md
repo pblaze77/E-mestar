@@ -17,6 +17,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | Z4 Slanje ponuda i komunikacija | PT-06 | Postoji otvoren zahtjev | majstor pošalje ponudu, a klijent je prihvati i poslije označi posao završenim | klijent uz ponudu vidi usporedbu s uobičajenom cijenom i potvrđuje prihvaćanje, a majstor vidi oznaku „Ponuda poslana” i poslije status „Prihvaćena” |
 | | PT-07 | Majstor ima otvoren razgovor | klijent pošalje poruku | poruka se majstoru prikaže bez osvježavanja stranice, a razgovor počinje jednom sistemskom porukom o slanju broja telefona |
 | | PT-08 | Zahtjev ima dvije ponude | jedan majstor povuče ponudu, a klijent otkaže zahtjev | povučena ponuda nestaje s popisa, zahtjev je otkazan |
+| | PT-35 | Zahtjev ima adresu, a ponuda termin | klijent prihvati ponudu, majstor predloži drugi termin, a klijent ga potvrdi | majstor adresu vidi tek nakon prihvaćanja, a stari termin vrijedi do potvrde novog |
 | | PT-17 | Majstor nije poslao ponudu, a klijent nije prijavljen | majstor pošalje pitanje, a klijent se poslije prijavi | klijent vidi broj nepročitanih poruka, otvori razgovor i odgovori |
 | Z5 Ocjenjivanje i recenzije | PT-09 | Posao je završen | klijent ostavi ocjenu i komentar | recenzija je na profilu majstora, a obrazac se više ne nudi |
 | Z6 Dostupnost i provjera izvođača | PT-10 | Majstori imaju različite radne dane | klijent filtrira po danu, hitnosti i provjeri | vidi samo majstore koji odgovaraju |
@@ -25,6 +26,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-13 | Korisnik nije prijavljen ili nema ulogu | otvori zaštićenu stranicu ili pozove API | preusmjeren je, a API vraća 401 |
 | | PT-14 | Postoji račun | dvanaest puta upiše pogrešnu lozinku, pa ispravnu | račun se ne zaključava i prijava uspijeva |
 | | PT-18 | Ana ima zahtjev s ponudom | drugi klijent otvori njegovu adresu, a drugi majstor zatraži ponude | klijent dobiva poruku da nema pristup, a majstor ne vidi tuđu ponudu |
+| | PT-34 | Klijent ima račun | u postavkama izbriše račun i ponovno se registrira istom adresom | račun i podaci su izbrisani, a novi račun je prazan |
 | | PT-19 | API vraća pogrešku | majstor otvori popis poslova | vidi poruku o pogrešci, a ne prazan popis |
 | Dugi popisi (nije u prijavi teme) | PT-20 | Postoji 25 poslova s istim naslovom | majstor lista stranice, pa promijeni pretragu | na stranici je 12 poslova, najnoviji su prvi, a promjena pretrage vraća na prvu stranicu |
 | | PT-21 | Razgovor ima 25 poruka | klijent ga otvori i odabere „Starije poruke” | prvo vidi 20 najnovijih, a nakon učitavanja starijih ostaje na istom mjestu u razgovoru |
@@ -64,7 +66,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-20. prosinca 2026., lokalno u Dockeru: prolazi svih 33 scenarija.
+24. prosinca 2026., lokalno u Dockeru: prolazi svih 35 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

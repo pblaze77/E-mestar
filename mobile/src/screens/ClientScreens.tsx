@@ -16,6 +16,14 @@ import {
   Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice, positionLabel, pricePosition,
   PriceRangeBox, s, Segments, Tag, usePriceRange,
 } from '../ui'
+import { visitText } from '../visit'
+import { AddressBox, VisitBox } from '../VisitBox'
+
+/** Termin na popisu zahtjeva; prijedlog koji čeka klijentov odgovor je istaknut. */
+function VisitLine({ job: j }: { job: Job }) {
+  if (j.proposedVisitAt && !j.visitProposedByClient) return <Text style={{ fontSize: 15, fontWeight: '600', color: colors.warn }}>Majstor predlaže novi termin</Text>
+  return <Text style={s.body}>{j.visitAt ? `Dolazak: ${visitText(j.visitAt)}` : 'Termin još nije dogovoren'}</Text>
+}
 
 export function MyJobsScreen() {
   const nav = useRootNavigation()
@@ -51,6 +59,7 @@ export function MyJobsScreen() {
                 <Meta>{paymentText(j.paymentMethod)}</Meta>
               </View>
             </View>
+            {j.status === 'InProgress' ? <VisitLine job={j} /> : null}
             {j.status === 'Open' && j.offerCount > 0 ? (
               <View style={[s.row, { backgroundColor: colors.okSoft, borderRadius: 12, paddingHorizontal: 14, height: 50 }]}>
                 <Text style={{ fontSize: 18, fontWeight: '800', color: colors.ok }}>{offersText(j.offerCount)}</Text>
@@ -76,6 +85,7 @@ export function NewJobScreen() {
   const [categoryId, setCategoryId] = useState<number | null>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [address, setAddress] = useState('')
   const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash')
   const [photos, setPhotos] = useState<string[]>([])
@@ -86,14 +96,14 @@ export function NewJobScreen() {
   async function submit() {
     setError(''); setBusy(true)
     try {
-      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod })
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address })
       // Zahtjev je već objavljen; ako slanje slike ne uspije, klijent je može dodati na stranici zahtjeva.
       let photoError = ''
       for (const uri of photos) {
         try { await uploadPhoto(job.id, uri) } catch (e) { photoError = (e as Error).message }
       }
       await qc.invalidateQueries({ queryKey: ['jobs'] })
-      setTitle(''); setDescription(''); setCategoryId(null); setPhotos([]); setOtherCity(null)
+      setTitle(''); setDescription(''); setAddress(''); setCategoryId(null); setPhotos([]); setOtherCity(null)
       if (photoError) Alert.alert('Zahtjev je objavljen', `Fotografija nije poslana: ${photoError}`)
       nav.navigate('JobOffers', { jobId: job.id, title: job.title })
     } catch (e) {
@@ -128,6 +138,8 @@ export function NewJobScreen() {
       <Meta>Vide ih svi majstori dok je zahtjev otvoren. Pazite da se na slici ne vide osobni podaci.</Meta>
       <Text style={s.label}>Grad</Text>
       <Segments value={city ?? cities[0]} onChange={setOtherCity} items={cities.map(c => [c, c])} />
+      <Field label="Ulica i kućni broj" value={address} onChangeText={setAddress} maxLength={200} autoComplete="street-address" textContentType="fullStreetAddress" placeholder="npr. Ulica slobode 5, 2. kat" />
+      <Meta>Vidi je samo majstor čiju ponudu prihvatite. Ostali vide samo grad.</Meta>
       <Text style={s.label}>Kada vam odgovara</Text>
       <View style={s.wrap}>
         {(Object.keys(urgencyLabel) as Urgency[]).map(u => <Chip key={u} title={urgencyLabel[u]} on={urgency === u} onPress={() => setUrgency(u)} />)}
@@ -140,7 +152,7 @@ export function NewJobScreen() {
       {categoryId ? <Card><PriceRangeBox range={range.isLoading ? undefined : range.data} /></Card> : null}
     </ScrollView>
     <View style={{ padding: 12, paddingHorizontal: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Button title={busy ? 'Objavljivanje…' : 'Objavi zahtjev'} primary disabled={busy || !categoryId || !title.trim() || !description.trim() || !city} onPress={submit} />
+      <Button title={busy ? 'Objavljivanje…' : 'Objavi zahtjev'} primary disabled={busy || !categoryId || !title.trim() || !description.trim() || !address.trim() || !city} onPress={submit} />
     </View>
     </View>
   )
@@ -182,7 +194,8 @@ export function JobOffersScreen({ route }: OffersProps) {
 
   function accept(o: Offer) {
     const others = (offers.data ?? []).filter(x => x.status === 'Pending' && x.id !== o.id).length
-    Alert.alert('Prihvatiti ponudu?', `Majstor ${o.contractorName}, ${eur(o.price)}. ${others ? 'Ostale ponude bit će odbijene i to' : 'To'} se ne može poništiti.`, [
+    const visit = !o.visitAt ? '' : new Date(o.visitAt) > new Date() ? ` Dolazi ${visitText(o.visitAt)}.` : ' Ponuđeni termin je prošao, pa ćete novi dogovoriti nakon prihvaćanja.'
+    Alert.alert('Prihvatiti ponudu?', `Majstor ${o.contractorName}, ${eur(o.price)}.${visit} ${others ? 'Ostale ponude bit će odbijene i to' : 'To'} se ne može poništiti.`, [
       { text: 'Odustani', style: 'cancel' },
       { text: 'Prihvati', onPress: () => { void act(async () => { await post(`/offers/${o.id}/accept`); successHaptic() }, 'Ponuda je prihvaćena.') } },
     ])
@@ -217,6 +230,8 @@ export function JobOffersScreen({ route }: OffersProps) {
           <PhotoButtons count={j.photoIds.length} onAdd={uris => act(async () => { for (const uri of uris) await uploadPhoto(j.id, uri) }, 'Fotografije su dodane.')} />
         )}
         <PriceRangeBox range={range.isLoading ? undefined : range.data} />
+        {j.status === 'InProgress' && <VisitBox jobId={j.id} visit={j} isClient />}
+        {j.status !== 'Cancelled' && <AddressBox jobId={j.id} address={j.address} city={j.city} open={j.status === 'Open'} editable={j.status === 'Open' || j.status === 'InProgress'} act={act} />}
         {j.status === 'InProgress' && <Button title="Označi kao završeno" primary onPress={complete} />}
         {j.status === 'Cancelled' && <Notice text={`Zahtjev je otkazan${j.cancelReason ? `: ${j.cancelReason}` : '.'}`} />}
       </Card>
@@ -251,6 +266,7 @@ export function JobOffersScreen({ route }: OffersProps) {
                 {pos && <Tag tone={pos === 'within' ? 'grey' : pos === 'below' ? 'ok' : 'warn'}>{positionLabel[pos]}</Tag>}
               </View>
             </Pressable>
+            {o.visitAt && o.status === 'Pending' ? <Text style={s.body}>Može doći <Text style={{ fontWeight: '700' }}>{visitText(o.visitAt)}</Text></Text> : null}
             {o.note ? <Text style={s.body}>{o.note}</Text> : null}
             <View style={[s.row, { justifyContent: 'flex-end' }]}>
               {o.status !== 'Pending' && <Tag tone={o.status === 'Accepted' ? 'ok' : 'grey'}>{o.status === 'Accepted' ? 'Prihvaćena' : 'Odbijena'}</Tag>}

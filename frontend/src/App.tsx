@@ -21,6 +21,7 @@ import AdminVerificationsPage from './pages/AdminVerificationsPage'
 import AdminReviewsPage from './pages/AdminReviewsPage'
 import AdminStatisticsPage from './pages/AdminStatisticsPage'
 import MyOffersPage from './pages/MyOffersPage'
+import VisitsPage from './pages/VisitsPage'
 import ConversationsPage from './pages/ConversationsPage'
 import SettingsPage from './pages/SettingsPage'
 import { useUnreadCount } from './conversations'
@@ -103,10 +104,11 @@ function Shell({ children }: { children: ReactNode }) {
               </>
             ) : isContractor ? (
               <>
-                <NavLink to="/poslovi">Poslovi u blizini</NavLink>
-                <NavLink to="/moje-ponude">Moje ponude</NavLink>
+                <NavLink to="/poslovi">Poslovi</NavLink>
+                <NavLink to="/moje-ponude">Ponude</NavLink>
+                <NavLink to="/moji-termini">Termini</NavLink>
                 <NavLink to="/poruke">Poruke<UnreadBadge /></NavLink>
-                <NavLink to="/moj-profil">Moj profil</NavLink>
+                <NavLink to="/moj-profil">Profil</NavLink>
                 <NavLink to="/postavke">Postavke</NavLink>
               </>
             ) : (
@@ -159,6 +161,7 @@ export default function App() {
       <Route path="/majstori/:id" element={<Guard><ContractorProfilePage /></Guard>} />
       <Route path="/poslovi" element={<Guard role="Contractor"><BrowseJobsPage /></Guard>} />
       <Route path="/moje-ponude" element={<Guard role="Contractor"><MyOffersPage /></Guard>} />
+      <Route path="/moji-termini" element={<Guard role="Contractor"><VisitsPage /></Guard>} />
       <Route path="/moj-profil" element={<Guard role="Contractor"><EditProfilePage /></Guard>} />
       <Route path="/postavke" element={<Guard><SettingsPage /></Guard>} />
       <Route path="/poruke" element={<Guard><ConversationsPage /></Guard>} />

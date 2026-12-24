@@ -18,6 +18,7 @@ import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen'
 import { AdminReviewsScreen, AdminStatisticsScreen, AdminVerificationsScreen, usePendingCount } from './src/screens/AdminScreens'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
+import VisitsScreen from './src/screens/VisitsScreen'
 import ConversationsScreen from './src/screens/ConversationsScreen'
 import VerificationScreen from './src/screens/VerificationScreen'
 import { useUnreadCount } from './src/conversations'
@@ -113,6 +114,7 @@ function ContractorTabs() {
     <Tabs.Navigator screenOptions={tabOptions}>
       <Tabs.Screen name="BrowseJobs" component={BrowseJobsScreen} options={{ title: 'Poslovi', tabBarIcon: icon('search') }} />
       <Tabs.Screen name="MyOffers" component={MyOffersScreen} options={{ title: 'Moje ponude', tabBarLabel: 'Ponude', tabBarIcon: icon('euro') }} />
+      <Tabs.Screen name="Visits" component={VisitsScreen} options={{ title: 'Moji termini', tabBarLabel: 'Termini', tabBarIcon: icon('calendar') }} />
       <Tabs.Screen name="Messages" component={ConversationsScreen} options={messages} />
       <Tabs.Screen name="MyProfile" component={MyProfileScreen} options={{ title: 'Moj profil', tabBarLabel: 'Profil', tabBarIcon: icon('person'), headerRight: () => <SettingsButton /> }} />
     </Tabs.Navigator>

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
-  apiAs, apiRegister, category, createJob, drawPhoto, emailCode, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif,
+  apiAs, apiRegister, category, createJob, drawPhoto, emailCode, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif, zagrebTime,
 } from './helpers'
 
 /*
@@ -188,7 +188,7 @@ test.describe('Z1 Registracija i autentikacija', () => {
     const contractor = await openAs(browser, await apiRegister('Contractor'))
     await settings(contractor.page, '+385 21 345 678')
     await expect(contractor.page.getByText('Podaci su spremljeni.')).toBeVisible()
-    await contractor.page.getByRole('link', { name: 'Moj profil' }).click()
+    await contractor.page.getByRole('link', { name: 'Profil', exact: true }).click()
     await contractor.page.getByRole('link', { name: 'Postavke' }).click()
     await expect(contractor.page.getByLabel('Broj telefona')).toHaveValue('+385 21 345 678')
     await contractor.context.close()
@@ -306,6 +306,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     await page.getByLabel('Opis problema').fill('Slavina kapa cijelu noć, brtva je stara.')
     await page.getByLabel('Lokacija').selectOption('Zagreb')
     await page.getByRole('button', { name: 'Hitno', exact: true }).click()
+    await page.getByLabel('Ulica i kućni broj').fill('Ulica slobode 5')
     await page.getByRole('button', { name: 'Objavi zahtjev' }).click()
 
     await expect(page).toHaveURL(/\/zahtjevi\/\d+$/)
@@ -325,6 +326,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     await page.getByLabel('Naslov').fill(title)
     await page.getByLabel('Opis problema').fill('Zamjena sifona.')
     await expect(page.getByRole('button', { name: 'Gotovina', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByLabel('Ulica i kućni broj').fill('Ulica slobode 5')
     await page.getByRole('button', { name: 'Objavi zahtjev' }).click()
     await expect(page).toHaveURL(/\/zahtjevi\/\d+$/)
     await expect(page.getByText('Plaćanje: gotovina')).toBeVisible()
@@ -376,6 +378,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     await page.getByLabel('Lokacija').selectOption('Split')
     await page.getByLabel('Dodaj fotografije').setInputFiles({ name: 'kvar.jpg', mimeType: 'image/jpeg', buffer: photo })
     await expect(page.getByAltText('Odabrana fotografija 1')).toBeVisible()
+    await page.getByLabel('Ulica i kućni broj').fill('Ulica slobode 5')
     await page.getByRole('button', { name: 'Objavi zahtjev' }).click()
     await expect(page).toHaveURL(/\/zahtjevi\/\d+$/)
     await expect(page.getByAltText('Fotografija kvara 1')).toBeVisible()
@@ -423,6 +426,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     const card = page.locator('article.card', { hasText: title })
     await card.getByRole('button', { name: 'Pošalji ponudu' }).click()
     await card.getByLabel('Cijena (€)').fill('48')
+    await card.getByLabel('Kada možete doći').fill(`${nextMonday()}T09:30`)
     await card.getByLabel('Napomena').fill('Mogu doći sutra ujutro.')
     await card.getByRole('button', { name: 'Pošalji ponudu' }).click()
     await expect(page.getByText('Ponuda od 48 € je poslana.')).toBeVisible()
@@ -451,6 +455,42 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     const mine = page.locator('.card', { hasText: title })
     await expect(mine.getByText('Prihvaćena')).toBeVisible()
     await expect(mine.getByText('Opis kvara za prihvatni test.')).toBeVisible()
+  })
+
+  test('PT-35 adresu vidi tek prihvaćeni majstor, a novi termin vrijedi kad ga druga strana prihvati', async ({ page, browser }) => {
+    const ana = await apiAs(users.ana)
+    const title = unique('Zamjena sifona')
+    const job = await createJob(ana, { title, address: 'Ulica slobode 5' })
+    const day = nextMonday()
+    await sendOffer(await apiAs(users.ivan), job.id, 60, '', zagrebTime(day, '09:30'))
+
+    await login(page, users.ivan)
+    await page.goto('/moje-ponude')
+    const pending = page.locator('article.card', { hasText: title })
+    await expect(pending).toContainText('u 09:30')
+    await expect(pending).not.toContainText('Ulica slobode')
+
+    const client = await openAs(browser, users.ana)
+    await client.page.goto(`/zahtjevi/${job.id}`)
+    await expect(client.page.getByText('Ulica slobode 5, Split')).toBeVisible()
+    client.page.once('dialog', d => { expect(d.message()).toContain('u 09:30'); void d.accept() })
+    await client.page.locator('article.card', { hasText: 'Ivan Babić' }).getByRole('button', { name: 'Prihvati' }).click()
+    await expect(client.page.getByText('Dolazak majstora')).toBeVisible()
+
+    await page.getByRole('link', { name: 'Termini', exact: true }).click()
+    const visit = page.locator('article.card', { hasText: title })
+    await expect(visit.getByRole('link', { name: 'Ulica slobode 5, Split' })).toBeVisible()
+    await visit.getByRole('button', { name: 'Predloži drugi termin' }).click()
+    await visit.getByLabel('Novi termin').fill(`${day}T14:00`)
+    await visit.getByRole('button', { name: 'Pošalji prijedlog' }).click()
+    await expect(visit.getByText('Čeka se odgovor.')).toBeVisible()
+    await expect(visit.locator('.price')).toHaveText('09:30') // do potvrde vrijedi stari termin
+
+    // prijedlog i potvrda stižu bez osvježavanja stranice
+    await client.page.getByRole('button', { name: 'Prihvati termin' }).click()
+    await expect(client.page.locator('.visit').first()).toContainText('u 14:00')
+    await expect(visit.locator('.price')).toHaveText('14:00')
+    await client.context.close()
   })
 
   test('PT-07 poruka klijenta stiže majstoru bez osvježavanja stranice', async ({ page, browser }) => {

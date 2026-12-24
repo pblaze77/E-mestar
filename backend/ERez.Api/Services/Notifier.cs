@@ -17,6 +17,10 @@ public static class NotificationTypes
     public const string OfferRejected = "OfferRejected";
     public const string JobCompleted = "JobCompleted";
     public const string JobCancelled = "JobCancelled";
+    public const string AddressChanged = "AddressChanged";
+    public const string VisitProposed = "VisitProposed";
+    public const string VisitConfirmed = "VisitConfirmed";
+    public const string VisitDeclined = "VisitDeclined";
     public const string MessageReceived = "MessageReceived";
     public const string VerificationApproved = "VerificationApproved";
     public const string VerificationRejected = "VerificationRejected";

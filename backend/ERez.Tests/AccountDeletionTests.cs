@@ -67,6 +67,9 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
         var active = await NewJob(client);
         await Offer(other, active);
         await Accept(client, await Offer(contractor, active));
+        await Ok(contractor.Api.PostAsJsonAsync($"/api/jobs/{active}/visit", new { at = DateTime.UtcNow.AddDays(2) }));
+        await Ok(client.Api.PostAsJsonAsync($"/api/jobs/{active}/visit/confirm", new { at = (await client.Api.GetFromJsonAsync<JobDto>($"/api/jobs/{active}", Json))!.ProposedVisitAt }));
+        await Ok(contractor.Api.PostAsJsonAsync($"/api/jobs/{active}/visit", new { at = DateTime.UtcNow.AddDays(3) }));
         await Write(client, active, contractor);
         await Write(contractor, active, client);
         var done = await NewJob(client);
@@ -87,7 +90,8 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
         Assert.Contains("možete se ponovno registrirati", mail.Text);
 
         // Posao u izvršenju ponovno prima ponude, a prije odbijena ponuda drugog majstora opet se može prihvatiti.
-        Assert.Equal(JobStatus.Open, (await client.Api.GetFromJsonAsync<JobDto>($"/api/jobs/{active}", Json))!.Status);
+        var reopened = (await client.Api.GetFromJsonAsync<JobDto>($"/api/jobs/{active}", Json))!;
+        Assert.Equal((JobStatus.Open, null, null), (reopened.Status, reopened.VisitAt, reopened.ProposedVisitAt));
         var offer = Assert.Single((await client.Api.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{active}/offers", Json))!);
         Assert.Equal(OfferStatus.Pending, offer.Status);
         await Accept(client, offer.Id);

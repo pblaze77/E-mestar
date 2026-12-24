@@ -18,6 +18,7 @@ import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
   PriceRangeBox, s, SearchField, Segments, Tag, usePriceRange,
 } from '../ui'
+import { VisitPicker } from '../VisitBox'
 import { VerificationCard } from './VerificationScreen'
 
 /** Pretraga majstora po usluzi i dostupnosti: klijent u svojem gradu, administrator u oba, uz filtar. */
@@ -261,6 +262,7 @@ export function BrowseJobsScreen() {
 function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; onSent: (price: number) => void }) {
   const [price, setPrice] = useState('')
   const [note, setNote] = useState('')
+  const [visitAt, setVisitAt] = useState('')
   const [error, setError] = useState('')
   const range = usePriceRange(job.serviceCategoryId, job.city, job.id)
 
@@ -268,7 +270,7 @@ function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; 
     setError('')
     const value = Number(price.replace(',', '.'))
     try {
-      await post(`/jobs/${job.id}/offers`, { price: value, note })
+      await post(`/jobs/${job.id}/offers`, { price: value, note, visitAt })
       onSent(value)
     } catch (e) {
       setError((e as Error).message)
@@ -280,10 +282,11 @@ function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; 
       <PriceRangeBox range={range.isLoading ? undefined : range.data} />
       {error ? <Notice text={error} /> : null}
       <Field label="Cijena (€)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
-      <Field label="Napomena" value={note} onChangeText={setNote} maxLength={1000} multiline placeholder="Što je uključeno u cijenu, kada možete doći" />
+      <VisitPicker label="Kada možete doći" value={visitAt} onChange={setVisitAt} />
+      <Field label="Napomena" value={note} onChangeText={setNote} maxLength={1000} multiline placeholder="Što je uključeno u cijenu" />
       <View style={[s.row, { justifyContent: 'flex-end' }]}>
         <Button small title="Odustani" onPress={onCancel} />
-        <Button small primary title="Pošalji" disabled={!price} onPress={send} />
+        <Button small primary title="Pošalji" disabled={!price || !visitAt} onPress={send} />
       </View>
     </View>
   )

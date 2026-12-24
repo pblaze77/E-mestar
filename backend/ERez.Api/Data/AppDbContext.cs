@@ -118,6 +118,7 @@ public class AppDbContext : DbContext
             e.Property(j => j.Description).HasMaxLength(2000);
             e.Property(j => j.City).HasMaxLength(100);
             e.Property(j => j.CancelReason).HasMaxLength(500);
+            e.Property(j => j.Address).HasMaxLength(200);
             e.Property(j => j.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(j => j.Urgency).HasConversion<string>().HasMaxLength(20);
             e.Property(j => j.PaymentMethod).HasConversion<string>().HasMaxLength(20);

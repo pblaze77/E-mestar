@@ -71,13 +71,21 @@ public record CreateJobRequest(
     [Required, MaxLength(2000)] string Description,
     [Required, MaxLength(100)] string City,
     [EnumDataType(typeof(Urgency), ErrorMessage = "Nepostojeća hitnost.")] Urgency Urgency,
-    [EnumDataType(typeof(PaymentMethod), ErrorMessage = "Nepostojeći način plaćanja.")] PaymentMethod PaymentMethod = PaymentMethod.Cash);
+    [EnumDataType(typeof(PaymentMethod), ErrorMessage = "Nepostojeći način plaćanja.")] PaymentMethod PaymentMethod = PaymentMethod.Cash,
+    [MaxLength(200)] string? Address = null);
 
+public record ChangeAddressRequest([Required, MaxLength(200)] string Address);
+
+/// <summary>Termin dolaska: prijedlog novog ili potvrda onoga koji je korisnik vidio.</summary>
+public record VisitRequest([Required] DateTimeOffset? At);
+
+/// <summary>Adresu i termin dobivaju samo klijent i majstor čija je ponuda prihvaćena; ostalima su prazni.</summary>
 public record JobDto(
     int Id, string Title, string Description, string City, Urgency Urgency, PaymentMethod PaymentMethod, JobStatus Status,
     int ServiceCategoryId, string ServiceCategory, int ClientId, string ClientName,
     DateTime CreatedAt, int OfferCount, string? CancelReason = null,
-    List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false, Guid? ClientPhotoId = null);
+    List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false, Guid? ClientPhotoId = null,
+    string? Address = null, DateTime? VisitAt = null, DateTime? ProposedVisitAt = null, bool VisitProposedByClient = false);
 
 public record PhotoDto(int Id);
 
@@ -94,15 +102,17 @@ public record CancelJobRequest([MaxLength(500)] string? Reason);
 public record MyOfferDto(
     int Id, int JobRequestId, string JobTitle, string JobDescription, string ServiceCategory, string City, PaymentMethod PaymentMethod, JobStatus JobStatus,
     int ClientId, string ClientName, decimal Price, string Note, OfferStatus Status, DateTime CreatedAt,
-    string? CancelReason, List<int> PhotoIds);
+    string? CancelReason, List<int> PhotoIds, DateTime? OfferedVisitAt,
+    string? Address, DateTime? VisitAt, DateTime? ProposedVisitAt, bool VisitProposedByClient);
 
 public record CreateOfferRequest(
-    [Range(1d, 100000d, ErrorMessage = "Cijena mora biti između 1 i 100000 €.")] decimal Price, [MaxLength(1000)] string Note);
+    [Range(1d, 100000d, ErrorMessage = "Cijena mora biti između 1 i 100000 €.")] decimal Price, [MaxLength(1000)] string Note,
+    DateTimeOffset? VisitAt = null);
 
 public record OfferDto(
     int Id, int JobRequestId, int ContractorId, string ContractorName, int? ContractorProfileId,
     decimal Price, string Note, OfferStatus Status, double? ContractorRating, int ContractorReviewCount,
-    bool ContractorVerified, DateTime CreatedAt, Guid? ContractorPhotoId);
+    bool ContractorVerified, DateTime CreatedAt, Guid? ContractorPhotoId, DateTime? VisitAt);
 
 public record SendMessageRequest([Required] int RecipientId, [Required, MaxLength(2000)] string Content);
 

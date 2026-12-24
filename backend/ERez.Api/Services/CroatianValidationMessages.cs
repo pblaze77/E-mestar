@@ -13,7 +13,7 @@ public class CroatianValidationMessages : IValidationMetadataProvider
     {
         ["Email"] = "E-mail", ["Password"] = "Lozinka", ["CurrentPassword"] = "Trenutačna lozinka", ["NewPassword"] = "Nova lozinka", ["Code"] = "Kod",
         ["FirstName"] = "Ime", ["LastName"] = "Prezime", ["City"] = "Mjesto",
-        ["Title"] = "Naslov", ["Description"] = "Opis", ["Note"] = "Napomena", ["Reason"] = "Razlog", ["Content"] = "Poruka",
+        ["Title"] = "Naslov", ["Address"] = "Adresa", ["At"] = "Termin", ["Description"] = "Opis", ["Note"] = "Napomena", ["Reason"] = "Razlog", ["Content"] = "Poruka",
         ["Name"] = "Naziv stavke", ["BusinessName"] = "Naziv obrta ili tvrtke", ["Oib"] = "OIB", ["Comment"] = "Komentar",
         ["Rating"] = "Ocjena", ["Bio"] = "Opis", ["YearsOfExperience"] = "Godine iskustva", ["ServiceArea"] = "Područje rada",
         ["Services"] = "Usluge", ["WorkDays"] = "Radni dani"
