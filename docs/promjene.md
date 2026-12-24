@@ -37,6 +37,7 @@ fotografija. Svi testovi prolaze.
 
 - Klijent uz zahtjev upisuje adresu, a majstor uz ponudu dan i sat dolaska (web i mobilna aplikacija). Adresu vidi samo majstor čija je ponuda prihvaćena. Obje strane mogu predložiti drugi termin, koji vrijedi kad ga druga strana prihvati.
 - Majstor dobiva obavijest i e-mail kad se objavi posao za njegovu uslugu u njegovu gradu. E-mail može isključiti u postavkama.
+- Klijent može urediti naslov, opis i hitnost otvorenog zahtjeva. Majstori koji su već poslali ponudu dobivaju obavijest.
 - Klijent dobiva e-mail kad mu majstor pošalje ponudu, s cijenom i terminom dolaska. Može ga isključiti u postavkama.
 - Klijent s profila majstora može poslati zahtjev samo njemu. Ako ga majstor odbije, klijent ga jednim dodirom objavljuje svima.
 - Majstor na novoj stranici „Moji termini” vidi dogovorene poslove po danima, s adresom koja otvara kartu. U mobilnoj aplikaciji to je nova kartica u donjoj traci.
@@ -89,8 +90,8 @@ fotografija. Svi testovi prolaze.
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 162 od 162 |
-| Prihvatni testovi (Playwright) | 38 od 38 |
+| Backend testovi | 163 od 163 |
+| Prihvatni testovi (Playwright) | 39 od 39 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

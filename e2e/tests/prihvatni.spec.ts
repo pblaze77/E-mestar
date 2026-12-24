@@ -566,6 +566,32 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(emails).not.toBeChecked()
   })
 
+  test('PT-39 klijent uređuje otvoren zahtjev, a majstor s ponudom dobiva obavijest', async ({ page, browser }) => {
+    const title = unique('Curi pipa')
+    const job = await createJob(await apiAs(users.ana), { title })
+    await sendOffer(await apiAs(users.ivan), job.id, 60)
+    const ivan = await openAs(browser, users.ivan)
+    await ivan.page.goto('/moje-ponude')
+    await expect(ivan.page.locator('.live-dot.on')).toBeVisible()
+
+    await login(page, users.ana)
+    await page.goto(`/zahtjevi/${job.id}`)
+    await page.getByRole('button', { name: 'Uredi' }).click()
+    const save = page.getByRole('button', { name: 'Spremi' })
+    await expect(save).toBeDisabled()
+    await page.getByLabel('Naslov').fill(`${title} novo`)
+    await page.getByLabel('Opis problema').fill('Zapravo curi bojler.')
+    await page.getByRole('button', { name: 'Hitno' }).click()
+    await save.click()
+    await expect(page.getByText('Zahtjev je spremljen.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: `${title} novo` })).toBeVisible()
+    await expect(page.getByText('Split · Hitno')).toBeVisible()
+
+    await expect(ivan.page.locator('.toast', { hasText: `${title} novo` })).toContainText('Klijent je promijenio zahtjev')
+    await expect(ivan.page.locator('article.card', { hasText: `${title} novo` })).toContainText('Zapravo curi bojler.')
+    await ivan.context.close()
+  })
+
   test('PT-07 poruka klijenta stiže majstoru bez osvježavanja stranice', async ({ page, browser }) => {
     const ana = await apiAs(users.ana)
     const ivan = await apiAs(users.ivan)

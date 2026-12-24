@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -9,6 +9,7 @@ import {
 } from '../api'
 import { useAuth } from '../auth'
 import { cities, type City } from '../city'
+import { EditJobBox } from '../EditJobBox'
 import { successHaptic } from '../haptics'
 import { ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
@@ -18,7 +19,7 @@ import {
   PriceRangeBox, s, Segments, Tag, usePriceRange,
 } from '../ui'
 import { visitText } from '../visit'
-import { AddressBox, VisitBox } from '../VisitBox'
+import { AddressBox, LinkButton, VisitBox } from '../VisitBox'
 
 /** Termin na popisu zahtjeva; prijedlog koji čeka klijentov odgovor je istaknut. */
 function VisitLine({ job: j }: { job: Job }) {
@@ -171,19 +172,24 @@ export function NewJobScreen({ target }: { target?: { profileId: number; name: s
 
 type OffersProps = NativeStackScreenProps<RootStackParamList, 'JobOffers'>
 
-export function JobOffersScreen({ route }: OffersProps) {
+export function JobOffersScreen({ navigation, route }: OffersProps) {
   const { jobId } = route.params
   const qc = useQueryClient()
   const nav = useRootNavigation()
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
+  const [editing, setEditing] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
 
   const job = useQuery({ queryKey: ['job', String(jobId)], queryFn: () => api<Job>(`/jobs/${jobId}`) })
   const offers = useQuery({ queryKey: ['offers', String(jobId)], queryFn: () => api<Offer[]>(`/jobs/${jobId}/offers`) })
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, jobId)
+
+  // Naslov zaslona prati uređeni zahtjev.
+  const title = job.data?.title
+  useEffect(() => { if (title) navigation.setOptions({ title }) }, [navigation, title])
 
   const canReview = offers.data?.some(o => o.status === 'Accepted')
   const sorted = [...(offers.data ?? [])].sort((a, b) => a.price - b.price)
@@ -230,7 +236,7 @@ export function JobOffersScreen({ route }: OffersProps) {
   const j = job.data
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content}
+    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       refreshControl={<RefreshControl refreshing={offers.isRefetching} onRefresh={() => { void offers.refetch() }} />}>
       <Card>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -238,7 +244,10 @@ export function JobOffersScreen({ route }: OffersProps) {
           <View style={{ flex: 1 }}><Text style={s.h3}>{j.serviceCategory}</Text><Meta>{j.city}, {urgencyLabel[j.urgency].toLowerCase()}</Meta><Meta>{paymentText(j.paymentMethod)}</Meta></View>
           <Tag tone={j.status === 'Completed' ? 'ok' : 'grey'}>{statusLabel[j.status]}</Tag>
         </View>
-        <Text style={s.body}>{j.description}</Text>
+        {editing && j.status === 'Open'
+          ? <EditJobBox job={j} hasOffers={sorted.some(o => o.status === 'Pending')} act={act} onClose={() => setEditing(false)} />
+          : <Text style={s.body}>{j.description}</Text>}
+        {j.status === 'Open' && !editing ? <LinkButton title="Uredi zahtjev" onPress={() => { setMsg(null); setEditing(true) }} /> : null}
         <PhotoStrip ids={j.photoIds} onRemove={j.status === 'Open' ? id => Alert.alert('Ukloniti fotografiju?', undefined, [
           { text: 'Odustani', style: 'cancel' },
           { text: 'Ukloni', style: 'destructive', onPress: () => { void act(() => deletePhoto(id), 'Fotografija je uklonjena.') } },

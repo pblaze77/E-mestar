@@ -77,6 +77,12 @@ public record CreateJobRequest(
     [MaxLength(200)] string? Address = null,
     int? ContractorProfileId = null);
 
+/// <summary>Izmjena otvorenog zahtjeva. Vrsta usluge i grad se ne mijenjaju jer su prema njima majstori već obaviješteni.</summary>
+public record UpdateJobRequest(
+    [Required, MaxLength(150)] string Title,
+    [Required, MaxLength(2000)] string Description,
+    [EnumDataType(typeof(Urgency), ErrorMessage = "Nepostojeća hitnost.")] Urgency Urgency);
+
 public record ChangeAddressRequest([Required, MaxLength(200)] string Address);
 
 /// <summary>Termin dolaska: prijedlog novog ili potvrda onoga koji je korisnik vidio.</summary>

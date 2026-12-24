@@ -6,6 +6,7 @@ import { Avatar } from '../Avatar'
 import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox } from '../components'
+import { EditJobBox } from '../EditJobBox'
 import { AddressBox } from '../AddressBox'
 import { VisitBox } from '../VisitBox'
 import { visitText } from '../visit'
@@ -18,6 +19,7 @@ export default function JobOffersPage() {
   const [error, setError] = useState(photoError ? `Zahtjev je objavljen, ali fotografija nije poslana: ${photoError}` : '')
   const [review, setReview] = useState({ rating: 5, comment: '' })
   const [notice, setNotice] = useState('')
+  const [editing, setEditing] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
 
@@ -122,8 +124,13 @@ export default function JobOffersPage() {
           </div>
         </section>
         <aside className="side card">
-          <h3>Detalji zahtjeva</h3>
-          <p className="desc">{j.description}</p>
+          <div className="row">
+            <h3>Detalji zahtjeva</h3>
+            {j.status === 'Open' && !editing && <button className="link-btn" onClick={() => { setNotice(''); setEditing(true) }}>Uredi</button>}
+          </div>
+          {editing && j.status === 'Open'
+            ? <EditJobBox job={j} hasOffers={sorted.some(o => o.status === 'Pending')} act={act} onClose={() => setEditing(false)} />
+            : <p className="desc" style={{ whiteSpace: 'pre-wrap' }}>{j.description}</p>}
           <PhotoStrip ids={j.photoIds} onRemove={j.status === 'Open'
             ? photoId => { if (window.confirm('Ukloniti fotografiju?')) void act(() => deletePhoto(photoId), 'Fotografija je uklonjena.') }
             : undefined} />

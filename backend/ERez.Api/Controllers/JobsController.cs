@@ -119,6 +119,22 @@ public class JobsController : ApiControllerBase
         return NoContent();
     });
 
+    /// <summary>Klijent mijenja otvoreni zahtjev; obavijest dobivaju majstori čija ponuda čeka i onaj kojem je zahtjev upućen.</summary>
+    [Authorize(Roles = nameof(UserRole.Client))]
+    [HttpPut("jobs/{id:int}")]
+    public Task<IActionResult> Update(int id, UpdateJobRequest req) => Run(async () =>
+    {
+        var (job, changed) = await _market.UpdateJobAsync(CurrentUserId, id, req);
+        if (!changed) return NoContent();
+        var offered = job.Offers.Where(o => o.Status == OfferStatus.Pending).Select(o => o.ContractorId).ToList();
+        await _notify.SendAsync(offered, new Notification(NotificationTypes.JobChanged,
+            $"Klijent je promijenio zahtjev „{job.Title}”. Provjerite odgovara li vaša ponuda.", job.Id, CurrentUserId));
+        // Tko još nije poslao ponudu, zahtjev ima na popisu poslova, kamo vodi obavijest JobPosted.
+        if (job.DirectContractorId is { } direct && !job.DirectDeclined && !offered.Contains(direct))
+            await _notify.SendAsync(direct, new Notification(NotificationTypes.JobPosted, $"Klijent je promijenio zahtjev „{job.Title}”.", job.Id, CurrentUserId));
+        return NoContent();
+    });
+
     /// <summary>Klijent upisuje ili mijenja adresu; majstor s prihvaćenom ponudom dobiva obavijest.</summary>
     [Authorize(Roles = nameof(UserRole.Client))]
     [HttpPut("jobs/{id:int}/address")]

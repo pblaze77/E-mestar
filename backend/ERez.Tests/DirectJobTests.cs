@@ -100,6 +100,30 @@ public class DirectJobTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task OpenJob_CanBeEditedByItsClientOnly()
+    {
+        var (client, stranger, contractor) = (await Register("Client"), await Register("Client"), await Register("Contractor"));
+        var id = await NewJob(client, "Curi pipa");
+        Task<HttpResponseMessage> Edit(Account who, string title, string description = "Novi opis", string urgency = "Flexible") =>
+            who.Api.PutAsJsonAsync($"/api/jobs/{id}", new { title, description, urgency });
+
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(Edit(stranger, "Tuđe")));
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(Edit(contractor, "Tuđe")));
+        Assert.Equal(HttpStatusCode.BadRequest, await Status(Edit(client, " ")));
+        Assert.Equal(HttpStatusCode.BadRequest, await Status(Edit(client, "Naslov", "")));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(client.Api.PutAsJsonAsync("/api/jobs/999999", new { title = "A", description = "B", urgency = "Urgent" })));
+
+        var offer = (await (await Ok(contractor.Api.PostAsJsonAsync($"/api/jobs/{id}/offers", new { price = 40, note = "" }))).Content.ReadFromJsonAsync<OfferDto>(Json))!;
+        await Ok(Edit(client, " Curi bojler "));
+        await Ok(Edit(client, "Curi bojler")); // bez promjene
+        var job = (await contractor.Api.GetFromJsonAsync<JobDto>($"/api/jobs/{id}", Json))!;
+        Assert.Equal(("Curi bojler", "Novi opis", Urgency.Flexible, 1), (job.Title, job.Description, job.Urgency, job.OfferCount));
+
+        await Ok(client.Api.PostAsync($"/api/offers/{offer.Id}/accept", null));
+        Assert.Equal(HttpStatusCode.Conflict, await Status(Edit(client, "Prekasno")));
+    }
+
+    [Fact]
     public async Task DirectJob_IsHiddenFromOthers_UntilClientPublishesIt()
     {
         var (client, chosen, other, witness) = (await Register("Client"), await Register("Contractor"), await Register("Contractor"), await Register("Contractor", "Zagreb"));

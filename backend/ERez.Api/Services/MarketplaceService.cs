@@ -179,6 +179,21 @@ public class MarketplaceService
         return offer;
     }
 
+    /// <summary>Klijent mijenja otvoreni zahtjev. Vraća false ako ništa nije promijenjeno, pa majstore ne treba obavještavati.</summary>
+    public async Task<(JobRequest Job, bool Changed)> UpdateJobAsync(int clientId, int jobId, UpdateJobRequest req)
+    {
+        var job = await _db.JobRequests.Include(j => j.Offers).FirstOrDefaultAsync(j => j.Id == jobId)
+            ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
+        if (job.ClientId != clientId)
+            throw new BusinessRuleException("Zahtjev može promijeniti samo njegov autor.", 403);
+        if (job.Status != JobStatus.Open)
+            throw new BusinessRuleException("Zahtjev više nije otvoren, pa se ne može mijenjati.", 409);
+        job.Title = req.Title.Trim();
+        job.Description = req.Description.Trim();
+        job.Urgency = req.Urgency;
+        return (job, await _db.SaveChangesAsync() > 0);
+    }
+
     /// <summary>Klijent upisuje ili mijenja adresu. Vraća majstora kojeg treba obavijestiti, ako je posao u izvršenju.</summary>
     public async Task<(JobRequest Job, int? ContractorId)> ChangeAddressAsync(int clientId, int jobId, string address)
     {

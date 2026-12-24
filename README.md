@@ -88,6 +88,7 @@ određuje Expo ne dira, nego se oni nadograđuju naredbom `npx expo install --fi
 
 ## Tijek posla i obavijesti
 
+- **Uređivanje zahtjeva:** dok je zahtjev otvoren, klijent može promijeniti naslov, opis i hitnost (`PUT /api/jobs/{id}`). Obavijest u aplikaciji dobivaju majstori čija ponuda čeka i majstor kojem je zahtjev upućen. Vrsta usluge i grad ne mijenjaju se jer su prema njima majstori već obaviješteni.
 - **Adresa:** klijent uz zahtjev upisuje ulicu i kućni broj, a dok je zahtjev otvoren ili u izvršenju može ih promijeniti (`PUT /api/jobs/{id}/address`). Osim njega adresu vidi samo majstor čija je ponuda prihvaćena; ostali vide grad. Nakon otkazivanja više je ne vidi ni on.
 - **Obavijest o novom poslu:** kad klijent objavi zahtjev, majstori koji nude tu uslugu i rade u tom gradu dobivaju obavijest u otvorenoj aplikaciji i e-mail. E-mail mogu isključiti u postavkama (`jobEmails`). Poruke se šalju u pozadini, a red čekanja je u memoriji, pa se neposlane gube ako se API ponovno pokrene.
 - **E-mail o ponudi:** klijentu uz obavijest u aplikaciji stiže i e-mail s majstorom, cijenom i terminom dolaska. Isključuje ga istom postavkom (`jobEmails`).

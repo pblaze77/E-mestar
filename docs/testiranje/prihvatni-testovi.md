@@ -17,6 +17,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-36 | Klijent je na profilu majstora | pošalje zahtjev samo tom majstoru, a majstor ga odbije | majstor odmah dobije obavijest, drugi majstor zahtjev vidi tek kad ga klijent objavi svima |
 | | PT-37 | Majstor je u postavkama | isključi e-mail o novim poslovima i spremi | izbor ostaje zapamćen i nakon ponovnog otvaranja |
 | | PT-38 | Klijent ima otvoren zahtjev | majstor pošalje ponudu, a klijent poslije isključi e-mail o ponudama | klijentu stiže e-mail s naslovom zahtjeva, a isključeni izbor ostaje zapamćen |
+| | PT-39 | Klijent ima otvoren zahtjev s jednom ponudom | promijeni naslov, opis i hitnost | promjena se vidi odmah, a majstor koji je poslao ponudu dobiva obavijest |
 | Z4 Slanje ponuda i komunikacija | PT-06 | Postoji otvoren zahtjev | majstor pošalje ponudu, a klijent je prihvati i poslije označi posao završenim | klijent uz ponudu vidi usporedbu s uobičajenom cijenom i potvrđuje prihvaćanje, a majstor vidi oznaku „Ponuda poslana” i poslije status „Prihvaćena” |
 | | PT-07 | Majstor ima otvoren razgovor | klijent pošalje poruku | poruka se majstoru prikaže bez osvježavanja stranice, a razgovor počinje jednom sistemskom porukom o slanju broja telefona |
 | | PT-08 | Zahtjev ima dvije ponude | jedan majstor povuče ponudu, a klijent otkaže zahtjev | povučena ponuda nestaje s popisa, zahtjev je otkazan |
@@ -69,7 +70,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-24. prosinca 2026., lokalno u Dockeru: prolazi svih 38 scenarija.
+24. prosinca 2026., lokalno u Dockeru: prolazi svih 39 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek
