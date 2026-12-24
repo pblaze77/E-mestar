@@ -11,6 +11,7 @@ export type RootStackParamList = {
   City: undefined
   Account: undefined
   EditProfile: undefined
+  Verification: undefined
   JobOffers: { jobId: number; title: string }
   ContractorProfile: { profileId: number; name: string }
   Chat: { jobId: number; userId: number; name: string }

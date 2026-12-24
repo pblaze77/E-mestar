@@ -48,6 +48,13 @@ export interface ContractorProfile {
   isAvailableToday: boolean; nextAvailableDay: string | null
   priceList: PriceListItem[]; photoId: string | null
 }
+export type VerificationStatus = 'Pending' | 'Approved' | 'Rejected' | 'Revoked'
+export type BusinessType = 'Craft' | 'Company' | 'Other'
+export interface Verification {
+  id: number; contractorProfileId: number; contractorName: string; contractorEmail: string
+  businessType: BusinessType; businessName: string; oib: string; note: string | null
+  status: VerificationStatus; submittedAt: string; reviewedAt: string | null; adminNote: string | null
+}
 export interface PriceRange {
   categoryId: number; category: string; city: string | null; cityOnly: boolean
   sampleSize: number; min: number; low: number; median: number; high: number; max: number
@@ -153,6 +160,8 @@ export const paymentLabel: Record<PaymentMethod, string> = { Cash: 'Gotovina' }
 export const paymentText = (p: PaymentMethod) => `Plaćanje: ${paymentLabel[p].toLowerCase()}`
 export const statusLabel: Record<JobStatus, string> = { Open: 'Otvoren', InProgress: 'U izvršenju', Completed: 'Završen', Cancelled: 'Otkazan' }
 export const unitLabel: Record<PriceUnit, string> = { Fixed: 'paušalno', PerHour: 'po satu', PerSquareMeter: 'po m²', PerPiece: 'po komadu' }
+
+export const businessTypeLabel: Record<BusinessType, string> = { Craft: 'Obrt', Company: 'Trgovačko društvo', Other: 'Ostalo' }
 
 export const dayShort = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned']
 export const workDaysText = (mask: number) => dayShort.filter((_, i) => mask & (1 << i)).join(', ') || 'nije navedeno'

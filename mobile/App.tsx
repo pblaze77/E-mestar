@@ -18,6 +18,7 @@ import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen'
 import ChatScreen from './src/screens/ChatScreen'
 import MyOffersScreen from './src/screens/MyOffersScreen'
 import ConversationsScreen from './src/screens/ConversationsScreen'
+import VerificationScreen from './src/screens/VerificationScreen'
 import { useUnreadCount } from './src/conversations'
 import { RealtimeProvider } from './src/realtime'
 import ConfirmEmailScreen, { NewJobTab } from './src/screens/ConfirmEmailScreen'
@@ -139,6 +140,7 @@ function Root() {
           <Stack.Screen name="City" component={CityScreen} options={{ title: 'Promjena grada' }} />
           <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Postavke' }} />
           {user.role === 'Contractor' && <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ title: 'Uređivanje profila' }} />}
+          {user.role === 'Contractor' && <Stack.Screen name="Verification" component={VerificationScreen} options={{ title: 'Provjera profila' }} />}
           <Stack.Screen name="JobOffers" component={JobOffersScreen} options={({ route }) => ({ title: route.params.title })} />
           <Stack.Screen name="ContractorProfile" component={ContractorProfileScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="Chat" component={ChatScreen} options={({ route }) => ({ title: route.params.name })} />

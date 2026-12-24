@@ -18,6 +18,7 @@ import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
   PriceRangeBox, s, SearchField, Tag, usePriceRange,
 } from '../ui'
+import { VerificationCard } from './VerificationScreen'
 
 /** Pretraga majstora u odabranom gradu (klijent): usluga i dostupnost. */
 export function ContractorsScreen() {
@@ -284,16 +285,18 @@ function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; 
   )
 }
 
-/** Majstorov pregled vlastitog profila; zahtjev za provjeru šalje se u web aplikaciji. */
+/** Majstorov pregled vlastitog profila, uz uređivanje i provjeru. */
 export function MyProfileScreen() {
   const nav = useRootNavigation()
+  const qc = useQueryClient()
   const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={profile.isRefetching} onRefresh={() => { void profile.refetch() }} />}>
+      refreshControl={<RefreshControl refreshing={profile.isRefetching} onRefresh={() => { void qc.invalidateQueries({ queryKey: ['contractor', 'me'] }) }} />}>
       {profile.data?.services.length === 0 ? <Notice text="Još niste odabrali usluge, pa vas klijenti ne nalaze po vrsti usluge." /> : null}
       <Button title="Uredi profil" primary onPress={() => nav.navigate('EditProfile')} />
-      <Meta>Ovako klijenti vide vaš profil.{profile.data?.isVerified ? '' : ' Provjeru profila zatražite u web aplikaciji.'}</Meta>
+      {profile.data ? <VerificationCard verified={profile.data.isVerified} /> : null}
+      <Meta>Ovako klijenti vide vaš profil.</Meta>
       {profile.isLoading ? <Loading /> : profile.data ? <ProfileView p={profile.data} /> : <Notice text="Profil nije pronađen." />}
     </ScrollView>
   )
