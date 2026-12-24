@@ -23,7 +23,7 @@ export function DeleteAccount() {
   }
 
   const ask = () => Alert.alert('Jeste li sigurni?',
-    `Trajno se brišu vaš profil, ${role === 'Contractor' ? 'ponude, recenzije' : 'zahtjevi'} i svi razgovori. To se ne može poništiti.${role === 'Client' ? ' Recenzije koje ste napisali ostaju majstorima, potpisane kao „Anonimni korisnik”.' : ''}`, [
+    `Trajno se brišu vaš profil, ${role === 'Contractor' ? 'ponude, recenzije' : 'zahtjevi'} i svi razgovori. To se ne može poništiti.`, [
       { text: 'Odustani', style: 'cancel' },
       { text: 'Da, izbriši', style: 'destructive', onPress: () => { void remove() } },
     ])

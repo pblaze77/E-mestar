@@ -31,7 +31,7 @@ export function DeleteAccount() {
       <dialog ref={dialog} className="confirm-dialog" aria-labelledby="delete-title" onCancel={e => { if (busy) e.preventDefault() }} onClose={() => { if (done) forget() }}>
         <h2 id="delete-title">{done ? 'Račun je izbrisan' : 'Jeste li sigurni?'}</h2>
         {done ? <p>Potvrdu šaljemo na {user.email}.</p> : (
-          <p>Trajno se brišu vaš profil, {user.role === 'Contractor' ? 'ponude, recenzije' : 'zahtjevi'} i svi razgovori. To se ne može poništiti.{user.role === 'Client' && ' Recenzije koje ste napisali ostaju majstorima, potpisane kao „Anonimni korisnik”.'}</p>
+          <p>Trajno se brišu vaš profil, {user.role === 'Contractor' ? 'ponude, recenzije' : 'zahtjevi'} i svi razgovori. To se ne može poništiti.</p>
         )}
         {error && <div className="error" role="alert">{error}</div>}
         <div className="chips" style={{ justifyContent: 'flex-end' }}>
