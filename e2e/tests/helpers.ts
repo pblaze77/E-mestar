@@ -74,6 +74,15 @@ export async function emailCode(email: string) {
   return code
 }
 
+/** Naslov zadnje poruke poslane na adresu. */
+export async function lastSubject(email: string): Promise<string> {
+  const mail = await apiRequest.newContext({ baseURL: process.env.MAIL_URL ?? 'http://localhost:8025' })
+  const res = await mail.get('/api/v1/search', { params: { query: `to:"${email}"`, limit: 1 } })
+  const subject = (await res.json()).messages?.[0]?.Subject ?? ''
+  await mail.dispose()
+  return subject
+}
+
 export async function apiRegister(role: 'Client' | 'Contractor', city = 'Zagreb', confirmed = true) {
   const email = `${role.toLowerCase()}.${Date.now()}${Math.floor(Math.random() * 1000)}@test.hr`
   const anon = await apiRequest.newContext({ baseURL: baseURL(), ignoreHTTPSErrors: true })

@@ -16,6 +16,7 @@ export default function AccountScreen() {
   const { user, updateUser, logout } = useAuth()
   const qc = useQueryClient()
   const [edits, setEdits] = useState<Partial<Record<'firstName' | 'lastName' | 'email' | 'city' | 'phone', string>>>({})
+  const jobEmailsLabel = `Šalji mi e-mail o novim ${user?.role === 'Client' ? 'ponudama' : 'poslovima'}`
   const [jobEmails, setJobEmails] = useState<boolean | null>(null) // null dok nije promijenjeno
   const [photoMsg, setPhotoMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -98,10 +99,10 @@ export default function AccountScreen() {
         <Field label="Broj telefona" value={form.phone} onChangeText={set('phone')} maxLength={50} placeholder="npr. 091 234 5678"
           keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
         <Meta>Nije obavezno. Drugi korisnici ga ne vide.</Meta>
-        {isContractor ? (
+        {user.role !== 'Admin' ? (
           <View style={s.row}>
-            <Text style={[s.body, { flex: 1 }]}>Šalji mi e-mail o novim poslovima</Text>
-            <Switch accessibilityLabel="Šalji mi e-mail o novim poslovima" value={jobEmails ?? user.jobEmails} trackColor={{ true: colors.accent }}
+            <Text style={[s.body, { flex: 1 }]}>{jobEmailsLabel}</Text>
+            <Switch accessibilityLabel={jobEmailsLabel} value={jobEmails ?? user.jobEmails} trackColor={{ true: colors.accent }}
               onValueChange={v => { setJobEmails(v); setMsg(null) }} />
           </View>
         ) : null}

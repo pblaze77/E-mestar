@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
-  apiAs, apiRegister, category, createJob, drawPhoto, emailCode, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif, zagrebTime,
+  apiAs, apiRegister, category, createJob, drawPhoto, emailCode, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif, zagrebTime, lastSubject
 } from './helpers'
 
 /*
@@ -103,14 +103,14 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await expect(save).toBeDisabled()
     await expect(page.locator('.city-select')).toHaveValue('Split')
 
-    await form.getByLabel('E-mail').fill(next)
+    await form.getByLabel(/^E-mail/).fill(next)
     await save.click()
     await expect(page.getByRole('heading', { name: 'Potvrdite novi e-mail' })).toBeVisible()
-    await expect(form.getByLabel('E-mail')).toHaveValue(email) // do potvrde vrijedi stara adresa
+    await expect(form.getByLabel(/^E-mail/)).toHaveValue(email) // do potvrde vrijedi stara adresa
     await page.getByLabel('Kod iz poruke').fill(await emailCode(next))
     await page.getByRole('button', { name: 'Potvrdi' }).click()
     await expect(page.getByRole('heading', { name: 'Potvrdite novi e-mail' })).toHaveCount(0)
-    await expect(form.getByLabel('E-mail')).toHaveValue(next)
+    await expect(form.getByLabel(/^E-mail/)).toHaveValue(next)
 
     await page.getByRole('button', { name: 'Odjava' }).click()
     await login(page, next)
@@ -542,6 +542,25 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(save).toBeDisabled()
     await emails.uncheck()
     await save.click()
+    await expect(page.getByText('Podaci su spremljeni.')).toBeVisible()
+    await page.reload()
+    await expect(emails).not.toBeChecked()
+  })
+
+  test('PT-38 klijent dobiva e-mail o ponudi, a u postavkama ga može isključiti', async ({ page }) => {
+    const email = await apiRegister('Client', 'Split')
+    const title = unique('Ponuda e-mailom')
+    const job = await createJob(await apiAs(email), { title })
+    const ivan = await apiAs(users.ivan)
+    expect((await ivan.api.post(`/api/jobs/${job.id}/offers`, { data: { price: 48, note: '' } })).status()).toBe(201)
+    await expect.poll(() => lastSubject(email)).toBe(`Nova ponuda: ${title}`)
+
+    await login(page, email)
+    await page.goto('/postavke')
+    const emails = page.getByLabel('Šalji mi e-mail o novim ponudama')
+    await expect(emails).toBeChecked()
+    await emails.uncheck()
+    await page.locator('form.card').getByRole('button', { name: 'Spremi' }).first().click()
     await expect(page.getByText('Podaci su spremljeni.')).toBeVisible()
     await page.reload()
     await expect(emails).not.toBeChecked()

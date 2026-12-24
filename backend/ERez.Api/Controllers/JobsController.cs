@@ -206,7 +206,8 @@ public class JobsController : ApiControllerBase
         var offer = await _market.CreateOfferAsync(CurrentUserId, id, req);
         var job = await _db.JobRequests.FindAsync(id);
         await _notify.SendAsync(job!.ClientId, new Notification(NotificationTypes.OfferReceived,
-            $"Nova ponuda od {FormatPrice(req.Price)} za „{job.Title}”.", job.Id, CurrentUserId));
+            $"Nova ponuda od {JobAnnouncer.FormatPrice(req.Price)} za „{job.Title}”.", job.Id, CurrentUserId));
+        await _announcer.MailOfferAsync(offer.Id);
         var dto = await ProjectOffers(_db.Offers.Where(o => o.Id == offer.Id)).FirstAsync();
         return StatusCode(201, dto);
     });
@@ -236,9 +237,6 @@ public class JobsController : ApiControllerBase
     });
 
     /// <summary>Cijena po hrvatskom pravopisu: 35 € ili 35,50 €.</summary>
-    private static string FormatPrice(decimal price) =>
-        price.ToString(price % 1 == 0 ? "0" : "0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " €";
-
     private static IQueryable<OfferDto> ProjectOffers(IQueryable<Offer> q) => q.Select(o => new OfferDto(
         o.Id, o.JobRequestId, o.ContractorId,
         o.Contractor.FirstName + " " + o.Contractor.LastName,

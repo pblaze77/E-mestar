@@ -95,7 +95,7 @@ public class User
     public bool EmailConfirmed { get; set; }
     /// <summary>Nova adresa koja čeka potvrdu; do tada vrijedi stara.</summary>
     public string? PendingEmail { get; set; }
-    /// <summary>Želi li majstor e-mail kad stigne novi posao.</summary>
+    /// <summary>Želi li majstor e-mail o novim poslovima, a klijent o novim ponudama.</summary>
     public bool JobEmails { get; set; } = true;
     public List<RefreshToken> RefreshTokens { get; set; } = new();
 

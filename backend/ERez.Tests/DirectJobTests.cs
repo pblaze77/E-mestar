@@ -81,6 +81,25 @@ public class DirectJobTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task NewOffer_IsMailedToClient_UnlessTurnedOff()
+    {
+        var (client, contractor, witness) = (await Register("Client"), await Register("Contractor"), await Register("Contractor", "Zagreb"));
+        var title = $"Curi <b>cijev</b> {Guid.NewGuid():N}";
+        var visitAt = DateTime.UtcNow.Date.AddDays(3).AddHours(9);
+        await Ok(contractor.Api.PostAsJsonAsync($"/api/jobs/{await NewJob(client, title)}/offers", new { price = 48.5, note = "", visitAt }));
+        Assert.Equal(new[] { $"Nova ponuda: {title}" }, await MailsTo(client, client, witness));
+        var mail = _factory.Emails.Messages.Single(m => m.To == client.User.Email && m.Subject.Contains(title));
+        Assert.Contains("Nova Osoba vam šalje ponudu.", mail.Html);
+        Assert.Contains("48,50", mail.Html);
+        Assert.Contains("dolazak:", mail.Html);
+        Assert.DoesNotContain("<b>cijev", mail.Html);
+
+        await Ok(client.Api.PutAsJsonAsync("/api/auth/me", new { firstName = "Nova", lastName = "Osoba", jobEmails = false }));
+        await Ok(contractor.Api.PostAsJsonAsync($"/api/jobs/{await NewJob(client, "Druga")}/offers", new { price = 40, note = "" }));
+        Assert.Single(await MailsTo(client, client, witness));
+    }
+
+    [Fact]
     public async Task DirectJob_IsHiddenFromOthers_UntilClientPublishesIt()
     {
         var (client, chosen, other, witness) = (await Register("Client"), await Register("Contractor"), await Register("Contractor"), await Register("Contractor", "Zagreb"));

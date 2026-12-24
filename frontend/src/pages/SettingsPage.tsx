@@ -91,8 +91,8 @@ export default function SettingsPage() {
           <input type="tel" autoComplete="tel" maxLength={50} value={form.phone} onChange={set('phone')} placeholder="npr. 091 234 5678" />
           <span className="hint">Nije obavezno. Drugi korisnici ga ne vide.</span>
         </label>
-        {user.role === 'Contractor' && (
-          <label className="check"><input type="checkbox" checked={jobEmails ?? user.jobEmails} onChange={e => { setJobEmails(e.target.checked); setMsg(null) }} />Šalji mi e-mail o novim poslovima</label>
+        {user.role !== 'Admin' && (
+          <label className="check"><input type="checkbox" checked={jobEmails ?? user.jobEmails} onChange={e => { setJobEmails(e.target.checked); setMsg(null) }} />Šalji mi e-mail o novim {user.role === 'Client' ? 'ponudama' : 'poslovima'}</label>
         )}
         <button className="btn primary" disabled={busy || !changed}>{busy ? 'Spremanje…' : 'Spremi'}</button>
       </form>

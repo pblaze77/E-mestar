@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ERez.Api.Services;
 
 /// <summary>
-/// Javlja majstorima novi posao, u otvorenoj aplikaciji i e-mailom (osim ako su ga isključili). Zahtjev upućen jednom
+/// Šalje e-mail klijentu o novoj ponudi i javlja majstorima novi posao, u otvorenoj aplikaciji i e-mailom. E-mail svatko može isključiti. Zahtjev upućen jednom
 /// majstoru stiže samo njemu, a ostali svima koji nude tu uslugu i rade u tom mjestu.
 /// </summary>
 public class JobAnnouncer
@@ -35,7 +35,7 @@ public class JobAnnouncer
                     && (u.ContractorProfile.ServiceArea.ToLower().Contains(city) || u.City.ToLower().Contains(city)))
             .Select(u => new { u.Id, u.Email, u.JobEmails }).ToListAsync();
 
-        var title = string.Join(' ', job.Title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)); // naslov ide i u zaglavlje poruke
+        var title = OneLine(job.Title);
         await _notify.SendAsync(recipients.Select(r => r.Id), new Notification(NotificationTypes.JobPosted, job.IsDirect
             ? $"{job.Client.FirstName} šalje zahtjev samo vama: „{title}”."
             : $"Novi posao, {job.City}: „{title}”.", job.Id));
@@ -44,15 +44,37 @@ public class JobAnnouncer
         var urgency = job.Urgency switch { Urgency.Urgent => "hitno", Urgency.ThisWeek => "ovaj tjedan", _ => "po dogovoru" };
         var details = $"{job.ServiceCategory.Name}, {job.City}, {urgency}";
         var action = "Otvorite „Poslovi” u aplikaciji E Meštar i pošaljite ponudu" + (job.IsDirect ? " ili odbijte zahtjev." : ".");
+        foreach (var r in recipients.Where(r => r.JobEmails))
+            Mail(r.Email, $"{(job.IsDirect ? "Zahtjev samo za vas" : "Novi posao")}: {title}", intro, title, details, action);
+    }
+
+    /// <summary>E-mail klijentu o novoj ponudi. Obavijest u aplikaciji šalje se odvojeno.</summary>
+    public async Task MailOfferAsync(int offerId)
+    {
+        var offer = await _db.Offers.AsNoTracking().Include(o => o.Contractor).Include(o => o.JobRequest).ThenInclude(j => j.Client).FirstAsync(o => o.Id == offerId);
+        var client = offer.JobRequest.Client;
+        if (!client.JobEmails || !client.EmailConfirmed) return;
+        var title = OneLine(offer.JobRequest.Title);
+        var details = $"Cijena: {FormatPrice(offer.Price)}" + (offer.VisitAt is { } at ? $", dolazak: {Availability.FormatVisit(at)}" : "");
+        Mail(client.Email, $"Nova ponuda: {title}", $"{offer.Contractor.FirstName} {offer.Contractor.LastName} vam šalje ponudu.", title, details,
+            "Otvorite zahtjev u aplikaciji E Meštar da pogledate i prihvatite ponudu.");
+    }
+
+    public static string FormatPrice(decimal price) =>
+        price.ToString(price % 1 == 0 ? "0" : "0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " €";
+
+    /// <summary>Naslov ide i u zaglavlje poruke, pa ne smije imati prijelom retka.</summary>
+    private static string OneLine(string title) => string.Join(' ', title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private void Mail(string to, string subject, string intro, string title, string details, string action)
+    {
         const string off = "Ove poruke možete isključiti u postavkama aplikacije.";
-        var html = EmailLayout.Html($"""
+        _emails.Add(to, subject, $"{intro}\n\n{title}\n{details}\n\n{action}\n\n{off}", EmailLayout.Html($"""
             <p style="font-size:15px;line-height:1.5;margin:0 0 12px">{WebUtility.HtmlEncode(intro)}</p>
             <p style="font-size:18px;font-weight:700;margin:0 0 4px">{WebUtility.HtmlEncode(title)}</p>
             <p style="font-size:15px;color:#5b6270;margin:0 0 16px">{WebUtility.HtmlEncode(details)}</p>
             <p style="font-size:15px;line-height:1.5;margin:0 0 16px">{action}</p>
             <p style="font-size:13px;color:#5b6270;margin:0">{off}</p>
-            """);
-        foreach (var r in recipients.Where(r => r.JobEmails))
-            _emails.Add(r.Email, $"{(job.IsDirect ? "Zahtjev samo za vas" : "Novi posao")}: {title}", $"{intro}\n\n{title}\n{details}\n\n{action}\n\n{off}", html);
+            """));
     }
 }
