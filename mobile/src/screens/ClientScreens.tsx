@@ -11,7 +11,7 @@ import { useAuth } from '../auth'
 import { cities, type City } from '../city'
 import { EditJobBox } from '../EditJobBox'
 import { successHaptic } from '../haptics'
-import { ServiceIcon } from '../icons'
+import { Icon, ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, uploadPhoto } from '../photos'
 import {
@@ -51,9 +51,10 @@ export function MyJobsScreen() {
       }
       ListEmptyComponent={jobs.data ? <Empty text="Ovdje još nema zahtjeva." /> : undefined}
       renderItem={({ item: j }) => (
+        <View>
         <Pressable onPress={() => nav.navigate('JobOffers', { jobId: j.id, title: j.title })}>
           <Card>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingRight: j.status === 'Open' ? 34 : 0 }}>
               <ServiceIcon name={j.serviceCategory} size={50} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.h3}>{j.title}</Text>
@@ -74,6 +75,13 @@ export function MyJobsScreen() {
             )}
           </Card>
         </Pressable>
+        {j.status === 'Open' ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Uredi zahtjev ${j.title}`} onPress={() => nav.navigate('JobOffers', { jobId: j.id, title: j.title, edit: true })}
+            style={({ pressed }) => ({ position: 'absolute', top: 6, right: 6, width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.accentSoft : 'transparent' })}>
+            <Icon name="pencil" color={colors.accent} size={21} />
+          </Pressable>
+        ) : null}
+        </View>
       )}
     />
   )
@@ -179,7 +187,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(route.params.edit ?? false)
   const [cancelling, setCancelling] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
 

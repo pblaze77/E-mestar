@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, urgencyLabel, type Job, type Offer } from '../api'
 import { Avatar } from '../Avatar'
@@ -15,11 +15,14 @@ import { positionLabel, pricePosition, usePriceRange } from '../prices'
 export default function JobOffersPage() {
   const { id } = useParams()
   const qc = useQueryClient()
-  const photoError = (useLocation().state as { photoError?: string } | null)?.photoError
+  const navigate = useNavigate()
+  const location = useLocation()
+  const state = location.state as { photoError?: string; edit?: boolean } | null // edit: olovka na popisu zahtjeva
+  const photoError = state?.photoError
   const [error, setError] = useState(photoError ? `Zahtjev je objavljen, ali fotografija nije poslana: ${photoError}` : '')
   const [review, setReview] = useState({ rating: 5, comment: '' })
   const [notice, setNotice] = useState('')
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(state?.edit ?? false)
   const [cancelling, setCancelling] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
 
@@ -35,6 +38,11 @@ export default function JobOffersPage() {
     qc.invalidateQueries({ queryKey: ['offers', id] }),
     qc.invalidateQueries({ queryKey: ['jobs'] }),
   ])
+
+  function closeEditing() {
+    setEditing(false)
+    if (state?.edit) navigate(location.pathname, { replace: true }) // da se obrazac ne otvori opet pri osvježavanju stranice
+  }
 
   async function act(fn: () => Promise<unknown>, msg: string) {
     setError(''); setNotice('')
@@ -129,7 +137,7 @@ export default function JobOffersPage() {
             {j.status === 'Open' && !editing && <button className="link-btn" onClick={() => { setNotice(''); setEditing(true) }}>Uredi</button>}
           </div>
           {editing && j.status === 'Open'
-            ? <EditJobBox job={j} hasOffers={sorted.some(o => o.status === 'Pending')} act={act} onClose={() => setEditing(false)} />
+            ? <EditJobBox job={j} hasOffers={sorted.some(o => o.status === 'Pending')} act={act} onClose={closeEditing} />
             : <p className="desc" style={{ whiteSpace: 'pre-wrap' }}>{j.description}</p>}
           <PhotoStrip ids={j.photoIds} onRemove={j.status === 'Open'
             ? photoId => { if (window.confirm('Ukloniti fotografiju?')) void act(() => deletePhoto(photoId), 'Fotografija je uklonjena.') }

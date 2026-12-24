@@ -236,3 +236,7 @@ button, input, select, textarea { font: inherit; }
 
 /* Zahtjev upućen jednom majstoru */
 .direct { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-radius: 12px; background: #eef0f3; }
+
+/* Ikona kao poveznica; veća površina za dodir ne povećava karticu */
+.icon-link { display: inline-flex; padding: 10px; margin: -8px -10px; border-radius: 10px; color: var(--accent); }
+.icon-link:hover { background: #eef0f3; }

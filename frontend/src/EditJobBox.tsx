@@ -20,7 +20,7 @@ export function EditJobBox({ job, hasOffers, act, onClose }: {
   return (
     <form className="form" onSubmit={e => { e.preventDefault(); void save() }}>
       <label className="field">Naslov
-        <input required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} />
+        <input required autoFocus maxLength={150} value={title} onChange={e => setTitle(e.target.value)} />
       </label>
       <label className="field">Opis problema
         <textarea required maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} />

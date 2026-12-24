@@ -575,8 +575,8 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(ivan.page.locator('.live-dot.on')).toBeVisible()
 
     await login(page, users.ana)
-    await page.goto(`/zahtjevi/${job.id}`)
-    await page.getByRole('button', { name: 'Uredi' }).click()
+    await page.goto('/zahtjevi')
+    await page.getByRole('link', { name: `Uredi zahtjev ${title}` }).click() // olovka odmah otvara uređivanje
     const save = page.getByRole('button', { name: 'Spremi' })
     await expect(save).toBeDisabled()
     await page.getByLabel('Naslov').fill(`${title} novo`)
@@ -586,6 +586,8 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(page.getByText('Zahtjev je spremljen.')).toBeVisible()
     await expect(page.getByRole('heading', { name: `${title} novo` })).toBeVisible()
     await expect(page.getByText('Split · Hitno')).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Uredi' })).toBeVisible() // obrazac se ne otvara ponovno
 
     await expect(ivan.page.locator('.toast', { hasText: `${title} novo` })).toContainText('Klijent je promijenio zahtjev')
     await expect(ivan.page.locator('article.card', { hasText: `${title} novo` })).toContainText('Zapravo curi bojler.')

@@ -37,7 +37,14 @@ export default function MyJobsPage() {
               <span className="tag">{j.serviceCategory}</span>
               <span className="meta">{timeAgo(j.createdAt)}</span>
             </div>
-            <h3>{j.title}</h3>
+            <div className="row" style={{ alignItems: 'flex-start' }}>
+              <h3>{j.title}</h3>
+              {j.status === 'Open' && (
+                <Link to={`/zahtjevi/${j.id}`} state={{ edit: true }} className="icon-link" aria-label={`Uredi zahtjev ${j.title}`} title="Uredi zahtjev">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4.2L16.2 4.6a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8.2 19zM14.2 6.6l3.2 3.2" /></svg>
+                </Link>
+              )}
+            </div>
             <span className="meta">{j.city} · {urgencyLabel[j.urgency]} · {statusLabel[j.status]}</span>
             <span className="meta">{paymentText(j.paymentMethod)}</span>
             {j.status === 'InProgress' && (j.proposedVisitAt && !j.visitProposedByClient

@@ -13,7 +13,8 @@ export type RootStackParamList = {
   EditProfile: undefined
   Verification: undefined
   DirectJob: { profileId: number; name: string }
-  JobOffers: { jobId: number; title: string }
+  /** edit odmah otvara uređivanje (olovka na popisu zahtjeva) */
+  JobOffers: { jobId: number; title: string; edit?: boolean }
   ContractorProfile: { profileId: number; name: string }
   Chat: { jobId: number; userId: number; name: string }
 }
