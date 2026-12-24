@@ -130,6 +130,17 @@ public class AuthController : ApiControllerBase
         return Ok(UserDto.From(user));
     });
 
+    /// <summary>Trajno briše račun klijenta ili majstora i sve njegove podatke te šalje potvrdu na e-mail.</summary>
+    [Authorize(Roles = $"{nameof(UserRole.Client)},{nameof(UserRole.Contractor)}")]
+    [HttpDelete("me")]
+    public Task<IActionResult> DeleteMe([FromServices] AccountDeletionService deletion) => Run(async () =>
+    {
+        await deletion.DeleteAsync(CurrentUserId);
+        Response.Cookies.Delete(RefreshCookie, CookieOptions(DateTimeOffset.UnixEpoch));
+        Response.Headers["Clear-Site-Data"] = "\"cache\""; // i slike koje je preglednik zapamtio
+        return NoContent();
+    });
+
     /// <summary>Grad se pamti uz račun, pa vrijedi pri svakoj prijavi i na svim uređajima.</summary>
     [Authorize]
     [HttpPut("me/city")]

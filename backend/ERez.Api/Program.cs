@@ -27,6 +27,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<EmailCodeService>();
 builder.Services.AddScoped<EmailConfirmationService>();
 builder.Services.AddScoped<VerificationNotifier>();
+builder.Services.AddScoped<AccountDeletionService>();
 builder.Services.AddScoped<PasswordService>();
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<MarketplaceService>();

@@ -32,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register: async (data) => handle(await post<AuthResponse>('/auth/register', data)),
     resetPassword: async (data) => handle(await post<AuthResponse>('/auth/password/reset', data)),
     updateUser: setUser,
+    forget,
     logout: async () => {
       try { await post('/auth/logout') } finally { forget() }
     },

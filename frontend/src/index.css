@@ -58,6 +58,7 @@ button, input, select, textarea { font: inherit; }
 .btn:hover { border-color: #a9b0bc; color: var(--text); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-dark); color: #fff; }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
 .btn.small { height: 36px; padding: 0 14px; font-size: 14px; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .link-btn { background: none; border: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 0; }
@@ -186,6 +187,11 @@ button, input, select, textarea { font: inherit; }
 .photo > button:first-child { padding: 0; border: none; background: none; cursor: zoom-in; border-radius: 12px; }
 .photo img { width: 92px; height: 92px; object-fit: cover; border-radius: 12px; display: block; }
 .photo .photo-remove { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; border: none; border-radius: 50%; background: rgba(20, 23, 31, .75); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; }
+.confirm-dialog { border: none; border-radius: 16px; padding: 24px; width: min(440px, calc(100vw - 32px)); margin: auto; }
+.confirm-dialog h2 { font-size: 20px; margin: 0 0 10px; }
+.confirm-dialog p { margin: 0 0 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.confirm-dialog .error { margin-bottom: 18px; }
+.confirm-dialog::backdrop { background: rgba(20, 23, 31, .6); }
 .photo-dialog { border: none; border-radius: 16px; padding: 14px; max-width: 94vw; }
 .photo-dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .photo-dialog img { max-width: 88vw; max-height: 78vh; border-radius: 10px; }

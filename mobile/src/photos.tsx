@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
-import { File } from 'expo-file-system'
+import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { api, API_URL, getAccessToken, type User } from './api'
@@ -67,6 +67,16 @@ export async function changeAvatar(source: 'camera' | 'gallery'): Promise<User |
 }
 
 export const deleteAvatar = () => api<User>('/avatars', { method: 'DELETE' })
+
+/** Briše kopije slika koje su kamera, galerija i obrada ostavile na uređaju. Slike u galeriji korisnika se ne diraju. */
+export function clearPhotoFiles() {
+  for (const name of ['ImagePicker', 'ImageManipulator']) {
+    try {
+      const folder = new Directory(Paths.cache, name)
+      if (folder.exists) folder.delete()
+    } catch { /* privremene datoteke kasnije briše i sam sustav */ }
+  }
+}
 
 export const deletePhoto = (id: number) => api<void>(`/photos/${id}`, { method: 'DELETE' })
 

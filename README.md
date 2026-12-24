@@ -121,6 +121,15 @@ Nakon registracije i pri svakoj promjeni adrese korisnik dobiva kod od šest zna
 - Za stvarno slanje kopirajte `.env.primjer` u `.env`, upišite podatke Gmail računa i pokrenite `docker compose up -d`.
 - Za testiranje s izmišljenim adresama navedite njihove domene u `EMAIL_TEST_DOMAINS` (npr. `primjer.hr,test.hr`). Kodovi za njih tada stižu na račun pošiljatelja, s adresom u naslovu. U produkciji je to uvijek isključeno.
 
+## Brisanje računa
+
+Klijent i majstor u postavkama mogu trajno izbrisati račun (`DELETE /api/auth/me`), uz potvrdu. Potvrda o brisanju stiže e-mailom, a ista adresa može se odmah ponovno registrirati, s praznim računom.
+
+- Brišu se profil, slike, zahtjevi, ponude, razgovori, recenzije, zahtjevi za provjeru i sesije. Razgovori nestaju i drugoj strani.
+- Kad se izbriše majstor, njegov posao u izvršenju ponovno se otvara, a ponude koje su zbog njega bile odbijene vraćaju se na čekanje. Klijent dobiva obavijest.
+- Kad se izbriše klijent, nestaju i recenzije koje je napisao, a majstori s aktivnom ponudom dobivaju obavijest.
+- Administratorski račun ne može se izbrisati.
+
 ## Lozinka
 
 Korisnik u postavkama mijenja lozinku uz trenutačnu, a zaboravljenu postavlja kodom koji stiže na njegov e-mail (web i mobilna aplikacija).

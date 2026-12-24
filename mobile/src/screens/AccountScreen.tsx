@@ -6,6 +6,7 @@ import { useAuth } from '../auth'
 import { ChangePassword } from '../ChangePassword'
 import { cities } from '../city'
 import { ConfirmEmail } from '../ConfirmEmail'
+import { DeleteAccount } from '../DeleteAccount'
 import { successHaptic } from '../haptics'
 import { changeAvatar, deleteAvatar } from '../photos'
 import { Avatar, Button, Card, Chip, Field, Meta, Notice, s } from '../ui'
@@ -100,6 +101,7 @@ export default function AccountScreen() {
       </Card>
       <ChangePassword />
       <Button title="Odjava" onPress={() => { void logout() }} />
+      {user.role === 'Admin' ? null : <DeleteAccount />}
     </ScrollView>
   )
 }

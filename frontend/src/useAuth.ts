@@ -15,6 +15,8 @@ export interface AuthState {
   /** Nakon promjene postavki. */
   updateUser: (user: User) => void
   logout: () => Promise<void>
+  /** Briše sesiju i sve zapamćene podatke s ovog uređaja, bez poziva poslužitelju. */
+  forget: () => void
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

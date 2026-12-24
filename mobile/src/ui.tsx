@@ -25,13 +25,13 @@ export function Tag({ children, tone = 'accent' }: { children: ReactNode; tone?:
   return <View><Text style={[s.tag, { backgroundColor: bg, color: fg }]}>{children}</Text></View>
 }
 
-export function Button({ title, onPress, primary, small, disabled }: {
-  title: string; onPress: () => void; primary?: boolean; small?: boolean; disabled?: boolean
+export function Button({ title, onPress, primary, danger, small, disabled }: {
+  title: string; onPress: () => void; primary?: boolean; danger?: boolean; small?: boolean; disabled?: boolean
 }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, primary && s.btnPrimary, (pressed || disabled) && { opacity: 0.6 }]}>
-      <Text style={[s.btnText, primary && { color: '#fff' }, small && { fontSize: 14 }]}>{title}</Text>
+      style={({ pressed }) => [s.btn, small && s.btnSmall, primary && s.btnPrimary, danger && { borderColor: colors.danger }, (pressed || disabled) && { opacity: 0.6 }]}>
+      <Text style={[s.btnText, primary && { color: '#fff' }, danger && { color: colors.danger }, small && { fontSize: 14 }]}>{title}</Text>
     </Pressable>
   )
 }

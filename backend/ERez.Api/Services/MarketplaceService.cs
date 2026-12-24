@@ -186,7 +186,8 @@ public class MarketplaceService
         if (await _db.Reviews.AnyAsync(r => r.JobRequestId == job.Id))
             throw new BusinessRuleException("Za ovaj posao recenzija već postoji.", 409);
 
-        var accepted = job.Offers.Single(o => o.Status == OfferStatus.Accepted);
+        var accepted = job.Offers.SingleOrDefault(o => o.Status == OfferStatus.Accepted)
+            ?? throw new BusinessRuleException("Majstor više nema račun, pa ga nije moguće ocijeniti.", 409);
         var profile = await _db.ContractorProfiles.FirstOrDefaultAsync(p => p.UserId == accepted.ContractorId)
             ?? throw new BusinessRuleException("Majstor nema profil.", 404);
 

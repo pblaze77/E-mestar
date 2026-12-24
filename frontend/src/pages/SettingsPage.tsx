@@ -4,6 +4,7 @@ import { put, type User } from '../api'
 import { Avatar } from '../Avatar'
 import { ChangePassword } from '../ChangePassword'
 import { cities, isCity } from '../city'
+import { DeleteAccount } from '../DeleteAccount'
 import { ConfirmEmail } from '../ConfirmEmail'
 import { deleteAvatar, prepareAvatar, uploadAvatar } from '../photos'
 import { PhotoInput } from '../PhotoStrip'
@@ -91,6 +92,7 @@ export default function SettingsPage() {
         <button className="btn primary" disabled={busy || !changed}>{busy ? 'Spremanje…' : 'Spremi'}</button>
       </form>
       <ChangePassword />
+      {user.role !== 'Admin' && <DeleteAccount />}
     </div>
   )
 }

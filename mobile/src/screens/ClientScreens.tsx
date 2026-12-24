@@ -162,6 +162,7 @@ export function JobOffersScreen({ route }: OffersProps) {
   const offers = useQuery({ queryKey: ['offers', String(jobId)], queryFn: () => api<Offer[]>(`/jobs/${jobId}/offers`) })
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, jobId)
 
+  const canReview = offers.data?.some(o => o.status === 'Accepted')
   const sorted = [...(offers.data ?? [])].sort((a, b) => a.price - b.price)
 
   async function act(fn: () => Promise<unknown>, text: string) {
@@ -222,7 +223,8 @@ export function JobOffersScreen({ route }: OffersProps) {
       {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
 
       {j.status === 'Completed' && j.hasReview && <Meta>Ocijenili ste majstora za ovaj posao.</Meta>}
-      {j.status === 'Completed' && !j.hasReview && (
+      {j.status === 'Completed' && !j.hasReview && offers.data && !canReview && <Meta>Majstor više nema račun, pa ga nije moguće ocijeniti.</Meta>}
+      {j.status === 'Completed' && !j.hasReview && canReview && (
         <Card>
           <Text style={s.h3}>Ocijenite majstora</Text>
           <View style={s.wrap}>{[1, 2, 3, 4, 5].map(n => <Chip key={n} title={'★'.repeat(n)} on={rating === n} onPress={() => setRating(n)} />)}</View>

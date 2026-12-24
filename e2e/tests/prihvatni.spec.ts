@@ -851,6 +851,33 @@ test.describe('Z7 Sigurnost', () => {
     await expect(page.getByText('Nema otvorenih poslova')).toHaveCount(0)
   })
 
+  test('PT-34 klijent briše račun i može se ponovno registrirati', async ({ page, request }) => {
+    const email = await apiRegister('Client')
+    const client = await apiAs(email)
+    await createJob(client, { title: unique('Za brisanje') })
+    await login(page, email)
+    await page.goto('/postavke')
+    await page.getByRole('button', { name: 'Izbriši račun' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: 'Jeste li sigurni?' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Odustani' }).click()
+    await expect(dialog).toBeHidden()
+
+    await page.getByRole('button', { name: 'Izbriši račun' }).click()
+    await dialog.getByRole('button', { name: 'Da, izbriši' }).click()
+    await expect(dialog.getByRole('heading', { name: 'Račun je izbrisan' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'U redu' }).click()
+    await expect(page).toHaveURL(/\/prijava/)
+    expect((await page.context().cookies()).filter(c => c.name === 'erez_refresh')).toHaveLength(0)
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
+
+    const data = { email, password: PASSWORD, firstName: 'Test', lastName: 'Klijent', city: 'Split', phone: null, role: 'Client' }
+    expect((await request.post('/api/auth/login', { data: { email, password: PASSWORD } })).status()).toBe(401)
+    expect((await request.post('/api/auth/register', { data })).ok()).toBeTruthy()
+    const again = await apiAs(email)
+    expect(await (await again.api.get('/api/jobs/mine')).json()).toHaveLength(0)
+  })
+
   test('PT-14 pogrešne lozinke ne zaključavaju račun', async ({ page }) => {
     const email = await apiRegister('Client')
     await page.goto('/prijava')

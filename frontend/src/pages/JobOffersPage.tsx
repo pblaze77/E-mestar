@@ -22,6 +22,7 @@ export default function JobOffersPage() {
   const offers = useQuery({ queryKey: ['offers', id], queryFn: () => api<Offer[]>(`/jobs/${id}/offers`) })
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, job.data?.id)
 
+  const canReview = offers.data?.some(o => o.status === 'Accepted')
   const sorted = [...(offers.data ?? [])].sort((a, b) => a.price - b.price)
 
   const refresh = () => Promise.all([
@@ -143,7 +144,10 @@ export default function JobOffersPage() {
           {j.status === 'Completed' && j.hasReview && (
             <p className="desc" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>Ocijenili ste majstora za ovaj posao.</p>
           )}
-          {j.status === 'Completed' && !j.hasReview && (
+          {j.status === 'Completed' && !j.hasReview && offers.data && !canReview && (
+            <p className="desc" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>Majstor više nema račun, pa ga nije moguće ocijeniti.</p>
+          )}
+          {j.status === 'Completed' && !j.hasReview && canReview && (
             <div className="form" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
               <h3>Ocijenite majstora</h3>
               <label className="field">Ocjena

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { post, put, refreshSession, session, type AuthResponse, type Role, type User } from './api'
+import { api, post, put, refreshSession, session, type AuthResponse, type Role, type User } from './api'
 import { isCity, type City } from './city'
+import { clearPhotoFiles } from './photos'
 
 interface RegisterData {
   firstName: string
@@ -29,6 +30,8 @@ interface AuthState {
   /** Nakon promjene postavki. */
   updateUser: (user: User) => void
   logout: () => Promise<void>
+  /** Trajno briše račun na poslužitelju i sve njegove podatke s ovog uređaja. */
+  deleteAccount: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -51,6 +54,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return r.user
   }
 
+  // Podaci prethodnog korisnika ne ostaju u memoriji.
+  const forget = async () => {
+    await session.set(null)
+    setAskCode(false); setUser(null)
+    qc.clear()
+  }
+
   const value: AuthState = {
     user,
     loading,
@@ -65,9 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout: async () => {
       const refreshToken = await session.storedRefreshToken()
       try { await post('/auth/logout', { refreshToken }) } catch { /* odjava i bez veze s poslužiteljem */ }
-      await session.set(null)
-      setUser(null)
-      qc.clear() // podaci prethodnog korisnika ne ostaju u memoriji
+      await forget()
+    },
+    deleteAccount: async () => {
+      await api('/auth/me', { method: 'DELETE' })
+      clearPhotoFiles()
+      await forget()
     },
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
