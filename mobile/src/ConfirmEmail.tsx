@@ -3,10 +3,10 @@ import { Text, View } from 'react-native'
 import { api, post, put, type User } from './api'
 import { useAuth } from './auth'
 import { successHaptic } from './haptics'
-import { Button, Field, Meta, Notice, s } from './ui'
+import { Button, CodeField, Field, Meta, Notice, s } from './ui'
 
 /** Upis koda za potvrdu e-maila, pri registraciji i nakon promjene adrese. */
-export function ConfirmEmail() {
+export function ConfirmEmail({ autoFocus }: { autoFocus?: boolean }) {
   const { user, updateUser } = useAuth()
   const [code, setCode] = useState('')
   const [newEmail, setNewEmail] = useState<string | null>(null)
@@ -40,8 +40,7 @@ export function ConfirmEmail() {
       {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
       {newEmail === null ? (
         <>
-          <Field label="Kod iz poruke" value={code} onChangeText={t => setCode(t.replace(/\D/g, ''))} maxLength={6} keyboardType="number-pad"
-            autoComplete="one-time-code" textContentType="oneTimeCode" />
+          <CodeField length={6} value={code} onChangeText={setCode} autoFocus={autoFocus} />
           <Button title="Potvrdi" primary disabled={busy || code.length !== 6} onPress={() => { void run(() => post<User>('/auth/me/email/confirm', { code })) }} />
           <View style={s.wrap}>
             <Button small title="Pošalji novi kod" disabled={busy} onPress={() => { void run(() => post<User>('/auth/me/email/code'), sent) }} />

@@ -7,7 +7,7 @@ import { ServiceIcon } from '../icons'
 import { PhotoStrip } from '../photos'
 import { visitText } from '../visit'
 import { LinkButton } from '../VisitBox'
-import { Button, Card, Empty, Loading, Meta, Notice, s, Segments, Tag } from '../ui'
+import { Button, Card, EmptyScreen, Loading, Meta, Notice, s, Segments, Tag } from '../ui'
 import { usePullToRefresh } from '../refresh'
 
 const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
@@ -60,7 +60,9 @@ export default function MyOffersScreen() {
           {offers.isLoading ? <Loading /> : null}
         </View>
       }
-      ListEmptyComponent={offers.data ? <Empty text="Ovdje nema ponuda." /> : undefined}
+      ListEmptyComponent={offers.data ? tab === 'active'
+        ? <EmptyScreen scene="wall" title="Nemate aktivnih ponuda" text="Pronađite posao u svojem gradu i pošaljite ponudu." action="Pogledaj poslove" onPress={() => nav.navigate('Tabs', { screen: 'BrowseJobs' })} />
+        : <EmptyScreen scene="door" title="Još nema zatvorenih ponuda" text="Ovdje će biti završeni poslovi te odbijene i povučene ponude." /> : undefined}
       renderItem={({ item: o }) => (
         <Card>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

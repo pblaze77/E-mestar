@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, eur, type MyOffer } from '../api'
 import { ServiceIcon } from '../icons'
 import { useRootNavigation } from '../navigation'
-import { Button, Card, Empty, Loading, Meta, Notice, s } from '../ui'
+import { Button, Card, EmptyScreen, Loading, Meta, Notice, s } from '../ui'
 import { groupVisits, mapUrl, visitTime } from '../visit'
 import { LinkButton, VisitBox } from '../VisitBox'
 import { usePullToRefresh } from '../refresh'
@@ -23,7 +23,7 @@ export default function VisitsScreen() {
       keyboardShouldPersistTaps="handled"
       {...pull}
       ListHeaderComponent={offers.error ? <Notice text={(offers.error as Error).message} /> : offers.isLoading ? <Loading /> : undefined}
-      ListEmptyComponent={offers.data ? <Empty text="Ovdje će biti poslovi za koje je klijent prihvatio vašu ponudu." /> : undefined}
+      ListEmptyComponent={offers.data ? <EmptyScreen scene="door" title="Nemate dogovorenih termina" text="Ovdje će biti poslovi za koje je klijent prihvatio vašu ponudu." action="Pogledaj ponude" onPress={() => nav.navigate('Tabs', { screen: 'MyOffers' })} /> : undefined}
       renderSectionHeader={({ section }) => <Text style={[s.h2, { marginTop: 6 }]}>{section.title}</Text>}
       renderItem={({ item: o }) => (
         <Card>

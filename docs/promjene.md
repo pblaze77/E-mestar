@@ -64,6 +64,8 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Prijava ima novi izgled s presjekom kuće, a registracija je podijeljena u tri koraka: uloga, ime, e-mail i lozinka. Povratak na prethodni korak čuva upisano.
+- Kod iz e-maila upisuje se u zasebna polja za svaku znamenku. Prazni popisi objašnjavaju što će se ondje pojaviti i nude idući korak.
 - U razgovoru se uz poruku mogu poslati do tri slike, iz kamere ili galerije. Vide ih samo sudionici razgovora, a web ih prikazuje bez mogućnosti slanja.
 - Administrator se može prijaviti i u mobilnoj aplikaciji: obrađuje zahtjeve za provjeru, skriva recenzije, gleda statistiku i pretražuje majstore iz oba grada.
 - Klijent i majstor mogu u postavkama trajno izbrisati račun, uz potvrdu i e-mail o brisanju (web i mobilna aplikacija). Recenzije izbrisanog klijenta ostaju majstoru kao „Anonimni korisnik”.

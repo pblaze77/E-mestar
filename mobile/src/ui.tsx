@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, TextIn
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useQuery } from '@tanstack/react-query'
 import { API_URL, eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
+import { Scene, type SceneName } from './House'
 import { Icon } from './icons'
 import { nextHiddenPassword } from './password'
 
@@ -118,6 +119,25 @@ export function PasswordField({ label, value, onChangeText, ...props }: Omit<Tex
   )
 }
 
+/** Kod iz e-maila, po jedno polje za znamenku. Unos je jedan i nevidljiv iznad polja, pa rade lijepljenje i prijedlog koda na tipkovnici. */
+export function CodeField({ length, value, onChangeText, autoFocus }: { length: number; value: string; onChangeText: (code: string) => void; autoFocus?: boolean }) {
+  const [focus, setFocus] = useState(false)
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', gap: length > 6 ? 6 : 8 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {Array.from({ length }, (_, i) => (
+          <View key={i} style={[s.digit, focus && i === Math.min(value.length, length - 1) && { borderWidth: 2, borderColor: colors.accent }]}>
+            <Text style={{ fontSize: length > 6 ? 24 : 28, fontWeight: '700', color: colors.text }}>{value[i] ?? ''}</Text>
+          </View>
+        ))}
+      </View>
+      <TextInput accessibilityLabel="Kod iz poruke" value={value} onChangeText={t => onChangeText(t.replace(/\D/g, '').slice(0, length))} autoFocus={autoFocus}
+        keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" caretHidden
+        onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} style={[StyleSheet.absoluteFill, { opacity: 0.02 }]} />
+    </View>
+  )
+}
+
 export function Notice({ text, ok }: { text: string; ok?: boolean }) {
   return <Text accessibilityLiveRegion="polite" style={[s.notice, ok ? { backgroundColor: colors.okSoft, color: colors.ok } : { backgroundColor: colors.dangerSoft, color: colors.danger }]}>{text}</Text>
 }
@@ -135,6 +155,18 @@ export function ListFooter({ list }: { list: { isFetchingNextPage: boolean; isFe
 
 export function Empty({ text }: { text: string }) {
   return <Text style={s.empty}>{text}</Text>
+}
+
+/** Prazan cijeli zaslon: što će se ovdje pojaviti i što korisnik može učiniti. */
+export function EmptyScreen({ scene, title, text, action, onPress }: { scene: SceneName; title: string; text: string; action?: string; onPress?: () => void }) {
+  return (
+    <View style={{ alignItems: 'center', gap: 8, paddingTop: 40, paddingBottom: 24, paddingHorizontal: 16 }}>
+      <Scene name={scene} height={116} />
+      <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.4, color: colors.text, textAlign: 'center', marginTop: 14 }}>{title}</Text>
+      <Text style={{ fontSize: 16, lineHeight: 23, color: colors.muted, textAlign: 'center', marginBottom: 10 }}>{text}</Text>
+      {action && onPress ? <Button title={action} primary onPress={onPress} /> : null}
+    </View>
+  )
 }
 
 /** Profilna slika, a bez nje (ili ako se ne učita) inicijali. */
@@ -227,6 +259,7 @@ export const s = StyleSheet.create({
   segmentText: { fontSize: 15, fontWeight: '600', color: colors.muted },
   label: { fontSize: 14, fontWeight: '600', color: colors.muted },
   input: { height: 50, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', paddingHorizontal: 14, fontSize: 16, color: colors.text },
+  digit: { flex: 1, height: 62, borderRadius: 14, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   eye: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   notice: { borderRadius: 12, padding: 12, fontSize: 14, overflow: 'hidden' },
   empty: { color: colors.muted, padding: 28, textAlign: 'center', backgroundColor: colors.card, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, borderRadius: 16 },

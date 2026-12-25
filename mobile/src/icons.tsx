@@ -40,13 +40,13 @@ export function Icon({ name, color, size = 24, fill = 'none', width = 1.9 }: {
 }
 
 /** Svaka vrsta usluge ima svoju ikonu i boje (podloga, crtež), pa se posao prepoznaje i bez čitanja. */
-const services: Record<string, [IconName, string, string]> = {
+export const services = {
   'Vodoinstalater': ['drop', '#dff1f6', '#0b6179'], 'Električar': ['bolt', '#fdf1c9', '#7d5800'], 'Stolar': ['hammer', '#f3e6d8', '#774619'],
   'Ličilac': ['roller', '#f8e2ea', '#962a53'], 'Montaža namještaja': ['cabinet', '#e7e6f6', '#4d4689'],
-}
-const other: [IconName, string, string] = ['toolbox', '#e9ecef', '#48505c']
+} satisfies Record<string, [IconName, string, string]>
+export const other: [IconName, string, string] = ['toolbox', '#e9ecef', '#48505c']
 export function ServiceIcon({ name, size = 46 }: { name: string; size?: number }) {
-  const [icon, bg, fg] = services[name] ?? other
+  const [icon, bg, fg] = (services as Record<string, [IconName, string, string]>)[name] ?? other
   return (
     <View accessible accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} color={fg} size={size * 0.54} />

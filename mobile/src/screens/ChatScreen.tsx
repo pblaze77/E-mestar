@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native'
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQueryClient } from '@tanstack/react-query'
 import { dateHr, post, todayIso, type Message } from '../api'
 import { useAuth } from '../auth'
 import { Icon } from '../icons'
+import { useKeyboardOpen } from '../keyboard'
 import { useRealtimeConnected } from '../realtime'
 import type { RootStackParamList } from '../navigation'
 import { askForPhotos, LocalPhotos, MAX_PHOTOS, PhotoStrip, sendPhotoMessage } from '../photos'
@@ -38,7 +39,7 @@ export default function ChatScreen({ route }: Props) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const insets = useSafeAreaInsets()
-  const [keyboard, setKeyboard] = useState(false)
+  const keyboard = useKeyboardOpen() // uz otvorenu tipkovnicu ne treba razmak za donju crtu iPhonea
   const thread = usePaged<Message>(['messages', jobId, userId], `/jobs/${jobId}/messages?withUserId=${userId}`, beforeFirst, live ? false : 10_000)
   // Popis je okrenut: najnovija poruka je prva i na dnu zaslona, a starije se učitavaju listanjem prema gore.
   const messages = thread.data?.pages.flatMap(p => [...p.items].reverse()) ?? []
@@ -47,14 +48,6 @@ export default function ChatScreen({ route }: Props) {
   useEffect(() => {
     if (thread.dataUpdatedAt) void qc.invalidateQueries({ queryKey: ['conversations'] })
   }, [thread.dataUpdatedAt, qc])
-
-  // Uz otvorenu tipkovnicu ne treba razmak za donju crtu iPhonea.
-  useEffect(() => {
-    const ios = Platform.OS === 'ios'
-    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true))
-    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false))
-    return () => { show.remove(); hide.remove() }
-  }, [])
 
   async function send() {
     const content = text.trim()

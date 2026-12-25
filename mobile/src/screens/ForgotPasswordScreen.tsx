@@ -7,7 +7,7 @@ import { useAuth } from '../auth'
 import { successHaptic } from '../haptics'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { MIN_PASSWORD } from '../password'
-import { Button, colors, Field, Notice, PasswordField, s } from '../ui'
+import { Button, CodeField, colors, Field, Notice, PasswordField, s } from '../ui'
 
 /** Zaboravljena lozinka: kod iz e-maila i nova lozinka, nakon čega je korisnik prijavljen. */
 export default function ForgotPasswordScreen() {
@@ -49,8 +49,7 @@ export default function ForgotPasswordScreen() {
       {sent ? (
         <>
           <Text style={s.body}>Ako postoji račun s adresom <Text style={{ fontWeight: '700' }}>{email.trim()}</Text>, poslali smo kod od osam znamenki. Provjerite i neželjenu poštu.</Text>
-          <Field label="Kod iz poruke" value={code} onChangeText={t => setCode(t.replace(/\D/g, ''))} maxLength={8} keyboardType="number-pad"
-            autoComplete="one-time-code" textContentType="oneTimeCode" />
+          <CodeField length={8} value={code} onChangeText={setCode} />
           <PasswordField label={`Nova lozinka (najmanje ${MIN_PASSWORD} znakova)`} value={newPassword} onChangeText={setNewPassword} autoComplete="new-password" />
           {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
           <Button title="Spremi i prijavi me" primary disabled={busy || code.length !== 8 || !newPassword} onPress={save} />

@@ -1,13 +1,15 @@
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { plural, timeAgo, type Conversation } from '../api'
+import { useAuth } from '../auth'
 import { useConversations } from '../conversations'
 import { useRootNavigation } from '../navigation'
 import { Pagination } from '../Pagination'
-import { Avatar, colors, Empty, Loading, Meta, Notice, s } from '../ui'
+import { Avatar, colors, EmptyScreen, Loading, Meta, Notice, s } from '../ui'
 import { usePullToRefresh } from '../refresh'
 
 /** Svi razgovori korisnika; nepročitani su istaknuti. */
 export default function ConversationsScreen() {
+  const { user } = useAuth()
   const nav = useRootNavigation()
   const { list, page, pages, total, setPage } = useConversations()
   const pull = usePullToRefresh<FlatList<Conversation>>(() => list.refetch())
@@ -27,7 +29,9 @@ export default function ConversationsScreen() {
           {total > 0 && <View style={{ paddingHorizontal: 16, paddingTop: 12 }}><Meta>{total} {plural(total, 'razgovor', 'razgovora', 'razgovora')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta></View>}
         </>
       }
-      ListEmptyComponent={list.data ? <View style={[s.content, { backgroundColor: colors.bg }]}><Empty text="Još nemate poruka." /></View> : undefined}
+      ListEmptyComponent={list.data ? <View style={[s.content, { backgroundColor: colors.bg }]}>{user?.role === 'Contractor'
+        ? <EmptyScreen scene="wardrobe" title="Još nemate poruka" text="Klijenta možete pitati za detalje i prije nego što pošaljete ponudu." action="Pogledaj poslove" onPress={() => nav.navigate('Tabs', { screen: 'BrowseJobs' })} />
+        : <EmptyScreen scene="tap" title="Još nemate poruka" text="Razgovor počinje kad vam se majstor javi ili pošalje ponudu na vaš zahtjev." action="Objavi zahtjev" onPress={() => nav.navigate('Tabs', { screen: 'NewJob' })} />}</View> : undefined}
       renderItem={({ item: c }) => (
         <Pressable accessibilityRole="button" onPress={() => nav.navigate('Chat', { jobId: c.jobRequestId, userId: c.withUserId, name: c.withName })}>
           <View style={{ paddingLeft: 16 }}>

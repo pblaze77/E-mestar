@@ -17,7 +17,7 @@ import { useDebounced, usePages } from '../paging'
 import { PhotoStrip } from '../photos'
 import { ReviewReply } from '../ReviewReply'
 import {
-  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
+  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice,
   PriceRangeBox, s, SearchField, Segments, Tag, usePriceRange,
 } from '../ui'
 import { VisitPicker } from '../VisitBox'
@@ -39,6 +39,7 @@ export function ContractorsScreen() {
   const [verifiedOnly, setVerifiedOnly] = useState(false)
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
 
+  const filtered = !!name || categoryId !== null || today || urgent || verifiedOnly
   const params = new URLSearchParams()
   if (name) params.set('name', name)
   if (categoryId) params.set('categoryId', String(categoryId))
@@ -76,7 +77,8 @@ export function ContractorsScreen() {
           {total > 0 && <Meta>{total} {plural(total, 'majstor', 'majstora', 'majstora')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta>}
         </View>
       }
-      ListEmptyComponent={list.data ? <Empty text={`Nema majstora ${name ? `s imenom „${name}” ` : ''}${city ? inCity[city] : ''} za odabrane filtre.`} /> : undefined}
+      ListEmptyComponent={list.data ? <EmptyScreen scene="door" title="Nema takvih majstora" text={`Nema majstora ${name ? `s imenom „${name}” ` : ''}${city ? `${inCity[city]} ` : ''}za odabrane filtre.`}
+        action={filtered ? 'Ukloni filtre' : undefined} onPress={() => { setNameInput(''); setCategoryId(null); setToday(false); setUrgent(false); setVerifiedOnly(false) }} /> : undefined}
       renderItem={({ item: p }) => (
         <Pressable onPress={() => nav.navigate('ContractorProfile', { profileId: p.id, name: p.fullName })}>
           <Card>
@@ -287,7 +289,8 @@ export function BrowseJobsScreen() {
           {total > 0 && <Meta>{total} {plural(total, 'posao', 'posla', 'poslova')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta>}
         </View>
       }
-      ListEmptyComponent={jobs.data ? <Empty text="Nema otvorenih poslova za odabrane filtre." /> : undefined}
+      ListEmptyComponent={jobs.data ? <EmptyScreen scene="wall" title="Trenutačno nema poslova" text="Javit ćemo vam kad klijent u vašem gradu objavi posao za usluge koje nudite."
+        action={categoryId ? 'Prikaži sve usluge' : undefined} onPress={() => setCategoryId(null)} /> : undefined}
       renderItem={({ item: j }) => card(j)}
     />
   )
@@ -336,9 +339,8 @@ export function MyProfileScreen() {
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       {...pull}>
       {profile.data?.services.length === 0 ? <Notice text="Još niste odabrali usluge, pa vas klijenti ne nalaze po vrsti usluge." /> : null}
-      <Button title="Uredi profil" primary onPress={() => nav.navigate('EditProfile')} />
       {profile.data ? <VerificationCard verified={profile.data.isVerified} /> : null}
-      <Meta>Ovako klijenti vide vaš profil.</Meta>
+      <View style={s.row}><Meta style={{ flexShrink: 1 }}>Ovako klijenti vide vaš profil.</Meta><Button small title="Uredi profil" onPress={() => nav.navigate('EditProfile')} /></View>
       {profile.isLoading ? <Loading /> : profile.data ? <ProfileView p={profile.data} own /> : <Notice text="Profil nije pronađen." />}
     </ScrollView>
   )

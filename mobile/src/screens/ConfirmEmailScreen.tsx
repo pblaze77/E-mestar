@@ -15,7 +15,7 @@ export default function ConfirmEmailScreen() {
     <ScrollView style={s.screen} contentContainerStyle={[s.content, { flexGrow: 1, justifyContent: 'center', paddingTop: insets.top + 16 }]}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.7, color: colors.text }}>Potvrdite e-mail</Text>
-      <Card><ConfirmEmail /></Card>
+      <Card><ConfirmEmail autoFocus /></Card>
       {user?.role === 'Client' ? <Button title="Potvrdit ću kasnije" onPress={confirmLater} /> : null}
       <Button title="Odjava" onPress={() => { void logout() }} />
     </ScrollView>

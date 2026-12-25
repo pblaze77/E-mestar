@@ -15,7 +15,7 @@ import { Icon, ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, uploadPhoto } from '../photos'
 import {
-  Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice, positionLabel, pricePosition,
+  Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice, positionLabel, pricePosition,
   PriceRangeBox, s, Segments, Tag, usePriceRange,
 } from '../ui'
 import { ReplyText } from '../ReviewReply'
@@ -52,7 +52,9 @@ export function MyJobsScreen() {
           {jobs.isLoading ? <Loading /> : null}
         </View>
       }
-      ListEmptyComponent={jobs.data ? <Empty text="Ovdje još nema zahtjeva." /> : undefined}
+      ListEmptyComponent={jobs.data ? tab === 'active'
+        ? <EmptyScreen scene="tap" title="Nemate aktivnih zahtjeva" text="Opišite što treba popraviti, a majstori će vam poslati ponude." action="Objavi zahtjev" onPress={() => nav.navigate('Tabs', { screen: 'NewJob' })} />
+        : <EmptyScreen scene="door" title="Još nema završenih zahtjeva" text="Ovdje će biti završeni i otkazani zahtjevi." /> : undefined}
       renderItem={({ item: j }) => (
         <View>
         <Pressable onPress={() => nav.navigate('JobOffers', { jobId: j.id, title: j.title })}>
