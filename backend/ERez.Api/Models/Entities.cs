@@ -311,6 +311,9 @@ public class Review
     public string Comment { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>Javni odgovor majstora; najviše jedan, a skriva se zajedno s recenzijom.</summary>
+    public string? Reply { get; set; }
+
     /// <summary>Administrator može sakriti neprimjerenu recenziju; skrivena se ne prikazuje i ne ulazi u prosjek ocjene.</summary>
     public bool IsHidden { get; set; }
     public string? HiddenReason { get; set; }

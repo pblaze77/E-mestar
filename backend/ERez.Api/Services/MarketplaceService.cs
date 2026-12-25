@@ -351,6 +351,19 @@ public class MarketplaceService
         return review;
     }
 
+    /// <summary>Majstor upisuje, mijenja ili (uz null) briše odgovor na recenziju svojeg rada. First je true kad odgovora prije nije bilo.</summary>
+    public async Task<(Review Review, bool First)> ReplyToReviewAsync(int contractorId, int reviewId, string? text)
+    {
+        var review = await _db.Reviews.Include(r => r.ContractorProfile).Include(r => r.JobRequest).FirstOrDefaultAsync(r => r.Id == reviewId && !r.IsHidden)
+            ?? throw new BusinessRuleException("Recenzija ne postoji ili je skrivena.", 404);
+        if (review.ContractorProfile.UserId != contractorId)
+            throw new BusinessRuleException("Odgovoriti može samo majstor na kojeg se recenzija odnosi.", 403);
+        var first = review.Reply is null && text is not null;
+        review.Reply = text?.Trim();
+        await _db.SaveChangesAsync();
+        return (review, first);
+    }
+
     /// <summary>
     /// Poruke razmjenjuju autor zahtjeva i majstor. Majstor koji je poslao ponudu može pisati uvijek, a bez ponude
     /// dok je zahtjev otvoren (npr. da pita za detalje prije nego što odredi cijenu). Klijent može pisati majstoru

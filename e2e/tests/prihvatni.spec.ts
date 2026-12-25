@@ -831,6 +831,44 @@ test.describe('Z5 Ocjenjivanje i recenzije', () => {
     await page.goto(`/majstori/${offer.contractorProfileId}`)
     await expect(page.getByText(comment)).toBeVisible()
   })
+
+  test('PT-40 majstor javno odgovara na recenziju, a klijent vidi odgovor', async ({ page, browser }) => {
+    const ana = await apiAs(users.ana)
+    const job = await createJob(ana, { title: unique('Zamjena sklopke'), categoryId: category.elektricar })
+    const offer = await sendOffer(await apiAs(users.ivan), job.id, 25)
+    expect((await ana.api.post(`/api/offers/${offer.id}/accept`)).ok()).toBeTruthy()
+    expect((await ana.api.post(`/api/jobs/${job.id}/complete`)).ok()).toBeTruthy()
+    const [comment, answer] = [unique('Malo je kasnio'), unique('Hvala, isprike na kašnjenju')]
+
+    await login(page, users.ivan)
+    await expect(page.locator('.live-dot.on')).toBeVisible()
+    expect((await ana.api.post('/api/contractors/reviews', { data: { jobRequestId: job.id, rating: 4, comment } })).ok()).toBeTruthy()
+    await page.locator('.toast', { hasText: 'Nova recenzija' }).getByRole('link').click() // obavijest vodi na recenzije
+    const review = page.locator('.card', { hasText: comment }).last()
+    await expect(review).toBeInViewport()
+    await review.getByRole('button', { name: 'Odgovori' }).click()
+    await expect(review.getByRole('button', { name: 'Objavi odgovor' })).toBeDisabled()
+    await review.getByLabel('Vaš odgovor').fill(answer)
+    await review.getByRole('button', { name: 'Objavi odgovor' }).click()
+    await expect(review.locator('.reply')).toContainText(answer)
+    await expect(review.getByRole('button', { name: 'Odgovori' })).toHaveCount(0) // samo jedan odgovor
+
+    const client = await openAs(browser, users.ana)
+    await client.page.goto(`/zahtjevi/${job.id}`)
+    await expect(client.page.locator('.reply')).toContainText(answer)
+    await client.page.goto(`/majstori/${offer.contractorProfileId}`)
+    const seen = client.page.locator('.card', { hasText: comment }).last()
+    await expect(seen.locator('.reply')).toContainText(answer)
+    await expect(seen.getByRole('button')).toHaveCount(0)
+
+    page.once('dialog', d => d.accept())
+    await review.getByRole('button', { name: 'Izbriši' }).click()
+    await expect(review.getByRole('button', { name: 'Odgovori' })).toBeVisible()
+    await client.page.reload()
+    await expect(seen).toBeVisible()
+    await expect(seen.locator('.reply')).toHaveCount(0)
+    await client.context.close()
+  })
 })
 
 test.describe('Z6 Pretraga izvođača prema dostupnosti i provjerenosti', () => {

@@ -46,10 +46,10 @@ export function VisitPicker({ label, value, onChange }: { label: string; value: 
 
 const divider = { gap: 10, borderTopWidth: 1, borderTopColor: colors.grey, paddingTop: 12 }
 
-export function LinkButton({ title, onPress }: { title: string; onPress: () => void }) {
+export function LinkButton({ title, onPress, danger = false }: { title: string; onPress: () => void; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" hitSlop={10} onPress={onPress} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
-      <Text style={{ fontSize: 15, fontWeight: '600', color: colors.accent }}>{title}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '600', color: danger ? colors.danger : colors.accent }}>{title}</Text>
     </Pressable>
   )
 }

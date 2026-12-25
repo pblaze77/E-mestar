@@ -25,6 +25,8 @@ public static class NotificationTypes
     public const string VisitConfirmed = "VisitConfirmed";
     public const string VisitDeclined = "VisitDeclined";
     public const string MessageReceived = "MessageReceived";
+    public const string ReviewReceived = "ReviewReceived";
+    public const string ReviewReplied = "ReviewReplied";
     public const string VerificationApproved = "VerificationApproved";
     public const string VerificationRejected = "VerificationRejected";
     public const string VerificationRevoked = "VerificationRevoked";

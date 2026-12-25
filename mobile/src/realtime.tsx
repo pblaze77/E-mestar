@@ -15,7 +15,7 @@ function invalidate(qc: QueryClient, n: Notification) {
   if (n.type === 'MessageReceived') {
     return Promise.all([qc.invalidateQueries({ queryKey: ['messages'] }), qc.invalidateQueries({ queryKey: ['conversations'] })])
   }
-  if (n.type.startsWith('Verification')) return qc.invalidateQueries({ queryKey: ['contractor', 'me'] })
+  if (n.type.startsWith('Verification') || n.type === 'ReviewReceived') return qc.invalidateQueries({ queryKey: ['contractor', 'me'] })
   return Promise.all([
     qc.invalidateQueries({ queryKey: ['jobs'] }),
     qc.invalidateQueries({ queryKey: ['my-offers'] }),

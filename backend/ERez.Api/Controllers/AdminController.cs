@@ -76,7 +76,7 @@ public class AdminController : ApiControllerBase
                 r.Id, r.ContractorProfileId,
                 r.ContractorProfile.User.FirstName + " " + r.ContractorProfile.User.LastName,
                 r.Client == null ? Review.AnonymousAuthor : r.Client.FirstName + " " + r.Client.LastName,
-                r.JobRequest == null ? "zahtjev je izbrisan" : r.JobRequest.Title, r.Rating, r.Comment, r.CreatedAt, r.IsHidden, r.HiddenReason))
+                r.JobRequest == null ? "zahtjev je izbrisan" : r.JobRequest.Title, r.Rating, r.Comment, r.CreatedAt, r.IsHidden, r.HiddenReason, r.Reply))
             .ToListAsync();
 
     [HttpPost("reviews/{id:int}/hide")]

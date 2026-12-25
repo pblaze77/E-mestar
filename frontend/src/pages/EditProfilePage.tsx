@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   api, businessTypeLabel, dateHr, days, getOptional, post, put, todayIso, unitLabel,
@@ -26,6 +27,8 @@ export default function EditProfilePage() {
  */
 function ProfileForm({ profile }: { profile: ContractorProfile }) {
   const qc = useQueryClient()
+  const { hash, key: visit } = useLocation() // obavijest o recenziji vodi na #recenzije
+  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView() }, [hash, visit])
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
   const [bio, setBio] = useState(profile.bio)
   const [years, setYears] = useState(profile.yearsOfExperience)
@@ -133,7 +136,7 @@ function ProfileForm({ profile }: { profile: ContractorProfile }) {
       </div>
       <div style={{ marginTop: 32 }}>
         <h2 style={{ fontSize: 18, marginBottom: 14, color: 'var(--muted)' }}>Ovako klijenti vide profil</h2>
-        <ProfileView p={profile} />
+        <ProfileView p={profile} own />
       </div>
     </>
   )

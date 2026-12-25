@@ -15,9 +15,11 @@ public class ContractorsController : ApiControllerBase
     private readonly MarketplaceService _market;
     private readonly ProfileService _profiles;
     private readonly TrustService _trust;
+    private readonly INotifier _notify;
 
-    public ContractorsController(AppDbContext db, MarketplaceService market, ProfileService profiles, TrustService trust)
+    public ContractorsController(AppDbContext db, MarketplaceService market, ProfileService profiles, TrustService trust, INotifier notify)
     {
+        _notify = notify;
         _db = db;
         _market = market;
         _profiles = profiles;
@@ -110,7 +112,32 @@ public class ContractorsController : ApiControllerBase
     public Task<IActionResult> Review(CreateReviewRequest req) => Run(async () =>
     {
         var r = await _market.CreateReviewAsync(CurrentUserId, req);
+        var contractorId = await _db.ContractorProfiles.Where(p => p.Id == r.ContractorProfileId).Select(p => p.UserId).FirstAsync();
+        await _notify.SendAsync(contractorId, new Notification(NotificationTypes.ReviewReceived,
+            $"Nova recenzija: ocjena {r.Rating} od 5. Možete odgovoriti na svojem profilu.", r.JobRequestId, CurrentUserId));
         return StatusCode(201, new { r.Id });
+    });
+
+    /// <summary>Javni odgovor majstora na recenziju; ponovni upis mijenja postojeći.</summary>
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [RequireConfirmedEmail]
+    [HttpPut("reviews/{id:int}/reply")]
+    public Task<IActionResult> Reply(int id, ReviewReplyRequest req) => Run(async () =>
+    {
+        var (review, first) = await _market.ReplyToReviewAsync(CurrentUserId, id, req.Text);
+        if (first && review is { ClientId: { } clientId, JobRequest: { } job })
+            await _notify.SendAsync(clientId, new Notification(NotificationTypes.ReviewReplied,
+                $"Majstor je odgovorio na vašu recenziju za „{job.Title}”.", job.Id, CurrentUserId));
+        return NoContent();
+    });
+
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [RequireConfirmedEmail]
+    [HttpDelete("reviews/{id:int}/reply")]
+    public Task<IActionResult> DeleteReply(int id) => Run(async () =>
+    {
+        await _market.ReplyToReviewAsync(CurrentUserId, id, null);
+        return NoContent();
     });
 
     private IQueryable<ContractorProfile> Profiles() => _db.ContractorProfiles
@@ -131,7 +158,7 @@ public class ContractorsController : ApiControllerBase
             p.Services.OrderBy(s => s.ServiceCategoryId)
                 .Select(s => new ContractorServiceDto(s.ServiceCategoryId, s.ServiceCategory.Name, s.PriceFrom)).ToList(),
             reviews.OrderByDescending(r => r.CreatedAt)
-                .Select(r => new ReviewDto(r.Id, r.Client is null ? Models.Review.AnonymousAuthor : $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt))
+                .Select(r => new ReviewDto(r.Id, r.Client is null ? Models.Review.AnonymousAuthor : $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt, r.Reply))
                 .ToList(),
             (int)p.WorkDays, p.AcceptsUrgent, p.UnavailableUntil,
             Availability.IsAvailableOn(p, today), Availability.NextAvailableDay(p, today),

@@ -176,6 +176,7 @@ export default function JobOffersPage() {
           {j.status === 'Completed' && j.hasReview && (
             <p className="desc" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>Ocijenili ste majstora za ovaj posao.</p>
           )}
+          {j.reviewReply && <div className="reply"><b>Odgovor majstora</b><p className="desc">{j.reviewReply}</p></div>}
           {j.status === 'Completed' && !j.hasReview && offers.data && !canReview && (
             <p className="desc" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>Majstor više nema račun, pa ga nije moguće ocijeniti.</p>
           )}

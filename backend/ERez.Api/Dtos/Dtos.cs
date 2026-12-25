@@ -95,7 +95,8 @@ public record JobDto(
     DateTime CreatedAt, int OfferCount, string? CancelReason = null,
     List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false, Guid? ClientPhotoId = null,
     string? Address = null, DateTime? VisitAt = null, DateTime? ProposedVisitAt = null, bool VisitProposedByClient = false,
-    bool IsDirect = false, bool DirectDeclined = false, string? DirectContractorName = null);
+    bool IsDirect = false, bool DirectDeclined = false, string? DirectContractorName = null,
+    string? ReviewReply = null);
 
 public record PhotoDto(int Id);
 
@@ -137,7 +138,9 @@ public record UnreadDto(int Count);
 
 public record ContractorServiceDto(int CategoryId, string Category, decimal? PriceFrom);
 
-public record ReviewDto(int Id, string ClientName, int Rating, string Comment, DateTime CreatedAt);
+public record ReviewDto(int Id, string ClientName, int Rating, string Comment, DateTime CreatedAt, string? Reply);
+
+public record ReviewReplyRequest([Required, MaxLength(1000)] string Text);
 
 public record PriceListItemDto(int Id, int CategoryId, string Category, string Name, PriceUnit Unit, decimal Price);
 
@@ -191,6 +194,6 @@ public record RejectVerificationRequest([Required, MaxLength(1000)] string Note)
 
 public record AdminReviewDto(
     int Id, int ContractorProfileId, string ContractorName, string ClientName, string JobTitle,
-    int Rating, string Comment, DateTime CreatedAt, bool IsHidden, string? HiddenReason);
+    int Rating, string Comment, DateTime CreatedAt, bool IsHidden, string? HiddenReason, string? Reply);
 
 public record HideReviewRequest([Required, MaxLength(500)] string Reason);

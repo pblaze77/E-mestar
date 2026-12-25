@@ -49,6 +49,7 @@ export default function AdminReviewsPage() {
               <span className="meta">{new Date(r.createdAt).toLocaleDateString('hr-HR')} · {r.jobTitle}</span>
             </div>
             <p className="desc">{r.comment || <i>bez komentara</i>}</p>
+            {r.reply && <div className="reply"><b>Odgovor majstora</b><p className="desc">{r.reply}</p></div>}
             {r.isHidden && <span className="tag danger">Skrivena: {r.hiddenReason}</span>}
             {hiding === r.id ? (
               <div className="form">

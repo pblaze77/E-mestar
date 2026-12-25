@@ -14,6 +14,7 @@ export interface Job {
   address: string | null; visitAt: string | null; proposedVisitAt: string | null; visitProposedByClient: boolean
   /** upućen samo jednom majstoru; ime je prazno ako je izbrisao račun */
   isDirect: boolean; directDeclined: boolean; directContractorName: string | null
+  reviewReply: string | null
 }
 export interface MyOffer {
   id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; paymentMethod: PaymentMethod; jobStatus: JobStatus
@@ -35,11 +36,12 @@ export interface Conversation {
 }
 export type PriceUnit = 'Fixed' | 'PerHour' | 'PerSquareMeter' | 'PerPiece'
 export interface PriceListItem { id: number; categoryId: number; category: string; name: string; unit: PriceUnit; price: number }
+export interface Review { id: number; clientName: string; rating: number; comment: string; createdAt: string; reply: string | null }
 export interface ContractorProfile {
   id: number; userId: number; fullName: string; city: string; bio: string; yearsOfExperience: number
   serviceArea: string; isVerified: boolean; averageRating: number | null; reviewCount: number
   services: { categoryId: number; category: string; priceFrom: number | null }[]
-  reviews: { id: number; clientName: string; rating: number; comment: string; createdAt: string }[]
+  reviews: Review[]
   /** bitovna maska: ponedjeljak = 1 ... nedjelja = 64 */
   workDays: number; acceptsUrgent: boolean; unavailableUntil: string | null
   isAvailableToday: boolean; nextAvailableDay: string | null
@@ -64,7 +66,7 @@ export interface Statistics {
 }
 export interface AdminReview {
   id: number; contractorProfileId: number; contractorName: string; clientName: string; jobTitle: string
-  rating: number; comment: string; createdAt: string; isHidden: boolean; hiddenReason: string | null
+  rating: number; comment: string; createdAt: string; isHidden: boolean; hiddenReason: string | null; reply: string | null
 }
 
 /*

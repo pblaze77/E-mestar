@@ -18,6 +18,8 @@ function invalidate(qc: QueryClient, n: Notification) {
     case 'VerificationRejected':
     case 'VerificationRevoked':
       return Promise.all([qc.invalidateQueries({ queryKey: ['verification'] }), qc.invalidateQueries({ queryKey: ['contractor'] })])
+    case 'ReviewReceived':
+      return qc.invalidateQueries({ queryKey: ['contractor'] })
     default:
       return Promise.all([
         qc.invalidateQueries({ queryKey: ['jobs'] }),
@@ -30,6 +32,7 @@ function invalidate(qc: QueryClient, n: Notification) {
 
 /** Poveznica na stranicu na koju se obavijest odnosi. */
 function linkFor(n: Notification, role: string | undefined): string | null {
+  if (n.type === 'ReviewReceived') return '/moj-profil#recenzije'
   if (n.type === 'MessageReceived' && n.jobId && n.fromUserId) return `/poruke/${n.jobId}/${n.fromUserId}`
   if (role === 'Client' && n.jobId) return `/zahtjevi/${n.jobId}`
   if (role === 'Contractor' && n.type === 'JobPosted') return '/poslovi'

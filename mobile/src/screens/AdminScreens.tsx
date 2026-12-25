@@ -8,6 +8,7 @@ import {
 import { successHaptic } from '../haptics'
 import { useRootNavigation } from '../navigation'
 import { Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice, s, Segments, Tag } from '../ui'
+import { ReplyText } from '../ReviewReply'
 
 const verificationTabs: [VerificationStatus, string][] = [['Pending', 'Čekaju obradu'], ['Approved', 'Odobreni'], ['Rejected', 'Odbijeni'], ['Revoked', 'Ukinuti']]
 
@@ -165,6 +166,7 @@ export function AdminReviewsScreen() {
           </View>
           <Meta>{r.clientName}, {dateHr(r.createdAt)}, {r.jobTitle}</Meta>
           <Text style={s.body}>{r.comment || 'Bez komentara.'}</Text>
+          {r.reply ? <ReplyText text={r.reply} /> : null}
           {r.isHidden ? <Meta>Skrivena: {r.hiddenReason}</Meta> : null}
           {hiding === r.id ? (
             <ReasonForm label="Razlog skrivanja" placeholder="npr. oglašavanje, uvredljiv sadržaj" maxLength={500} action="Sakrij" busy={busy}

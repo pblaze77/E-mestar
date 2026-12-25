@@ -240,3 +240,7 @@ button, input, select, textarea { font: inherit; }
 /* Ikona kao poveznica; veća površina za dodir ne povećava karticu */
 .icon-link { display: inline-flex; padding: 10px; margin: -8px -10px; border-radius: 10px; color: var(--accent); }
 .icon-link:hover { background: #eef0f3; }
+
+/* Majstorov odgovor ispod recenzije */
+.reply { padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.reply .desc { white-space: pre-wrap; }

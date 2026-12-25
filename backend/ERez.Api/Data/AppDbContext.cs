@@ -163,6 +163,7 @@ public class AppDbContext : DbContext
                 .HasForeignKey(r => r.JobRequestId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(r => r.JobRequestId).IsUnique();
             e.Property(r => r.Comment).HasMaxLength(1000);
+            e.Property(r => r.Reply).HasMaxLength(1000);
             e.Property(r => r.HiddenReason).HasMaxLength(500);
             e.ToTable(t => t.HasCheckConstraint("CK_Review_Rating", "\"Rating\" BETWEEN 1 AND 5"));
         });

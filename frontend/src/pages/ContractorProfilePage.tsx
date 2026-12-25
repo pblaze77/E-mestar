@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, dateHr, eur, plural, unitLabel, workDaysText, type ContractorProfile } from '../api'
 import { Avatar } from '../Avatar'
+import { ReviewReply } from '../ReviewReply'
 import { useAuth } from '../useAuth'
 import { AvailabilityTag } from '../components'
 
-export function ProfileView({ p, children }: { p: ContractorProfile; children?: ReactNode }) {
+export function ProfileView({ p, own = false, children }: { p: ContractorProfile; own?: boolean; children?: ReactNode }) {
   const groups = p.services.map(s => ({ ...s, items: p.priceList.filter(i => i.categoryId === s.categoryId) }))
   return (
     <div className="two-col">
@@ -55,7 +56,7 @@ export function ProfileView({ p, children }: { p: ContractorProfile; children?: 
           <p className="meta" style={{ marginTop: 8 }}>Konačna cijena dogovara se kroz ponudu za konkretan posao.</p>
         </div>
         <div>
-          <h2 style={{ fontSize: 18, marginBottom: 8 }}>Recenzije</h2>
+          <h2 id="recenzije" style={{ fontSize: 18, marginBottom: 8, scrollMarginTop: 80 }}>Recenzije</h2>
           {p.reviews.length === 0 && <div className="empty">Još nema recenzija.</div>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {p.reviews.map(r => (
@@ -63,6 +64,7 @@ export function ProfileView({ p, children }: { p: ContractorProfile; children?: 
                 <b style={{ fontSize: 14 }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)} {r.clientName}</b>
                 <p className="desc">{r.comment}</p>
                 <span className="meta">{new Date(r.createdAt).toLocaleDateString('hr-HR')}</span>
+                <ReviewReply review={r} editable={own} />
               </div>
             ))}
           </div>

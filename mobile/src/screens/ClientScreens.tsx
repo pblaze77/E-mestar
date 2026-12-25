@@ -18,6 +18,7 @@ import {
   Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice, positionLabel, pricePosition,
   PriceRangeBox, s, Segments, Tag, usePriceRange,
 } from '../ui'
+import { ReplyText } from '../ReviewReply'
 import { visitText } from '../visit'
 import { AddressBox, LinkButton, VisitBox } from '../VisitBox'
 
@@ -272,6 +273,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
       {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
 
       {j.status === 'Completed' && j.hasReview && <Meta>Ocijenili ste majstora za ovaj posao.</Meta>}
+      {j.reviewReply ? <Card><ReplyText text={j.reviewReply} /></Card> : null}
       {j.status === 'Completed' && !j.hasReview && offers.data && !canReview && <Meta>Majstor više nema račun, pa ga nije moguće ocijeniti.</Meta>}
       {j.status === 'Completed' && !j.hasReview && canReview && (
         <Card>

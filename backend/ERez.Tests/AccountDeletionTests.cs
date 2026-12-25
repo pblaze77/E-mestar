@@ -125,6 +125,20 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
         await Ok(client.Api.PostAsync($"/api/jobs/{done}/complete", null));
         await Ok(client.Api.PostAsJsonAsync("/api/contractors/reviews", new { jobRequestId = done, rating = 4, comment = "Dobro" }));
 
+        // Odgovor na recenziju: samo majstor o kojem je riječ, jedan po recenziji; ostaje i kad klijent izbriše račun.
+        var reviewId = (await contractor.Api.GetFromJsonAsync<ContractorProfileDto>("/api/contractors/me", Json))!.Reviews.Single().Id;
+        var reply = $"/api/contractors/reviews/{reviewId}/reply";
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Register("Contractor")).Api.PutAsJsonAsync(reply, new { text = "Tuđe" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.Api.PutAsJsonAsync(reply, new { text = "Moje" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await contractor.Api.PutAsJsonAsync(reply, new { text = " " })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await contractor.Api.PutAsJsonAsync("/api/contractors/reviews/999999/reply", new { text = "Hvala" })).StatusCode);
+        async Task<string?> SeenByClient() => (await client.Api.GetFromJsonAsync<JobDto>($"/api/jobs/{done}", Json))!.ReviewReply;
+        await Ok(contractor.Api.PutAsJsonAsync(reply, new { text = " Hvala " }));
+        Assert.Equal("Hvala", await SeenByClient());
+        await Ok(contractor.Api.DeleteAsync(reply));
+        Assert.Null(await SeenByClient());
+        await Ok(contractor.Api.PutAsJsonAsync(reply, new { text = "Hvala lijepa" }));
+
         Assert.Equal(HttpStatusCode.NoContent, (await Delete(client)).StatusCode);
 
         var id = client.User.Id;
@@ -135,7 +149,7 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
         var profile = (await contractor.Api.GetFromJsonAsync<ContractorProfileDto>("/api/contractors/me", Json))!;
         Assert.Equal(4, profile.AverageRating);
         var review = Assert.Single(profile.Reviews);
-        Assert.Equal(("Anonimni korisnik", "Dobro"), (review.ClientName, review.Comment));
+        Assert.Equal(("Anonimni korisnik", "Dobro", "Hvala lijepa"), (review.ClientName, review.Comment, review.Reply));
         Assert.True(await Db(db => db.Reviews.AnyAsync(r => r.Id == review.Id && r.ClientId == null && r.JobRequestId == null)));
         var admin = _factory.CreateClient();
         var auth = (await (await admin.PostAsJsonAsync("/api/auth/login", new { email = "admin@primjer.hr", password = "Lozinka123!" })).Content.ReadFromJsonAsync<AuthResponse>(Json))!;

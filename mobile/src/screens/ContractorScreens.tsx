@@ -15,6 +15,7 @@ import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { Pagination } from '../Pagination'
 import { useDebounced, usePages } from '../paging'
 import { PhotoStrip } from '../photos'
+import { ReviewReply } from '../ReviewReply'
 import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice,
   PriceRangeBox, s, SearchField, Segments, Tag, usePriceRange,
@@ -99,7 +100,7 @@ export function ContractorsScreen() {
 }
 
 /** Javni profil majstora: dostupnost, cjenik i recenzije. */
-export function ProfileView({ p }: { p: ContractorProfile }) {
+export function ProfileView({ p, own = false }: { p: ContractorProfile; own?: boolean }) {
   return (
     <View style={{ gap: 12 }}>
       <Card>
@@ -156,6 +157,7 @@ export function ProfileView({ p }: { p: ContractorProfile }) {
           <View style={s.row}><Text style={s.h3}>{r.clientName}</Text><Text accessibilityLabel={`Ocjena ${r.rating} od 5`} style={{ fontSize: 16, letterSpacing: 1, color: colors.text }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text></View>
           {r.comment ? <Text style={s.body}>{r.comment}</Text> : null}
           <Meta>{dateHr(r.createdAt)}</Meta>
+          <ReviewReply review={r} editable={own} />
         </Card>
       ))}
     </View>
@@ -329,13 +331,13 @@ export function MyProfileScreen() {
   const qc = useQueryClient()
   const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content}
+    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       refreshControl={<RefreshControl refreshing={profile.isRefetching} onRefresh={() => { void qc.invalidateQueries({ queryKey: ['contractor', 'me'] }) }} />}>
       {profile.data?.services.length === 0 ? <Notice text="Još niste odabrali usluge, pa vas klijenti ne nalaze po vrsti usluge." /> : null}
       <Button title="Uredi profil" primary onPress={() => nav.navigate('EditProfile')} />
       {profile.data ? <VerificationCard verified={profile.data.isVerified} /> : null}
       <Meta>Ovako klijenti vide vaš profil.</Meta>
-      {profile.isLoading ? <Loading /> : profile.data ? <ProfileView p={profile.data} /> : <Notice text="Profil nije pronađen." />}
+      {profile.isLoading ? <Loading /> : profile.data ? <ProfileView p={profile.data} own /> : <Notice text="Profil nije pronađen." />}
     </ScrollView>
   )
 }
