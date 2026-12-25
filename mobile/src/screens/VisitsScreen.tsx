@@ -1,4 +1,4 @@
-import { Linking, RefreshControl, SectionList, Text, View } from 'react-native'
+import { Linking, SectionList, Text, View } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { api, eur, type MyOffer } from '../api'
 import { ServiceIcon } from '../icons'
@@ -6,11 +6,13 @@ import { useRootNavigation } from '../navigation'
 import { Button, Card, Empty, Loading, Meta, Notice, s } from '../ui'
 import { groupVisits, mapUrl, visitTime } from '../visit'
 import { LinkButton, VisitBox } from '../VisitBox'
+import { usePullToRefresh } from '../refresh'
 
 /** Majstorov raspored: poslovi u izvršenju poredani po danu i satu dolaska. */
 export default function VisitsScreen() {
   const nav = useRootNavigation()
   const offers = useQuery({ queryKey: ['my-offers'], queryFn: () => api<MyOffer[]>('/offers/mine') })
+  const refreshControl = usePullToRefresh(() => offers.refetch())
   return (
     <SectionList
       style={s.screen}
@@ -19,7 +21,7 @@ export default function VisitsScreen() {
       keyExtractor={o => String(o.id)}
       stickySectionHeadersEnabled={false}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={offers.isRefetching} onRefresh={() => { void offers.refetch() }} />}
+      refreshControl={refreshControl}
       ListHeaderComponent={offers.error ? <Notice text={(offers.error as Error).message} /> : offers.isLoading ? <Loading /> : undefined}
       ListEmptyComponent={offers.data ? <Empty text="Ovdje će biti poslovi za koje je klijent prihvatio vašu ponudu." /> : undefined}
       renderSectionHeader={({ section }) => <Text style={[s.h2, { marginTop: 6 }]}>{section.title}</Text>}

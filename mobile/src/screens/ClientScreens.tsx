@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Alert, FlatList, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -21,6 +21,7 @@ import {
 import { ReplyText } from '../ReviewReply'
 import { visitText } from '../visit'
 import { AddressBox, LinkButton, VisitBox } from '../VisitBox'
+import { usePullToRefresh } from '../refresh'
 
 /** Termin na popisu zahtjeva; prijedlog koji čeka klijentov odgovor je istaknut. */
 function VisitLine({ job: j }: { job: Job }) {
@@ -32,6 +33,7 @@ export function MyJobsScreen() {
   const nav = useRootNavigation()
   const [tab, setTab] = useState<'active' | 'done'>('active')
   const jobs = useQuery({ queryKey: ['jobs', 'mine'], queryFn: () => api<Job[]>('/jobs/mine') })
+  const refreshControl = usePullToRefresh(() => jobs.refetch())
   const all = jobs.data ?? []
   const active = all.filter(j => j.status === 'Open' || j.status === 'InProgress')
   const done = all.filter(j => j.status === 'Completed' || j.status === 'Cancelled')
@@ -42,7 +44,7 @@ export function MyJobsScreen() {
       contentContainerStyle={s.content}
       data={tab === 'active' ? active : done}
       keyExtractor={j => String(j.id)}
-      refreshControl={<RefreshControl refreshing={jobs.isRefetching} onRefresh={() => { void jobs.refetch() }} />}
+      refreshControl={refreshControl}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <Segments value={tab} onChange={setTab} items={[['active', `Aktivni (${active.length})`], ['done', `Završeni (${done.length})`]]} />
@@ -194,6 +196,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
 
   const job = useQuery({ queryKey: ['job', String(jobId)], queryFn: () => api<Job>(`/jobs/${jobId}`) })
   const offers = useQuery({ queryKey: ['offers', String(jobId)], queryFn: () => api<Offer[]>(`/jobs/${jobId}/offers`) })
+  const refreshControl = usePullToRefresh(() => Promise.all([job.refetch(), offers.refetch()]))
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, jobId)
 
   // Naslov zaslona prati uređeni zahtjev.
@@ -246,7 +249,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-      refreshControl={<RefreshControl refreshing={offers.isRefetching} onRefresh={() => { void offers.refetch() }} />}>
+      refreshControl={refreshControl}>
       <Card>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <ServiceIcon name={j.serviceCategory} />

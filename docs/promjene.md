@@ -80,6 +80,7 @@ fotografija. Svi testovi prolaze.
 - Polje za lozinku pri prijavi ima ikonu oka kao i web. Ikona je crtana paketom `react-native-svg`.
 - Poslovi, majstori, razgovori i starije poruke učitavaju se sami pri pomicanju popisa.
 - Ako je token istekao dok je zaslon bio otvoren, aplikacija ga obnavlja i ponovno učitava fotografiju. Prije bi se prikazalo „Nije dostupna”.
+- Kružić za osvježavanje prikazuje se samo kad korisnik povuče popis. Prije se palio i pri osvježavanju u pozadini, pa je pri promjeni zaslona znao ostati upaljen.
 - Expo je na verziji 58.1.4. Paket `minimatch`, koji koristi Expov alat `@expo/fingerprint`, u `package.json` je (pod `overrides`) postavljen na 11.0.8 ili noviji, jer Expo još povlači verziju s dvije poznate ranjivosti. Kad Expo prijeđe na ispravljenu verziju, taj unos treba ukloniti. Iz istog je razloga `css-select`, koji koristi `react-native-svg`, postavljen na verziju 7, koja povlači ispravljene `css-what` i `domutils`.
 
 ## CI i Docker

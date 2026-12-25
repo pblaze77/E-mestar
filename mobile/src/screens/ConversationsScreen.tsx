@@ -1,15 +1,17 @@
 import { useRef } from 'react'
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
+import { FlatList, Pressable, Text, View } from 'react-native'
 import { plural, timeAgo, type Conversation } from '../api'
 import { useConversations } from '../conversations'
 import { useRootNavigation } from '../navigation'
 import { Pagination } from '../Pagination'
 import { Avatar, colors, Empty, Loading, Meta, Notice, s } from '../ui'
+import { usePullToRefresh } from '../refresh'
 
 /** Svi razgovori korisnika; nepročitani su istaknuti. */
 export default function ConversationsScreen() {
   const nav = useRootNavigation()
   const { list, page, pages, total, setPage } = useConversations()
+  const refreshControl = usePullToRefresh(() => list.refetch())
   const top = useRef<FlatList<Conversation>>(null)
   const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
   return (
@@ -20,7 +22,7 @@ export default function ConversationsScreen() {
       data={list.data?.items ?? []}
       ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={c => `${c.jobRequestId}-${c.withUserId}`}
-      refreshControl={<RefreshControl refreshing={list.isRefetching && !list.isPlaceholderData} onRefresh={() => { void list.refetch() }} />}
+      refreshControl={refreshControl}
       ListHeaderComponent={
         <>
           {list.error ? <Notice text={(list.error as Error).message} /> : list.isLoading ? <Loading /> : null}

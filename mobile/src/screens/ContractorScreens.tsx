@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Alert, FlatList, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -21,6 +21,7 @@ import {
   PriceRangeBox, s, SearchField, Segments, Tag, usePriceRange,
 } from '../ui'
 import { VisitPicker } from '../VisitBox'
+import { usePullToRefresh } from '../refresh'
 import { VerificationCard } from './VerificationScreen'
 
 /** Pretraga majstora po usluzi i dostupnosti: klijent u svojem gradu, administrator u oba, uz filtar. */
@@ -204,6 +205,7 @@ export function BrowseJobsScreen() {
   if (categoryId) params.set('categoryId', String(categoryId))
   if (city) params.set('city', city)
   const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
+  const refreshControl = usePullToRefresh(() => Promise.all([jobs.refetch(), direct.refetch()]))
   const direct = useQuery({ queryKey: ['jobs', 'direct'], queryFn: () => api<Job[]>('/jobs/direct') })
   const top = useRef<FlatList<Job>>(null)
   const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
@@ -269,7 +271,7 @@ export function BrowseJobsScreen() {
       ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={j => String(j.id)}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={jobs.isRefetching && !jobs.isPlaceholderData} onRefresh={() => { void jobs.refetch(); void direct.refetch() }} />}
+      refreshControl={refreshControl}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
@@ -330,9 +332,10 @@ export function MyProfileScreen() {
   const nav = useRootNavigation()
   const qc = useQueryClient()
   const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
+  const refreshControl = usePullToRefresh(() => qc.invalidateQueries({ queryKey: ['contractor', 'me'] }))
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-      refreshControl={<RefreshControl refreshing={profile.isRefetching} onRefresh={() => { void qc.invalidateQueries({ queryKey: ['contractor', 'me'] }) }} />}>
+      refreshControl={refreshControl}>
       {profile.data?.services.length === 0 ? <Notice text="Još niste odabrali usluge, pa vas klijenti ne nalaze po vrsti usluge." /> : null}
       <Button title="Uredi profil" primary onPress={() => nav.navigate('EditProfile')} />
       {profile.data ? <VerificationCard verified={profile.data.isVerified} /> : null}

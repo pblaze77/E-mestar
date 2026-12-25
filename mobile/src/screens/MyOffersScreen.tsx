@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, FlatList, RefreshControl, Text, View } from 'react-native'
+import { Alert, FlatList, Text, View } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
 import { useRootNavigation } from '../navigation'
@@ -8,6 +8,7 @@ import { PhotoStrip } from '../photos'
 import { visitText } from '../visit'
 import { LinkButton } from '../VisitBox'
 import { Button, Card, Empty, Loading, Meta, Notice, s, Segments, Tag } from '../ui'
+import { usePullToRefresh } from '../refresh'
 
 const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
 const offerTone: Record<OfferStatus, 'accent' | 'ok' | 'grey'> = { Pending: 'grey', Accepted: 'ok', Rejected: 'grey', Withdrawn: 'grey' }
@@ -19,6 +20,7 @@ export default function MyOffersScreen() {
   const [tab, setTab] = useState<'active' | 'closed'>('active')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const offers = useQuery({ queryKey: ['my-offers'], queryFn: () => api<MyOffer[]>('/offers/mine') })
+  const refreshControl = usePullToRefresh(() => offers.refetch())
 
   const all = offers.data ?? []
   const isActive = (o: MyOffer) => o.status === 'Pending' || (o.status === 'Accepted' && o.jobStatus === 'InProgress')
@@ -49,7 +51,7 @@ export default function MyOffersScreen() {
       contentContainerStyle={s.content}
       data={tab === 'active' ? active : closed}
       keyExtractor={o => String(o.id)}
-      refreshControl={<RefreshControl refreshing={offers.isRefetching} onRefresh={() => { void offers.refetch() }} />}
+      refreshControl={refreshControl}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <Segments value={tab} onChange={setTab} items={[['active', `Aktivne (${active.length})`], ['closed', `Zatvorene (${closed.length})`]]} />
