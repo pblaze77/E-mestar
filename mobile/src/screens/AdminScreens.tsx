@@ -80,7 +80,7 @@ export function AdminVerificationsScreen() {
   const [rejecting, setRejecting] = useState<number | null>(null)
   const { msg, setMsg, busy, act } = useAction()
   const list = useVerifications(status)
-  const refreshControl = usePullToRefresh(() => list.refetch())
+  const pull = usePullToRefresh<FlatList<Verification>>(() => list.refetch())
 
   const revoke = (v: Verification) => Alert.alert('Ukloniti oznaku?', `${v.contractorName} više neće biti označen kao provjeren majstor.`, [
     { text: 'Odustani', style: 'cancel' },
@@ -95,7 +95,7 @@ export function AdminVerificationsScreen() {
       keyExtractor={v => String(v.id)}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
-      refreshControl={refreshControl}
+      {...pull}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           <Meta>Sustav provjerava samo da OIB ima 11 znamenki. Prije odobravanja provjerite naziv i OIB u obrtnom ili sudskom registru.</Meta>
@@ -140,7 +140,7 @@ export function AdminReviewsScreen() {
   const [hiding, setHiding] = useState<number | null>(null)
   const { msg, setMsg, busy, act } = useAction()
   const list = useQuery({ queryKey: ['admin', 'reviews', filter], queryFn: () => api<AdminReview[]>(`/admin/reviews?hiddenOnly=${filter === 'hidden'}`) })
-  const refreshControl = usePullToRefresh(() => list.refetch())
+  const pull = usePullToRefresh<FlatList<AdminReview>>(() => list.refetch())
 
   return (
     <FlatList
@@ -150,7 +150,7 @@ export function AdminReviewsScreen() {
       keyExtractor={r => String(r.id)}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
-      refreshControl={refreshControl}
+      {...pull}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           <Meta>Skrivaju se samo recenzije koje krše pravila (uvrede, oglašavanje, osobni podaci), a ne one s niskom ocjenom. Skrivena recenzija ne ulazi u prosječnu ocjenu.</Meta>
@@ -222,11 +222,11 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
 export function AdminStatisticsScreen() {
   const [days, setDays] = useState<'7' | '14' | '30'>('30')
   const stats = useQuery({ queryKey: ['admin', 'statistics', days], queryFn: () => api<Statistics>(`/admin/statistics?days=${days}`), placeholderData: keepPreviousData })
-  const refreshControl = usePullToRefresh(() => stats.refetch())
+  const pull = usePullToRefresh(() => stats.refetch())
   const d = stats.data
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}
-      refreshControl={refreshControl}>
+      {...pull}>
       <Segments items={[['7', '7 dana'], ['14', '14 dana'], ['30', '30 dana']]} value={days} onChange={setDays} />
       {stats.error ? <Notice text={stats.error.message} /> : null}
       {stats.isLoading ? <Loading /> : null}

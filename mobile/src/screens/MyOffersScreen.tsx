@@ -20,7 +20,7 @@ export default function MyOffersScreen() {
   const [tab, setTab] = useState<'active' | 'closed'>('active')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const offers = useQuery({ queryKey: ['my-offers'], queryFn: () => api<MyOffer[]>('/offers/mine') })
-  const refreshControl = usePullToRefresh(() => offers.refetch())
+  const pull = usePullToRefresh<FlatList<MyOffer>>(() => offers.refetch())
 
   const all = offers.data ?? []
   const isActive = (o: MyOffer) => o.status === 'Pending' || (o.status === 'Accepted' && o.jobStatus === 'InProgress')
@@ -51,7 +51,7 @@ export default function MyOffersScreen() {
       contentContainerStyle={s.content}
       data={tab === 'active' ? active : closed}
       keyExtractor={o => String(o.id)}
-      refreshControl={refreshControl}
+      {...pull}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <Segments value={tab} onChange={setTab} items={[['active', `Aktivne (${active.length})`], ['closed', `Zatvorene (${closed.length})`]]} />

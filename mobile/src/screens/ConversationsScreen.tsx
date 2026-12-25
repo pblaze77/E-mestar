@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { plural, timeAgo, type Conversation } from '../api'
 import { useConversations } from '../conversations'
@@ -11,18 +10,17 @@ import { usePullToRefresh } from '../refresh'
 export default function ConversationsScreen() {
   const nav = useRootNavigation()
   const { list, page, pages, total, setPage } = useConversations()
-  const refreshControl = usePullToRefresh(() => list.refetch())
-  const top = useRef<FlatList<Conversation>>(null)
+  const pull = usePullToRefresh<FlatList<Conversation>>(() => list.refetch())
+  const top = pull.ref
   const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
   return (
     <FlatList
-      ref={top}
       style={s.screen}
       contentContainerStyle={{ backgroundColor: '#fff' }}
       data={list.data?.items ?? []}
       ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={c => `${c.jobRequestId}-${c.withUserId}`}
-      refreshControl={refreshControl}
+      {...pull}
       ListHeaderComponent={
         <>
           {list.error ? <Notice text={(list.error as Error).message} /> : list.isLoading ? <Loading /> : null}

@@ -12,7 +12,7 @@ import { usePullToRefresh } from '../refresh'
 export default function VisitsScreen() {
   const nav = useRootNavigation()
   const offers = useQuery({ queryKey: ['my-offers'], queryFn: () => api<MyOffer[]>('/offers/mine') })
-  const refreshControl = usePullToRefresh(() => offers.refetch())
+  const pull = usePullToRefresh<SectionList<any>>(() => offers.refetch())
   return (
     <SectionList
       style={s.screen}
@@ -21,7 +21,7 @@ export default function VisitsScreen() {
       keyExtractor={o => String(o.id)}
       stickySectionHeadersEnabled={false}
       keyboardShouldPersistTaps="handled"
-      refreshControl={refreshControl}
+      {...pull}
       ListHeaderComponent={offers.error ? <Notice text={(offers.error as Error).message} /> : offers.isLoading ? <Loading /> : undefined}
       ListEmptyComponent={offers.data ? <Empty text="Ovdje će biti poslovi za koje je klijent prihvatio vašu ponudu." /> : undefined}
       renderSectionHeader={({ section }) => <Text style={[s.h2, { marginTop: 6 }]}>{section.title}</Text>}

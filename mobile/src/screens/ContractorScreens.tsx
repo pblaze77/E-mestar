@@ -205,9 +205,9 @@ export function BrowseJobsScreen() {
   if (categoryId) params.set('categoryId', String(categoryId))
   if (city) params.set('city', city)
   const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
-  const refreshControl = usePullToRefresh(() => Promise.all([jobs.refetch(), direct.refetch()]))
+  const pull = usePullToRefresh<FlatList<Job>>(() => Promise.all([jobs.refetch(), direct.refetch()]))
   const direct = useQuery({ queryKey: ['jobs', 'direct'], queryFn: () => api<Job[]>('/jobs/direct') })
-  const top = useRef<FlatList<Job>>(null)
+  const top = pull.ref
   const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
 
   function decline(j: Job) {
@@ -264,14 +264,13 @@ export function BrowseJobsScreen() {
 
   return (
     <FlatList
-      ref={top}
       style={s.screen}
       contentContainerStyle={s.content}
       data={jobs.data?.items ?? []}
       ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
       keyExtractor={j => String(j.id)}
       keyboardShouldPersistTaps="handled"
-      refreshControl={refreshControl}
+      {...pull}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
@@ -332,10 +331,10 @@ export function MyProfileScreen() {
   const nav = useRootNavigation()
   const qc = useQueryClient()
   const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
-  const refreshControl = usePullToRefresh(() => qc.invalidateQueries({ queryKey: ['contractor', 'me'] }))
+  const pull = usePullToRefresh(() => qc.invalidateQueries({ queryKey: ['contractor', 'me'] }))
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-      refreshControl={refreshControl}>
+      {...pull}>
       {profile.data?.services.length === 0 ? <Notice text="Još niste odabrali usluge, pa vas klijenti ne nalaze po vrsti usluge." /> : null}
       <Button title="Uredi profil" primary onPress={() => nav.navigate('EditProfile')} />
       {profile.data ? <VerificationCard verified={profile.data.isVerified} /> : null}

@@ -33,7 +33,7 @@ export function MyJobsScreen() {
   const nav = useRootNavigation()
   const [tab, setTab] = useState<'active' | 'done'>('active')
   const jobs = useQuery({ queryKey: ['jobs', 'mine'], queryFn: () => api<Job[]>('/jobs/mine') })
-  const refreshControl = usePullToRefresh(() => jobs.refetch())
+  const pull = usePullToRefresh<FlatList<Job>>(() => jobs.refetch())
   const all = jobs.data ?? []
   const active = all.filter(j => j.status === 'Open' || j.status === 'InProgress')
   const done = all.filter(j => j.status === 'Completed' || j.status === 'Cancelled')
@@ -44,7 +44,7 @@ export function MyJobsScreen() {
       contentContainerStyle={s.content}
       data={tab === 'active' ? active : done}
       keyExtractor={j => String(j.id)}
-      refreshControl={refreshControl}
+      {...pull}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <Segments value={tab} onChange={setTab} items={[['active', `Aktivni (${active.length})`], ['done', `Završeni (${done.length})`]]} />
@@ -196,7 +196,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
 
   const job = useQuery({ queryKey: ['job', String(jobId)], queryFn: () => api<Job>(`/jobs/${jobId}`) })
   const offers = useQuery({ queryKey: ['offers', String(jobId)], queryFn: () => api<Offer[]>(`/jobs/${jobId}/offers`) })
-  const refreshControl = usePullToRefresh(() => Promise.all([job.refetch(), offers.refetch()]))
+  const pull = usePullToRefresh(() => Promise.all([job.refetch(), offers.refetch()]))
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, jobId)
 
   // Naslov zaslona prati uređeni zahtjev.
@@ -249,7 +249,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-      refreshControl={refreshControl}>
+      {...pull}>
       <Card>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <ServiceIcon name={j.serviceCategory} />
