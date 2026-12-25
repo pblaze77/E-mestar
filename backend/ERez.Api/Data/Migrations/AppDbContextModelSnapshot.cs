@@ -267,6 +267,28 @@ namespace ERez.Api.Data.Migrations
                     b.ToTable("Messages");
                 });
 
+            modelBuilder.Entity("ERez.Api.Models.MessagePhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("MessageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessageId");
+
+                    b.ToTable("MessagePhotos");
+                });
+
             modelBuilder.Entity("ERez.Api.Models.Offer", b =>
                 {
                     b.Property<int>("Id")
@@ -743,6 +765,17 @@ namespace ERez.Api.Data.Migrations
                     b.Navigation("Sender");
                 });
 
+            modelBuilder.Entity("ERez.Api.Models.MessagePhoto", b =>
+                {
+                    b.HasOne("ERez.Api.Models.Message", "Message")
+                        .WithMany("Photos")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+                });
+
             modelBuilder.Entity("ERez.Api.Models.Offer", b =>
                 {
                     b.HasOne("ERez.Api.Models.User", "Contractor")
@@ -863,6 +896,11 @@ namespace ERez.Api.Data.Migrations
 
                     b.Navigation("Offers");
 
+                    b.Navigation("Photos");
+                });
+
+            modelBuilder.Entity("ERez.Api.Models.Message", b =>
+                {
                     b.Navigation("Photos");
                 });
 

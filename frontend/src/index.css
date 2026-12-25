@@ -196,6 +196,9 @@ button, input, select, textarea { font: inherit; }
 .photo-dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .photo-dialog img { max-width: 88vw; max-height: 78vh; border-radius: 10px; }
 .photo-dialog::backdrop { background: rgba(20, 23, 31, .7); }
+.bubble .photos { margin: 2px 0 6px; }
+.bubble .photo, .bubble .photo img { width: 140px; height: 140px; }
+.bubble .photo { color: var(--muted); }
 .profile-photo { flex-direction: row; align-items: center; gap: 20px; padding: 24px; margin-bottom: 16px; }
 .profile-photo h2 { font-size: 18px; }
 .profile-photo .meta { margin: 4px 0 12px; }

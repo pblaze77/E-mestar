@@ -14,9 +14,9 @@ function useBlobImage(blob: Blob | undefined) {
   return img
 }
 
-function Photo({ id, alt, onOpen, onRemove }: { id: number; alt: string; onOpen: (url: string) => void; onRemove?: () => void }) {
+function Photo({ id, path, alt, onOpen, onRemove }: { id: number; path: string; alt: string; onOpen: (url: string) => void; onRemove?: () => void }) {
   // Fotografija traži prijavu pa se ne može učitati običnim <img src>, nego zahtjevom s tokenom.
-  const { data, isError } = useQuery({ queryKey: ['photo', id], queryFn: () => apiBlob(`/photos/${id}`), staleTime: Infinity })
+  const { data, isError } = useQuery({ queryKey: ['photo', path, id], queryFn: () => apiBlob(`${path}/${id}`), staleTime: Infinity })
   const img = useBlobImage(data)
   return (
     <div className="photo">
@@ -28,19 +28,21 @@ function Photo({ id, alt, onOpen, onRemove }: { id: number; alt: string; onOpen:
   )
 }
 
-/** Fotografije kvara uz zahtjev; klik otvara veći prikaz. */
-export function PhotoStrip({ ids, onRemove }: { ids: number[]; onRemove?: (id: number) => void }) {
+/** Fotografije kvara uz zahtjev ili slike iz razgovora; klik otvara veći prikaz. */
+export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografija kvara' }: {
+  ids: number[]; onRemove?: (id: number) => void; path?: string; label?: string
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState<string>()
   if (ids.length === 0) return null
   return (
     <div className="photos">
       {ids.map((id, i) => (
-        <Photo key={id} id={id} alt={`Fotografija kvara ${i + 1}`} onRemove={onRemove && (() => onRemove(id))}
+        <Photo key={id} id={id} path={path} alt={`${label} ${i + 1}`} onRemove={onRemove && (() => onRemove(id))}
           onOpen={url => { setOpen(url); dialog.current?.showModal() }} />
       ))}
-      <dialog ref={dialog} className="photo-dialog" aria-label="Fotografija kvara" onClick={() => dialog.current?.close()}>
-        {open && <img src={open} alt="Uvećana fotografija kvara" />}
+      <dialog ref={dialog} className="photo-dialog" aria-label={label} onClick={() => dialog.current?.close()}>
+        {open && <img src={open} alt={`Uvećana ${label.toLowerCase()}`} />}
         <button type="button" className="btn small">Zatvori</button>
       </dialog>
     </div>

@@ -27,8 +27,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "M Meštar koristi kameru za fotografiranje kvara uz zahtjev i za profilnu sliku.",
-          "photosPermission": "M Meštar pristupa slikama koje odaberete za prikaz kvara uz zahtjev ili za profilnu sliku.",
+          "cameraPermission": "M Meštar koristi kameru za fotografiranje kvara uz zahtjev, za slike u razgovoru i za profilnu sliku.",
+          "photosPermission": "M Meštar pristupa slikama koje odaberete za prikaz kvara uz zahtjev, za slanje u razgovoru ili za profilnu sliku.",
           "microphonePermission": false
         }
       ]

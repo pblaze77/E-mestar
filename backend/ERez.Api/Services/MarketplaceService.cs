@@ -367,10 +367,16 @@ public class MarketplaceService
     /// <summary>
     /// Poruke razmjenjuju autor zahtjeva i majstor. Majstor koji je poslao ponudu može pisati uvijek, a bez ponude
     /// dok je zahtjev otvoren (npr. da pita za detalje prije nego što odredi cijenu). Klijent može pisati majstoru
-    /// koji je poslao ponudu ili mu se prvi javio.
+    /// koji je poslao ponudu ili mu se prvi javio. Poruka sa slikama može biti bez teksta.
     /// </summary>
-    public async Task<Message> SendMessageAsync(int senderId, int jobId, SendMessageRequest req)
+    public async Task<Message> SendMessageAsync(int senderId, int jobId, SendMessageRequest req, IReadOnlyList<byte[]>? photos = null)
     {
+        photos ??= Array.Empty<byte[]>();
+        if (photos.Count > PhotoService.MaxPhotos)
+            throw new BusinessRuleException($"Uz poruku je moguće poslati najviše {PhotoService.MaxPhotos} slike.");
+        if (photos.Count == 0 && string.IsNullOrWhiteSpace(req.Content))
+            throw new BusinessRuleException("Poruka je prazna.");
+
         var job = await _db.JobRequests.Include(j => j.Offers)
             .FirstOrDefaultAsync(j => j.Id == jobId)
             ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
@@ -400,7 +406,8 @@ public class MarketplaceService
             JobRequestId = jobId,
             SenderId = senderId,
             RecipientId = req.RecipientId,
-            Content = req.Content.Trim()
+            Content = req.Content.Trim(),
+            Photos = photos.Select(p => new MessagePhoto { Data = PhotoService.Clean(p) }).ToList()
         };
         _db.Messages.Add(message);
         await _db.SaveChangesAsync();

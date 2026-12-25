@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, post, type Job, type Message, type Offer } from '../api'
 import { Avatar } from '../Avatar'
 import { LoadMore } from '../LoadMore'
+import { PhotoStrip } from '../PhotoStrip'
 import { beforeFirst, usePaged } from '../paging'
 import { useAuth } from '../useAuth'
 import { useRealtimeConnected } from '../useRealtimeConnected'
@@ -81,6 +82,7 @@ export default function ChatPage() {
           {messages && !thread.hasNextPage && <div className="bubble system"><b>E Meštar</b>Broj telefona šaljete na vlastitu odgovornost.</div>}
           {messages?.map(m => (
             <div key={m.id} className={`bubble ${m.senderId === user?.id ? 'mine' : ''}`}>
+              <PhotoStrip ids={m.photoIds} path="/messages/photos" label="Slika" />
               {m.content}
               <time dateTime={m.sentAt}>{new Date(m.sentAt).toLocaleTimeString('hr-HR', { hour: '2-digit', minute: '2-digit' })}</time>
             </div>

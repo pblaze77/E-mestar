@@ -127,7 +127,7 @@ public record OfferDto(
 
 public record SendMessageRequest([Required] int RecipientId, [Required, MaxLength(2000)] string Content);
 
-public record MessageDto(int Id, int JobRequestId, int SenderId, string SenderName, int RecipientId, string Content, DateTime SentAt);
+public record MessageDto(int Id, int JobRequestId, int SenderId, string SenderName, int RecipientId, string Content, DateTime SentAt, List<int> PhotoIds);
 
 /// <summary>Jedan razgovor trenutnog korisnika: zahtjev, druga strana, zadnja poruka i broj nepročitanih.</summary>
 public record ConversationDto(

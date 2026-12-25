@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<JobPhoto> JobPhotos => Set<JobPhoto>();
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<MessagePhoto> MessagePhotos => Set<MessagePhoto>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PriceListItem> PriceListItems => Set<PriceListItem>();
@@ -152,6 +153,9 @@ public class AppDbContext : DbContext
                 .HasForeignKey(m => m.RecipientId).OnDelete(DeleteBehavior.Restrict);
             e.Property(m => m.Content).HasMaxLength(2000);
         });
+
+        b.Entity<MessagePhoto>(e => e.HasOne(p => p.Message).WithMany(m => m.Photos)
+            .HasForeignKey(p => p.MessageId).OnDelete(DeleteBehavior.Cascade));
 
         b.Entity<Review>(e =>
         {

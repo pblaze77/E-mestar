@@ -29,7 +29,7 @@ export interface Offer {
   contractorReviewCount: number; contractorVerified: boolean; createdAt: string; contractorPhotoId: string | null
   visitAt: string | null
 }
-export interface Message { id: number; jobRequestId: number; senderId: number; senderName: string; recipientId: number; content: string; sentAt: string }
+export interface Message { id: number; jobRequestId: number; senderId: number; senderName: string; recipientId: number; content: string; sentAt: string; photoIds: number[] }
 export interface Conversation {
   jobRequestId: number; jobTitle: string; withUserId: number; withName: string
   lastMessageId: number; lastMessage: string; lastFromMe: boolean; lastAt: string; unread: number; withPhotoId: string | null

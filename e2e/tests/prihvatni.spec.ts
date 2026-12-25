@@ -618,6 +618,27 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await client.context.close()
   })
 
+  test('PT-41 slika poslana iz mobilne aplikacije vidi se u razgovoru na webu', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const ivan = await apiAs(users.ivan)
+    const job = await createJob(ana, { title: unique('Slika u razgovoru') })
+    await login(page, users.ana)
+    const sent = await ivan.api.post(`/api/jobs/${job.id}/messages/photos`, {
+      multipart: { recipientId: String(ana.id), content: '', files: { name: 'slika.jpg', mimeType: 'image/jpeg', buffer: await drawPhoto(page) } },
+    })
+    expect(sent.status()).toBe(201)
+
+    await page.goto('/poruke')
+    const row = page.locator('.conversation').filter({ hasText: job.title })
+    await expect(row.locator('.desc')).toHaveText('Slika')
+    await row.click()
+    await page.getByRole('button', { name: 'Povećaj: Slika 1' }).click()
+    await expect(page.getByRole('dialog', { name: 'Slika' }).getByRole('img')).toBeVisible()
+    await page.getByRole('button', { name: 'Zatvori' }).click()
+    // na webu se slike samo gledaju
+    await expect(page.locator('.chat input[type=file]')).toHaveCount(0)
+  })
+
   test('PT-08 majstor povlači ponudu, a klijent otkazuje zahtjev', async ({ page, browser }) => {
     const ana = await apiAs(users.ana)
     const title = unique('Zamjena kartuše')

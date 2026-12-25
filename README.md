@@ -109,6 +109,13 @@ određuje Expo ne dira, nego se oni nadograđuju naredbom `npx expo install --fi
 - Fotografija se ne može otvoriti bez prijave. Vide je vlasnik zahtjeva, administrator i majstori: svi dok je zahtjev otvoren, a nakon toga samo oni koji su poslali ponudu.
 - Slike se čuvaju u PostgreSQL-u (tablica `JobPhotos`, stupac `bytea`), pa ih obuhvaća sigurnosna kopija baze i brišu se zajedno sa zahtjevom.
 
+## Slike u razgovoru
+
+- Iz mobilne aplikacije uz poruku se mogu poslati najviše 3 slike, s tekstom ili bez njega (`POST /api/jobs/{id}/messages/photos`). Web ih samo prikazuje.
+- Poruka i slike šalju se jednim zahtjevom: ako je ijedna slika neispravna, ne sprema se ništa. Ograničenja i uklanjanje lokacije isti su kao kod fotografija kvara.
+- Sliku (`GET /api/messages/photos/{id}`) vide samo pošiljatelj i primatelj, a ne i administrator. Čuva se u tablici `MessagePhotos` i briše zajedno s porukom.
+- Poruka bez teksta na popisu razgovora i u obavijesti piše kao „Slika” ili „Slike (2)”.
+
 ## Statistika za administratora
 
 Stranica „Statistika” (`GET /api/admin/statistics?days=7|14|30`) prikazuje broj zahtjeva, ponuda i završenih poslova, udio zahtjeva
@@ -164,7 +171,7 @@ npx expo start
 
 Aplikaciju otvorite u Expo Go na mobitelu (skeniranjem QR koda). Mobitel i računalo moraju biti na istoj mreži,
 a Windows vatrozid mora propustiti port 5080. Mobilna aplikacija pokriva registraciju, klijenta (zahtjevi s fotografijama, ponude s rasponom cijena,
-pretraga majstora, poruke) i majstora (poslovi u blizini, slanje ponude, uređivanje opisa, usluga, cjenika i dostupnosti,
+pretraga majstora, poruke sa slikama) i majstora (poslovi u blizini, slanje ponude, uređivanje opisa, usluga, cjenika i dostupnosti,
 zahtjev za provjeru profila) i administratora (provjere majstora, recenzije, statistika, popis majstora).
 
 ## Lokalni razvoj

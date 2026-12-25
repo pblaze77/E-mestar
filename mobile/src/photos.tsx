@@ -53,6 +53,32 @@ export function uploadPhoto(jobId: number, uri: string) {
   return api<{ id: number }>(`/jobs/${jobId}/photos`, { method: 'POST', body })
 }
 
+/** Šalje poruku i njezine slike jednim zahtjevom, pa se spremi sve ili ništa. */
+export function sendPhotoMessage(jobId: number, recipientId: number, content: string, uris: string[]) {
+  const body = new FormData()
+  body.append('recipientId', String(recipientId))
+  body.append('content', content)
+  for (const uri of uris) body.append('files', new File(uri) as unknown as Blob)
+  return api<{ id: number }>(`/jobs/${jobId}/messages/photos`, { method: 'POST', body })
+}
+
+/** Pita odakle su slike, pa javlja adrese pripremljenih. */
+export function askForPhotos(free: number, onAdd: (uris: string[]) => void) {
+  async function add(source: 'camera' | 'gallery') {
+    try {
+      const uris = await pick(source, free)
+      if (uris.length) onAdd(uris)
+    } catch (e) {
+      Alert.alert('Slika nije dodana', (e as Error).message)
+    }
+  }
+  Alert.alert('Pošalji sliku', undefined, [
+    { text: 'Fotografiraj', onPress: () => { void add('camera') } },
+    { text: 'Iz galerije', onPress: () => { void add('gallery') } },
+    { text: 'Odustani', style: 'cancel' },
+  ])
+}
+
 /** Otvara kameru ili galeriju i sprema novu profilnu sliku; null ako korisnik odustane. */
 export async function changeAvatar(source: 'camera' | 'gallery'): Promise<User | null> {
   if (source === 'camera' && !await cameraAllowed()) return null
@@ -103,13 +129,14 @@ export function PhotoButtons({ count, onAdd }: { count: number; onAdd: (uris: st
   )
 }
 
-function Thumb({ source, label, onRemove, renew }: {
-  source: { uri: string; headers?: Record<string, string> }; label: string; onRemove?: () => void
+function Thumb({ source, label, size = 92, onRemove, renew }: {
+  source: { uri: string; headers?: Record<string, string> }; label: string; size?: number; onRemove?: () => void
   /** Obnavlja token za sliku s poslužitelja; vraća true ako je token nov, pa se slika učitava ponovno. */
   renew?: () => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
+  const box = [p.thumb, { width: size, height: size }]
 
   async function show() {
     await renew?.() // token je možda istekao otkad je zaslon otvoren
@@ -126,8 +153,8 @@ function Thumb({ source, label, onRemove, renew }: {
     <View>
       <Pressable accessibilityRole="imagebutton" accessibilityLabel={label} disabled={failed} onPress={() => { void show() }}>
         {failed
-          ? <View style={[p.thumb, p.center]}><Meta>Nije dostupna</Meta></View>
-          : <Image source={source} style={p.thumb} onError={() => { void onError() }} />}
+          ? <View style={[box, p.center]}><Meta>Nije dostupna</Meta></View>
+          : <Image source={source} style={box} onError={() => { void onError() }} />}
       </Pressable>
       {onRemove && (
         <Pressable accessibilityRole="button" accessibilityLabel={`Ukloni: ${label}`} hitSlop={10} style={p.remove} onPress={onRemove}>
@@ -154,8 +181,10 @@ export function LocalPhotos({ uris, onRemove }: { uris: string[]; onRemove: (uri
   )
 }
 
-/** Fotografije kvara s poslužitelja; traže prijavu pa se uz adresu šalje token. */
-export function PhotoStrip({ ids, onRemove }: { ids: number[]; onRemove?: (id: number) => void }) {
+/** Fotografije kvara ili slike iz razgovora s poslužitelja; traže prijavu pa se uz adresu šalje token. */
+export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografija kvara', size = 92 }: {
+  ids: number[]; onRemove?: (id: number) => void; path?: string; label?: string; size?: number
+}) {
   const [token, setToken] = useState<string | null>(null)
   const key = ids.join(',')
   useEffect(() => {
@@ -172,12 +201,14 @@ export function PhotoStrip({ ids, onRemove }: { ids: number[]; onRemove?: (id: n
     return true
   }
 
-  if (ids.length === 0 || !token) return null
+  if (ids.length === 0) return null
+  // Mjesto za slike zauzeto je odmah, da sadržaj ne skoči kad stigne token.
+  if (!token) return <View style={p.strip}>{ids.map(id => <View key={id} style={[p.thumb, { width: size, height: size }]} />)}</View>
   return (
     <View style={p.strip}>
       {ids.map((id, i) => (
-        <Thumb key={id} label={`Fotografija kvara ${i + 1}`} renew={renew} onRemove={onRemove && (() => onRemove(id))}
-          source={{ uri: `${API_URL}/api/photos/${id}`, headers: { Authorization: `Bearer ${token}` } }} />
+        <Thumb key={id} size={size} label={`${label} ${i + 1}`} renew={renew} onRemove={onRemove && (() => onRemove(id))}
+          source={{ uri: `${API_URL}/api${path}/${id}`, headers: { Authorization: `Bearer ${token}` } }} />
       ))}
     </View>
   )
@@ -185,7 +216,7 @@ export function PhotoStrip({ ids, onRemove }: { ids: number[]; onRemove?: (id: n
 
 const p = StyleSheet.create({
   strip: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  thumb: { width: 92, height: 92, borderRadius: 12, backgroundColor: colors.grey },
+  thumb: { borderRadius: 12, backgroundColor: colors.grey },
   center: { alignItems: 'center', justifyContent: 'center' },
   remove: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(20,23,31,0.75)', alignItems: 'center', justifyContent: 'center' },
   removeText: { color: '#fff', fontSize: 17, lineHeight: 20, fontWeight: '700' },

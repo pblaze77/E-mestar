@@ -292,6 +292,16 @@ public class Message
     public string Content { get; set; } = string.Empty;
     public DateTime SentAt { get; set; } = DateTime.UtcNow;
     public bool IsRead { get; set; }
+    public List<MessagePhoto> Photos { get; set; } = new();
+}
+
+/// <summary>Slika poslana u razgovoru (JPEG bez metapodataka); nestaje zajedno s porukom.</summary>
+public class MessagePhoto
+{
+    public int Id { get; set; }
+    public int MessageId { get; set; }
+    public Message Message { get; set; } = null!;
+    public byte[] Data { get; set; } = Array.Empty<byte>();
 }
 
 public class Review

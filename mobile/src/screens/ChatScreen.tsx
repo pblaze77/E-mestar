@@ -8,6 +8,7 @@ import { useAuth } from '../auth'
 import { Icon } from '../icons'
 import { useRealtimeConnected } from '../realtime'
 import type { RootStackParamList } from '../navigation'
+import { askForPhotos, LocalPhotos, MAX_PHOTOS, PhotoStrip, sendPhotoMessage } from '../photos'
 import { beforeFirst, loadNext, usePaged } from '../paging'
 import { colors, ListFooter, Loading, Meta, Notice, s } from '../ui'
 
@@ -33,6 +34,8 @@ export default function ChatScreen({ route }: Props) {
   const qc = useQueryClient()
   const live = useRealtimeConnected()
   const [text, setText] = useState('')
+  const [photos, setPhotos] = useState<string[]>([])
+  const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const insets = useSafeAreaInsets()
   const [keyboard, setKeyboard] = useState(false)
@@ -55,16 +58,25 @@ export default function ChatScreen({ route }: Props) {
 
   async function send() {
     const content = text.trim()
-    if (!content) return
+    if (sending || (!content && photos.length === 0)) return
     setError('')
+    setSending(true)
     try {
-      await post(`/jobs/${jobId}/messages`, { recipientId: userId, content })
-      setText('')
+      if (photos.length) await sendPhotoMessage(jobId, userId, content, photos)
+      else await post(`/jobs/${jobId}/messages`, { recipientId: userId, content })
+      // Slanje slika traje, pa ostaje ono što je u međuvremenu dopisano ili dodano.
+      setText(current => current === text ? '' : current)
+      setPhotos(current => current.filter(uri => !photos.includes(uri)))
       await thread.refetch()
     } catch (e) {
       setError((e as Error).message)
+    } finally {
+      setSending(false)
     }
   }
+
+  const addPhotos = () => askForPhotos(MAX_PHOTOS - photos.length, uris => setPhotos(current => [...current, ...uris].slice(0, MAX_PHOTOS)))
+  const canSend = !sending && (text.trim() !== '' || photos.length > 0)
 
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + 44}>
@@ -93,7 +105,12 @@ export default function ChatScreen({ route }: Props) {
               borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6,
               backgroundColor: mine ? colors.accent : colors.card, borderWidth: 1, borderColor: mine ? colors.accent : colors.border,
             }}>
-              <Text style={{ color: mine ? '#fff' : colors.text, fontSize: 16, lineHeight: 22 }}>{m.content}</Text>
+              {m.photoIds.length > 0 && (
+                <View style={{ paddingVertical: 4 }}>
+                  <PhotoStrip ids={m.photoIds} path="/messages/photos" label="Slika" size={m.photoIds.length === 1 ? 200 : 112} />
+                </View>
+              )}
+              {m.content !== '' && <Text style={{ color: mine ? '#fff' : colors.text, fontSize: 16, lineHeight: 22 }}>{m.content}</Text>}
               <Text style={{ color: mine ? '#dbe4ff' : colors.muted, fontSize: 12, marginTop: 2, textAlign: 'right' }}>
                 {new Date(m.sentAt).toLocaleTimeString('hr-HR', { hour: '2-digit', minute: '2-digit' })}
               </Text>
@@ -103,11 +120,21 @@ export default function ChatScreen({ route }: Props) {
         }}
       />
       {error ? <View style={{ paddingHorizontal: 16 }}><Notice text={error} /></View> : null}
-      <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10), borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
+      {photos.length > 0 && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 10, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border }}>
+          <LocalPhotos uris={photos} onRemove={uri => setPhotos(current => current.filter(x => x !== uri))} />
+          {sending && <Meta style={{ paddingTop: 8 }}>Slanje…</Meta>}
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10), borderTopWidth: photos.length ? 0 : 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Dodaj sliku" disabled={sending || photos.length >= MAX_PHOTOS} onPress={addPhotos}
+          style={({ pressed }) => ({ width: 40, height: 46, alignItems: 'center', justifyContent: 'center', opacity: pressed || sending || photos.length >= MAX_PHOTOS ? 0.5 : 1 })}>
+          <Icon name="camera" color={colors.accent} size={26} />
+        </Pressable>
         <TextInput value={text} onChangeText={setText} placeholder="Poruka" maxLength={2000} placeholderTextColor="#9aa1ad"
           style={[s.input, { flex: 1, height: 46, borderRadius: 23, backgroundColor: colors.bg }]} onSubmitEditing={send} returnKeyType="send" />
-        <Pressable accessibilityRole="button" accessibilityLabel="Pošalji" disabled={!text.trim()} onPress={send}
-          style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, opacity: pressed || !text.trim() ? 0.5 : 1 })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Pošalji" disabled={!canSend} onPress={send}
+          style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, opacity: pressed || !canSend ? 0.5 : 1 })}>
           <Icon name="send" color="#fff" width={2.6} />
         </Pressable>
       </View>

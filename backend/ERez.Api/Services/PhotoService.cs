@@ -21,16 +21,32 @@ public class PhotoService
         await RequireOwnOpenJobAsync(clientId, jobId);
         if (await _db.JobPhotos.CountAsync(p => p.JobRequestId == jobId) >= MaxPhotos)
             throw new BusinessRuleException($"Uz zahtjev je moguće dodati najviše {MaxPhotos} fotografije.", 409);
-        if (data.Length > MaxBytes)
-            throw new BusinessRuleException("Fotografija je veća od 5 MB.", 413);
 
-        var clean = JpegSanitizer.Clean(data)
-            ?? throw new BusinessRuleException("Datoteka nije ispravna JPEG fotografija.", 400);
-
-        var photo = new JobPhoto { JobRequestId = jobId, Data = clean };
+        var photo = new JobPhoto { JobRequestId = jobId, Data = Clean(data) };
         _db.JobPhotos.Add(photo);
         await _db.SaveChangesAsync();
         return photo;
+    }
+
+    /// <summary>Provjerava fotografiju kvara ili sliku iz razgovora i vraća je bez metapodataka.</summary>
+    public static byte[] Clean(byte[] data)
+    {
+        if (data.Length > MaxBytes)
+            throw new BusinessRuleException("Fotografija je veća od 5 MB.", 413);
+        return JpegSanitizer.Clean(data)
+            ?? throw new BusinessRuleException("Datoteka nije ispravna JPEG fotografija.", 400);
+    }
+
+    /// <summary>Sliku iz razgovora vide samo pošiljatelj i primatelj, a ne i administrator.</summary>
+    public async Task<byte[]> GetFromMessageAsync(int userId, int photoId)
+    {
+        var allowed = await _db.MessagePhotos.Where(p => p.Id == photoId)
+            .Select(p => (bool?)(p.Message.SenderId == userId || p.Message.RecipientId == userId))
+            .FirstOrDefaultAsync()
+            ?? throw new BusinessRuleException("Slika nije pronađena.", 404);
+        if (!allowed) throw new BusinessRuleException("Nemate pristup ovoj slici.", 403);
+
+        return await _db.MessagePhotos.Where(p => p.Id == photoId).Select(p => p.Data).FirstAsync();
     }
 
     /// <summary>

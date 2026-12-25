@@ -64,6 +64,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- U razgovoru se uz poruku mogu poslati do tri slike, iz kamere ili galerije. Vide ih samo sudionici razgovora, a web ih prikazuje bez mogućnosti slanja.
 - Administrator se može prijaviti i u mobilnoj aplikaciji: obrađuje zahtjeve za provjeru, skriva recenzije, gleda statistiku i pretražuje majstore iz oba grada.
 - Klijent i majstor mogu u postavkama trajno izbrisati račun, uz potvrdu i e-mail o brisanju (web i mobilna aplikacija). Recenzije izbrisanog klijenta ostaju majstoru kao „Anonimni korisnik”.
 - Majstor o odobrenju, odbijanju i ukidanju provjere dobiva i e-mail (web i mobilna aplikacija), a o ukidanju sada i obavijest u aplikaciji.
@@ -92,8 +93,8 @@ fotografija. Svi testovi prolaze.
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 163 od 163 |
-| Prihvatni testovi (Playwright) | 40 od 40 |
+| Backend testovi | 167 od 167 |
+| Prihvatni testovi (Playwright) | 41 od 41 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |
