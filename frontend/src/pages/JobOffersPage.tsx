@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, urgencyLabel, type Job, type Offer } from '../api'
 import { Avatar } from '../Avatar'
+import { RateBox } from '../RateBox'
 import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox, Skeleton } from '../components'
@@ -35,7 +36,6 @@ export default function JobOffersPage() {
   const state = location.state as { photoError?: string; edit?: boolean } | null // edit: olovka na popisu zahtjeva
   const photoError = state?.photoError
   const [error, setError] = useState(photoError ? `Zahtjev je objavljen, ali fotografija nije poslana: ${photoError}` : '')
-  const [review, setReview] = useState({ rating: 5, comment: '' })
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(state?.edit ?? false)
   const [cancelling, setCancelling] = useState(false)
@@ -45,9 +45,9 @@ export default function JobOffersPage() {
   const offers = useQuery({ queryKey: ['offers', id], queryFn: () => api<Offer[]>(`/jobs/${id}/offers`) })
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, job.data?.id)
 
-  const canReview = offers.data?.some(o => o.status === 'Accepted')
   const inProgress = job.data?.status === 'InProgress'
-  const agreed = inProgress ? offers.data?.find(o => o.status === 'Accepted') : undefined
+  const completed = job.data?.status === 'Completed'
+  const agreed = inProgress || completed ? offers.data?.find(o => o.status === 'Accepted') : undefined
   const sorted = (offers.data ?? []).filter(o => o !== agreed).sort((a, b) => a.price - b.price)
 
   const refresh = () => Promise.all([
@@ -111,7 +111,17 @@ export default function JobOffersPage() {
               </div>
             </section>
           )}
-          {(!agreed || sorted.length > 0) && <h2 style={{ fontSize: 20, marginBottom: 14 }}>{agreed ? 'Ostale ponude' : 'Ponude'} ({sorted.length})</h2>}
+          {completed && offers.data && (
+            <section className="card agreed" aria-label="Završen posao">
+              {agreed && <div className="agreed-who"><Avatar name={agreed.contractorName} photoId={agreed.contractorPhotoId} /><OfferAuthor o={agreed} /><span className="price">{eur(agreed.price)}</span></div>}
+              {j.hasReview ? <p className="desc">Ocijenili ste majstora za ovaj posao.</p>
+                : agreed ? <RateBox onSend={(rating, comment) => act(() => post('/contractors/reviews', { jobRequestId: j.id, rating, comment }), 'Hvala na recenziji.')} />
+                : <p className="desc">Majstor više nema račun, pa ga nije moguće ocijeniti.</p>}
+              {j.reviewReply && <div className="reply"><b>Odgovor majstora</b><p className="desc">{j.reviewReply}</p></div>}
+              {agreed && <div className="card-foot"><Link to={`/poruke/${j.id}/${agreed.contractorId}`} className="btn">Poruka</Link></div>}
+            </section>
+          )}
+          {(sorted.length > 0 || !(inProgress || completed)) && <h2 style={{ fontSize: 20, marginBottom: 14 }}>{agreed ? 'Ostale ponude' : 'Ponude'} ({sorted.length})</h2>}
           {offers.error && <div className="error" role="alert">{(offers.error as Error).message}</div>}
           {j.status === 'Open' && j.isDirect && (
             <div className="direct" style={{ marginBottom: 12 }}>
@@ -123,7 +133,7 @@ export default function JobOffersPage() {
               }}>Objavi svima</button>
             </div>
           )}
-          {offers.data?.length === 0 && !inProgress && <div className="empty">{j.isDirect ? 'Još nema ponude.' : 'Majstori još nisu poslali ponude.'}</div>}
+          {offers.data?.length === 0 && !inProgress && !completed && <div className="empty">{j.isDirect ? 'Još nema ponude.' : 'Majstori još nisu poslali ponude.'}</div>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {sorted.map(o => (
               <article key={o.id} className="card">
@@ -189,27 +199,6 @@ export default function JobOffersPage() {
           ) : (
             <button className="link-btn" style={{ color: 'var(--danger)', alignSelf: 'flex-start' }} onClick={() => setCancelling(true)}>Otkaži zahtjev</button>
           ))}
-          {j.status === 'Completed' && j.hasReview && (
-            <p className="desc" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>Ocijenili ste majstora za ovaj posao.</p>
-          )}
-          {j.reviewReply && <div className="reply"><b>Odgovor majstora</b><p className="desc">{j.reviewReply}</p></div>}
-          {j.status === 'Completed' && !j.hasReview && offers.data && !canReview && (
-            <p className="desc" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>Majstor više nema račun, pa ga nije moguće ocijeniti.</p>
-          )}
-          {j.status === 'Completed' && !j.hasReview && canReview && (
-            <div className="form" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
-              <h3>Ocijenite majstora</h3>
-              <label className="field">Ocjena
-                <select value={review.rating} onChange={e => setReview({ ...review, rating: Number(e.target.value) })}>
-                  {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{'★'.repeat(n)} ({n})</option>)}
-                </select>
-              </label>
-              <label className="field">Komentar
-                <textarea value={review.comment} maxLength={1000} onChange={e => setReview({ ...review, comment: e.target.value })} />
-              </label>
-              <button className="btn primary" onClick={() => act(() => post('/contractors/reviews', { jobRequestId: j.id, ...review }), 'Hvala na recenziji.')}>Pošalji recenziju</button>
-            </div>
-          )}
         </aside>
       </div>
     </>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Alert, FlatList, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { usePreventRemove } from '@react-navigation/native'
@@ -19,6 +19,7 @@ import {
   Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice, positionLabel, pricePosition,
   PriceRangeBox, s, Skeleton, Segments, Tag, usePriceRange,
 } from '../ui'
+import { RateBox } from '../RateBox'
 import { ReplyText } from '../ReviewReply'
 import { visitText } from '../visit'
 import { AddressBox, LinkButton, VisitBox } from '../VisitBox'
@@ -253,6 +254,25 @@ export function NewJobScreen({ target }: { target?: { profileId: number; name: s
 const example: Record<string, string> = { 'Vodoinstalater': 'npr. Curi slavina u kuhinji', 'Električar': 'npr. Ne radi utičnica u sobi', 'Stolar': 'npr. Vrata zapinju o pod', 'Ličilac': 'npr. Bojenje dnevnog boravka', 'Montaža namještaja': 'npr. Sastavljanje ormara' }
 const urgencyHint: Record<Urgency, string> = { Urgent: 'Treba što prije, npr. curi voda', ThisWeek: 'Može pričekati nekoliko dana', Flexible: 'Termin ćemo dogovoriti' }
 
+/** Majstor koji je poslao ponudu i njezina cijena; dodir otvara njegov profil. */
+function OfferHead({ o, children }: { o: Offer; children?: ReactNode }) {
+  const nav = useRootNavigation()
+  return (
+    <Pressable style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }} disabled={!o.contractorProfileId}
+      onPress={() => o.contractorProfileId && nav.navigate('ContractorProfile', { profileId: o.contractorProfileId, name: o.contractorName })}>
+      <Avatar name={o.contractorName} photoId={o.contractorPhotoId} />
+      <View style={{ flex: 1 }}>
+        <Text style={s.h3}>{o.contractorName}</Text>
+        <Meta>{o.contractorRating ? `${ratingText(o.contractorRating)} (${o.contractorReviewCount})` : 'Novi majstor'}{o.contractorVerified ? ', provjeren' : ''}</Meta>
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: 4 }}>
+        <Text style={s.price}>{eur(o.price)}</Text>
+        {children}
+      </View>
+    </Pressable>
+  )
+}
+
 type OffersProps = NativeStackScreenProps<RootStackParamList, 'JobOffers'>
 
 export function JobOffersScreen({ navigation, route }: OffersProps) {
@@ -260,8 +280,6 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
   const qc = useQueryClient()
   const nav = useRootNavigation()
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const [rating, setRating] = useState(5)
-  const [comment, setComment] = useState('')
   const [editing, setEditing] = useState(route.params.edit ?? false)
   const [cancelling, setCancelling] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
@@ -275,8 +293,10 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
   const title = job.data?.title
   useEffect(() => { if (title) navigation.setOptions({ title }) }, [navigation, title])
 
-  const canReview = offers.data?.some(o => o.status === 'Accepted')
-  const sorted = [...(offers.data ?? [])].sort((a, b) => a.price - b.price)
+  const inProgress = job.data?.status === 'InProgress'
+  const completed = job.data?.status === 'Completed'
+  const agreed = inProgress || completed ? offers.data?.find(o => o.status === 'Accepted') : undefined
+  const sorted = (offers.data ?? []).filter(o => o !== agreed).sort((a, b) => a.price - b.price)
 
   async function act(fn: () => Promise<unknown>, text: string) {
     setMsg(null)
@@ -298,7 +318,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
     const visit = !o.visitAt ? '' : new Date(o.visitAt) > new Date() ? ` Dolazi ${visitText(o.visitAt)}.` : ' Ponuđeni termin je prošao, pa ćete novi dogovoriti nakon prihvaćanja.'
     Alert.alert('Prihvatiti ponudu?', `Majstor ${o.contractorName}, ${eur(o.price)}.${visit} ${others ? 'Ostale ponude bit će odbijene i to' : 'To'} se ne može poništiti.`, [
       { text: 'Odustani', style: 'cancel' },
-      { text: 'Prihvati', onPress: () => { void act(async () => { await post(`/offers/${o.id}/accept`); successHaptic() }, 'Ponuda je prihvaćena.') } },
+      { text: 'Prihvati', onPress: () => { void act(async () => { await post(`/offers/${o.id}/accept`); successHaptic() }, 'Ponuda je prihvaćena.').then(() => pull.ref.current?.scrollTo({ y: 0, animated: true })) } },
     ])
   }
 
@@ -322,6 +342,23 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       {...pull}>
+      {msg && (inProgress || completed) ? <Notice text={msg.text} ok={msg.ok} /> : null}
+      {inProgress || (completed && offers.data) ? (
+        <Card style={{ gap: 14 }}>
+          {agreed ? <OfferHead o={agreed} /> : null}
+          {inProgress ? (
+            <>
+              {agreed?.note ? <Text style={s.body}>{agreed.note}</Text> : null}
+              <VisitBox jobId={j.id} visit={j} isClient />
+              <Button title="Označi kao završeno" primary onPress={complete} />
+            </>
+          ) : j.hasReview ? <Meta>Ocijenili ste majstora za ovaj posao.</Meta>
+            : agreed ? <RateBox onSend={(rating, comment) => act(() => post('/contractors/reviews', { jobRequestId: j.id, rating, comment }), 'Hvala na recenziji.')} />
+            : <Meta>Majstor više nema račun, pa ga nije moguće ocijeniti.</Meta>}
+          {j.reviewReply ? <ReplyText text={j.reviewReply} /> : null}
+          {agreed ? <Button title="Poruka" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: agreed.contractorId, name: agreed.contractorName })} /> : null}
+        </Card>
+      ) : null}
       <Card>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <ServiceIcon name={j.serviceCategory} />
@@ -340,24 +377,10 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
           <PhotoButtons count={j.photoIds.length} onAdd={uris => act(async () => { for (const uri of uris) await uploadPhoto(j.id, uri) }, 'Fotografije su dodane.')} />
         )}
         <PriceRangeBox range={range.isLoading ? undefined : range.data} />
-        {j.status === 'InProgress' && <VisitBox jobId={j.id} visit={j} isClient />}
         {j.status !== 'Cancelled' && <AddressBox jobId={j.id} address={j.address} city={j.city} open={j.status === 'Open'} editable={j.status === 'Open' || j.status === 'InProgress'} act={act} />}
-        {j.status === 'InProgress' && <Button title="Označi kao završeno" primary onPress={complete} />}
         {j.status === 'Cancelled' && <Notice text={`Zahtjev je otkazan${j.cancelReason ? `: ${j.cancelReason}` : '.'}`} />}
       </Card>
-      {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
-
-      {j.status === 'Completed' && j.hasReview && <Meta>Ocijenili ste majstora za ovaj posao.</Meta>}
-      {j.reviewReply ? <Card><ReplyText text={j.reviewReply} /></Card> : null}
-      {j.status === 'Completed' && !j.hasReview && offers.data && !canReview && <Meta>Majstor više nema račun, pa ga nije moguće ocijeniti.</Meta>}
-      {j.status === 'Completed' && !j.hasReview && canReview && (
-        <Card>
-          <Text style={s.h3}>Ocijenite majstora</Text>
-          <View style={s.wrap}>{[1, 2, 3, 4, 5].map(n => <Chip key={n} title={'★'.repeat(n)} on={rating === n} onPress={() => setRating(n)} />)}</View>
-          <Field label="Komentar" value={comment} onChangeText={setComment} maxLength={1000} multiline />
-          <Button title="Pošalji recenziju" primary onPress={() => act(() => post('/contractors/reviews', { jobRequestId: j.id, rating, comment }), 'Hvala na recenziji.')} />
-        </Card>
-      )}
+      {msg && !inProgress && !completed ? <Notice text={msg.text} ok={msg.ok} /> : null}
 
       {j.status === 'Open' && j.isDirect ? (
         <Card>
@@ -366,24 +389,13 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
           <Button title="Objavi svima" primary={j.directDeclined} onPress={publish} />
         </Card>
       ) : null}
-      <Text style={s.h2}>Ponude ({sorted.length})</Text>
-      {offers.isLoading ? <Loading /> : offers.error ? <Notice text={(offers.error as Error).message} /> : sorted.length === 0 ? <Empty text={j.isDirect ? 'Još nema ponude.' : 'Majstori još nisu poslali ponude.'} /> : null}
+      {sorted.length > 0 || !(inProgress || completed) ? <Text style={s.h2}>{agreed ? 'Ostale ponude' : 'Ponude'} ({sorted.length})</Text> : null}
+      {offers.isLoading ? <Loading /> : offers.error ? <Notice text={(offers.error as Error).message} /> : sorted.length === 0 && !inProgress && !completed ? <Empty text={j.isDirect ? 'Još nema ponude.' : 'Majstori još nisu poslali ponude.'} /> : null}
       {sorted.map(o => {
         const pos = range.data ? pricePosition(o.price, range.data) : null
         return (
           <Card key={o.id}>
-            <Pressable style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }} disabled={!o.contractorProfileId}
-              onPress={() => o.contractorProfileId && nav.navigate('ContractorProfile', { profileId: o.contractorProfileId, name: o.contractorName })}>
-              <Avatar name={o.contractorName} photoId={o.contractorPhotoId} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.h3}>{o.contractorName}</Text>
-                <Meta>{o.contractorRating ? `${ratingText(o.contractorRating)} (${o.contractorReviewCount})` : 'Novi majstor'}{o.contractorVerified ? ', provjeren' : ''}</Meta>
-              </View>
-              <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                <Text style={s.price}>{eur(o.price)}</Text>
-                {pos && <Tag tone={pos === 'within' ? 'grey' : pos === 'below' ? 'ok' : 'warn'}>{positionLabel[pos]}</Tag>}
-              </View>
-            </Pressable>
+            <OfferHead o={o}>{pos && <Tag tone={pos === 'within' ? 'grey' : pos === 'below' ? 'ok' : 'warn'}>{positionLabel[pos]}</Tag>}</OfferHead>
             {o.visitAt && o.status === 'Pending' ? <Text style={s.body}>Može doći <Text style={{ fontWeight: '700' }}>{visitText(o.visitAt)}</Text></Text> : null}
             {o.note ? <Text style={s.body}>{o.note}</Text> : null}
             <View style={[s.row, { justifyContent: 'flex-end' }]}>

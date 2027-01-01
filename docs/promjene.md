@@ -72,9 +72,11 @@ fotografija. Svi testovi prolaze.
 - Kartice zahtjeva, poslova i ponuda imaju ikonu usluge, a zahtjevi i poslovi istaknutu oznaku „Hitno”. Kartica majstora pokazuje cijenu „od” i ocjenu u zvjezdicama.
 - Uz ime u zaglavlju stoji profilna slika umjesto zelene točkice; na uskom zaslonu slika vodi u Postavke.
 - Prazne stranice imaju crtež, objašnjenje i gumb za sljedeći korak, kao na mobitelu. Dok se sadržaj učitava, na webu i na popisima u mobilnoj aplikaciji vide se sivi obrisi umjesto teksta ili kružića.
+- Čim je posao označen završenim, na vrhu se pojavi ocjenjivanje s pet zvjezdica (web i mobilna aplikacija). Ocjena više nije unaprijed odabrana, a komentar nije obavezan.
 
 ## Mobilna aplikacija
 
+- Kad je ponuda prihvaćena, klijent na vrhu zaslona vidi majstora, cijenu, termin i „Označi kao završeno”, kao na webu.
 - Uređivanje profila majstora podijeljeno je na cjeline: O meni, Usluge, Dostupnost i Cjenik. Popis pokazuje što je upisano, a svaka se cjelina uređuje i sprema na svojem zaslonu. „Dovršite profil” i „Poslovi” otvaraju odmah pravu cjelinu.
 - Novi majstor na profilu ima popis „Dovršite profil” (usluge, cjenik, slika, provjera) s oznakom što je gotovo. Dodir otvara mjesto gdje se stavka ispunjava. Dok ne odabere usluge, na to ga upućuju i „Poslovi”.
 - Novi zahtjev podijeljen je u četiri koraka: usluga, opis i slike, mjesto i vrijeme te pregled prije objave.

@@ -499,7 +499,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(client.page.getByText('Ponuda je prihvaćena, majstor je obaviješten.')).toBeVisible()
     client.page.once('dialog', d => d.accept())
     await client.page.getByRole('button', { name: 'Označi kao završeno' }).click()
-    await expect(client.page.getByRole('heading', { name: 'Ocijenite majstora' })).toBeVisible()
+    await expect(client.page.getByRole('group', { name: 'Koliko ste zadovoljni poslom?' })).toBeVisible()
     await client.context.close()
 
     await page.goto('/moje-ponude')
@@ -1108,7 +1108,7 @@ test.describe('Z5 Ocjenjivanje i recenzije', () => {
 
     await login(page, users.ana)
     await page.goto(`/zahtjevi/${job.id}`)
-    await page.getByLabel('Ocjena').selectOption('4')
+    await page.getByRole('radio', { name: '4 od 5' }).check()
     await page.getByLabel('Komentar').fill(comment)
     await page.getByRole('button', { name: 'Pošalji recenziju' }).click()
     await expect(page.getByText('Hvala na recenziji.')).toBeVisible()
@@ -1118,6 +1118,38 @@ test.describe('Z5 Ocjenjivanje i recenzije', () => {
 
     await page.goto(`/majstori/${offer.contractorProfileId}`)
     await expect(page.getByText(comment)).toBeVisible()
+  })
+
+  test('PT-52 nakon završetka posla ocjenjivanje je na vrhu i traži odabir zvjezdica', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const job = await createJob(ana, { title: unique('Zamjena brtve') })
+    await sendOffer(await apiAs(users.marko), job.id, 70)
+    const offer = await sendOffer(await apiAs(users.ivan), job.id, 30)
+    expect((await ana.api.post(`/api/offers/${offer.id}/accept`)).ok()).toBeTruthy()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await login(page, users.ana)
+    await page.goto(`/zahtjevi/${job.id}`)
+    page.on('dialog', d => d.accept())
+    await page.getByRole('button', { name: 'Označi kao završeno' }).click()
+    const done = page.getByRole('region', { name: 'Završen posao' })
+    await expect(done).toContainText('Ivan Babić')
+    await expect(page.getByRole('heading', { name: 'Ostale ponude (1)' })).toBeVisible()
+    const send = done.getByRole('button', { name: 'Pošalji recenziju' })
+    await expect(send).toBeInViewport()
+    await expect(send).toBeDisabled() // nijedna ocjena nije unaprijed odabrana
+    await expect(done.getByRole('radio', { checked: true })).toHaveCount(0)
+
+    // tipkovnicom, bez komentara
+    await done.getByRole('radio', { name: '4 od 5' }).focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowRight')
+    await expect(done.getByText('Izvrsno', { exact: true })).toBeVisible()
+    await send.click()
+    await expect(page.getByText('Hvala na recenziji.')).toBeVisible()
+    await expect(done).toContainText('Ocijenili ste majstora za ovaj posao.')
+    const { reviews } = await (await ana.api.get(`/api/contractors/${offer.contractorProfileId}`)).json()
+    expect(reviews).toContainEqual(expect.objectContaining({ rating: 5, comment: '' }))
   })
 
   test('PT-40 majstor javno odgovara na recenziju, a klijent vidi odgovor', async ({ page, browser }) => {
