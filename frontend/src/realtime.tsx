@@ -27,6 +27,7 @@ function invalidate(qc: QueryClient, n: Notification) {
       return Promise.all([
         qc.invalidateQueries({ queryKey: ['jobs'] }),
         qc.invalidateQueries({ queryKey: ['my-offers'] }),
+        qc.invalidateQueries({ queryKey: ['conversations'] }),
         job && qc.invalidateQueries({ queryKey: ['job', job] }),
         job && qc.invalidateQueries({ queryKey: ['offers', job] }),
       ])

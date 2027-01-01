@@ -131,7 +131,7 @@ public static class DemoSeeder
         Offer O(JobRequest job, User contractor, decimal price, string note, OfferStatus status = OfferStatus.Pending) => new()
         {
             JobRequestId = job.Id, ContractorId = contractor.Id, Price = price, Note = note, Status = status,
-            CreatedAt = job.CreatedAt.AddMinutes(30)
+            CreatedAt = job.CreatedAt.AddMinutes(30), AcceptedAt = status == OfferStatus.Accepted ? job.CreatedAt.AddMinutes(60) : null
         };
 
         db.Offers.AddRange(
@@ -181,9 +181,9 @@ public static class DemoSeeder
             });
 
         db.Messages.AddRange(
-            new Message { JobRequestId = tap.Id, SenderId = marko.Id, RecipientId = ana.Id, SentAt = now.AddMinutes(-50), IsRead = true, Content = "Pozdrav! Je li slavina jednoručna? Ako pošaljete sliku, ponijet ću pravu kartušu." },
-            new Message { JobRequestId = tap.Id, SenderId = ana.Id, RecipientId = marko.Id, SentAt = now.AddMinutes(-40), IsRead = true, Content = "Je, jednoručna." },
-            new Message { JobRequestId = tap.Id, SenderId = marko.Id, RecipientId = ana.Id, SentAt = now.AddMinutes(-30), Content = "Super, imam takvu. Odgovara li srijeda oko 16 h?" });
+            new Message { JobRequestId = cistern.Id, SenderId = marko.Id, RecipientId = petra.Id, SentAt = cistern.CreatedAt.AddMinutes(90), IsRead = true, Content = "Pozdrav! Dolazim danas oko 17 h, odgovara li?" },
+            new Message { JobRequestId = cistern.Id, SenderId = petra.Id, RecipientId = marko.Id, SentAt = cistern.CreatedAt.AddMinutes(95), IsRead = true, Content = "Odgovara. Zvono je na drugom katu." },
+            new Message { JobRequestId = cistern.Id, SenderId = marko.Id, RecipientId = petra.Id, SentAt = cistern.CreatedAt.AddMinutes(100), IsRead = true, Content = "U redu, vidimo se." });
         await db.SaveChangesAsync();
     }
 

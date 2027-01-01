@@ -28,8 +28,8 @@ export default function ConversationsPage() {
     <>
       <div className="page-head"><h1>Poruke</h1></div>
       {user?.role === 'Contractor'
-        ? <EmptyPage scene="wardrobe" title="Još nemate poruka" text="Klijenta možete pitati za detalje i prije nego što pošaljete ponudu."><Link to="/poslovi" className="btn primary">Pogledaj poslove</Link></EmptyPage>
-        : <EmptyPage scene="tap" title="Još nemate poruka" text="Razgovor počinje kad vam se majstor javi ili pošalje ponudu na vaš zahtjev."><Link to="/zahtjevi/novi" className="btn primary">Objavi zahtjev</Link></EmptyPage>}
+        ? <EmptyPage scene="wardrobe" title="Još nemate poruka" text="Razgovor se otvara čim klijent prihvati vašu ponudu."><Link to="/poslovi" className="btn primary">Pogledaj poslove</Link></EmptyPage>
+        : <EmptyPage scene="tap" title="Još nemate poruka" text="Razgovor se otvara čim prihvatite ponudu majstora."><Link to="/zahtjevi/novi" className="btn primary">Objavi zahtjev</Link></EmptyPage>}
     </>
   )
 

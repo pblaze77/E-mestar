@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Alert, FlatList, Text, View } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, eur, paymentText, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
+import { api, eur, paymentText, post, statusLabel, timeAgo, type Job, type MyOffer, type OfferStatus } from '../api'
+import { OfferSheet } from '../OfferSheet'
+import { successHaptic } from '../haptics'
 import { useRootNavigation } from '../navigation'
 import { ServiceIcon } from '../icons'
 import { PhotoStrip } from '../photos'
@@ -13,12 +15,13 @@ import { usePullToRefresh } from '../refresh'
 const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
 const offerTone: Record<OfferStatus, 'accent' | 'ok' | 'grey'> = { Pending: 'grey', Accepted: 'ok', Rejected: 'grey', Withdrawn: 'grey' }
 
-/** Majstorov pregled poslanih ponuda; ponudu koja čeka odluku može povući. */
+/** Majstorov pregled poslanih ponuda; ponudu koja čeka odluku može urediti ili povući. */
 export default function MyOffersScreen() {
   const qc = useQueryClient()
   const nav = useRootNavigation()
   const [tab, setTab] = useState<'active' | 'closed'>('active')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [editing, setEditing] = useState<{ offer: MyOffer; job: Job } | null>(null)
   const offers = useQuery({ queryKey: ['my-offers'], queryFn: () => api<MyOffer[]>('/offers/mine') })
   const pull = usePullToRefresh<FlatList<MyOffer>>(() => offers.refetch())
 
@@ -26,6 +29,16 @@ export default function MyOffersScreen() {
   const isActive = (o: MyOffer) => o.status === 'Pending' || (o.status === 'Accepted' && o.jobStatus === 'InProgress')
   const active = all.filter(isActive)
   const closed = all.filter(o => !isActive(o))
+
+  async function edit(offer: MyOffer) {
+    setMsg(null)
+    try {
+      const job = await qc.fetchQuery({ queryKey: ['job', String(offer.jobRequestId)], queryFn: () => api<Job>(`/jobs/${offer.jobRequestId}`) })
+      setEditing({ offer, job })
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message })
+    }
+  }
 
   function withdraw(o: MyOffer) {
     Alert.alert('Povući ponudu?', `${eur(o.price)} za „${o.jobTitle}”`, [
@@ -46,6 +59,14 @@ export default function MyOffersScreen() {
   }
 
   return (
+    <>
+    {editing ? <OfferSheet job={editing.job} offer={editing.offer} onClose={() => { setEditing(null); void offers.refetch() }} onSent={() => {
+      successHaptic()
+      setEditing(null)
+      setMsg({ ok: true, text: 'Ponuda je promijenjena, klijent je obaviješten.' })
+      void offers.refetch()
+      pull.ref.current?.scrollToOffset({ offset: 0 })
+    }} /> : null}
     <FlatList
       style={s.screen}
       contentContainerStyle={s.content}
@@ -84,12 +105,16 @@ export default function MyOffersScreen() {
             <Text style={s.price}>{eur(o.price)}</Text>
             <Tag tone={offerTone[o.status]}>{offerLabel[o.status]}</Tag>
           </View>
-          <View style={s.row}>
-            <View style={{ flex: 1 }}><Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: o.jobRequestId, userId: o.clientId, name: o.clientName })} /></View>
-            {o.status === 'Pending' && o.jobStatus === 'Open' && <View style={{ flex: 1 }}><Button title="Povuci ponudu" onPress={() => withdraw(o)} /></View>}
-          </View>
+          {o.status === 'Accepted' ? <Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: o.jobRequestId, userId: o.clientId, name: o.clientName })} /> : null}
+          {o.status === 'Pending' && o.jobStatus === 'Open' ? (
+            <View style={s.row}>
+              <View style={{ flex: 1 }}><Button title="Uredi ponudu" onPress={() => { void edit(o) }} /></View>
+              <View style={{ flex: 1 }}><Button title="Povuci ponudu" onPress={() => withdraw(o)} /></View>
+            </View>
+          ) : null}
         </Card>
       )}
     />
+    </>
   )
 }

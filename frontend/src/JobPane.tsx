@@ -78,7 +78,6 @@ export function JobPane({ id, seed, onDeclined }: { id: number; seed?: Job; onDe
           {j.isDirect && <span className="tag ok">Samo vama</span>}
           {j.urgency === 'Urgent' && <span className="tag warn">Hitno</span>}
           {j.isDirect && !sent && <button className="btn small danger" disabled={busy} onClick={() => { void decline(j) }}>Odbij</button>}
-          <Link className="btn small" to={`/poruke/${j.id}/${j.clientId}`}>Poruke</Link>
         </div>
       </div>
       <div className={j.photoIds.length ? 'job-pane-body' : undefined}>

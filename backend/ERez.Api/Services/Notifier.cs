@@ -15,6 +15,7 @@ public static class NotificationTypes
     public const string JobChanged = "JobChanged";
     public const string JobDeclined = "JobDeclined";
     public const string OfferReceived = "OfferReceived";
+    public const string OfferChanged = "OfferChanged";
     public const string OfferWithdrawn = "OfferWithdrawn";
     public const string OfferAccepted = "OfferAccepted";
     public const string OfferRejected = "OfferRejected";

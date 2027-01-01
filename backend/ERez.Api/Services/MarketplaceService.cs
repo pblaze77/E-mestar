@@ -114,6 +114,7 @@ public class MarketplaceService
             existing.VisitAt = visitAt;
             existing.Status = OfferStatus.Pending;
             existing.CreatedAt = DateTime.UtcNow;
+            existing.ChangedAt = null;
             await _db.SaveChangesAsync();
             return existing;
         }
@@ -129,6 +130,30 @@ public class MarketplaceService
         _db.Offers.Add(offer);
         await _db.SaveChangesAsync();
         return offer;
+    }
+
+    /// <summary>Majstor uređuje ponudu dok čeka odluku klijenta. Vraća false ako ništa nije promijenjeno, pa klijenta ne treba obavještavati.</summary>
+    public async Task<(Offer Offer, bool Changed)> UpdateOfferAsync(int contractorId, int offerId, CreateOfferRequest req)
+    {
+        var offer = await _db.Offers.Include(o => o.JobRequest)
+            .FirstOrDefaultAsync(o => o.Id == offerId)
+            ?? throw new BusinessRuleException("Ponuda ne postoji.", 404);
+        if (offer.ContractorId != contractorId)
+            throw new BusinessRuleException("Ponudu može urediti samo majstor koji ju je poslao.", 403);
+        if (offer.Status != OfferStatus.Pending || offer.JobRequest.Status != JobStatus.Open)
+            throw new BusinessRuleException("Urediti se može samo ponuda koja čeka odluku klijenta.", 409);
+
+        offer.Price = req.Price;
+        offer.Note = req.Note?.Trim() ?? string.Empty;
+        offer.VisitAt = req.VisitAt is { } at ? CheckVisitTime(at) : null;
+        if (!_db.ChangeTracker.HasChanges()) return (offer, false);
+
+        var now = DateTime.UtcNow;
+        offer.ChangedAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond)); // baza čuva mikrosekunde
+        // Klijent može otkazati ili dodijeliti zahtjev u istom trenutku; tada se izmjena ne sprema.
+        _db.Entry(offer.JobRequest).Property(j => j.Status).IsModified = true;
+        await _db.SaveChangesAsync();
+        return (offer, true);
     }
 
     /// <summary>Majstor odbija zahtjev koji je upućen samo njemu.</summary>
@@ -166,8 +191,9 @@ public class MarketplaceService
     /// <summary>
     /// Klijent prihvaća ponudu: ona postaje prihvaćena, ostale se odbijaju, a zahtjev prelazi u izvršenje.
     /// Dolazak iz ponude postaje dogovoreni termin, osim ako je u međuvremenu prošao.
+    /// Ako je majstor uredio ponudu nakon verzije koju klijent vidi (seenAt), klijent prvo treba vidjeti novu.
     /// </summary>
-    public async Task<Offer> AcceptOfferAsync(int clientId, int offerId)
+    public async Task<Offer> AcceptOfferAsync(int clientId, int offerId, DateTimeOffset? seenAt = null)
     {
         var offer = await _db.Offers.Include(o => o.JobRequest).ThenInclude(j => j.Offers)
             .FirstOrDefaultAsync(o => o.Id == offerId)
@@ -177,8 +203,12 @@ public class MarketplaceService
             throw new BusinessRuleException("Ponudu može prihvatiti samo autor zahtjeva.", 403);
         if (job.Status != JobStatus.Open || offer.Status != OfferStatus.Pending)
             throw new BusinessRuleException("Ponuda se više ne može prihvatiti.", 409);
+        // Bez seenAt (stariji klijent) prihvatiti se može samo ponuda koja nije uređivana.
+        if (seenAt is null ? offer.ChangedAt is not null : seenAt.Value.UtcDateTime != (offer.ChangedAt ?? offer.CreatedAt))
+            throw new BusinessRuleException("Majstor je u međuvremenu promijenio ponudu. Pogledajte novu cijenu i termin pa je prihvatite ako odgovara.", 409);
 
         offer.Status = OfferStatus.Accepted;
+        offer.AcceptedAt = DateTime.UtcNow;
         foreach (var other in job.Offers.Where(o => o.Id != offer.Id && o.Status == OfferStatus.Pending))
             other.Status = OfferStatus.Rejected;
         job.Status = JobStatus.InProgress;
@@ -374,9 +404,8 @@ public class MarketplaceService
     }
 
     /// <summary>
-    /// Poruke razmjenjuju autor zahtjeva i majstor. Majstor koji je poslao ponudu može pisati uvijek, a bez ponude
-    /// dok je zahtjev otvoren (npr. da pita za detalje prije nego što odredi cijenu). Klijent može pisati majstoru
-    /// koji je poslao ponudu ili mu se prvi javio. Poruka sa slikama može biti bez teksta.
+    /// Poruke razmjenjuju autor zahtjeva i majstor čiju je ponudu prihvatio, i nakon završetka posla.
+    /// Prije prihvaćanja ne može pisati nitko. Poruka sa slikama može biti bez teksta.
     /// </summary>
     public async Task<Message> SendMessageAsync(int senderId, int jobId, SendMessageRequest req, IReadOnlyList<byte[]>? photos = null)
     {
@@ -395,20 +424,9 @@ public class MarketplaceService
             throw new BusinessRuleException("Poruku možete poslati samo autoru zahtjeva.", 403);
 
         int contractorId = senderIsClient ? req.RecipientId : senderId;
-        if (job.Offers.All(o => o.ContractorId != contractorId))
-        {
-            if (!senderIsClient && job.IsDirect && job.DirectContractorId != senderId)
-                throw new BusinessRuleException("Nemate pristup ovom zahtjevu.", 403);
-            bool known = senderIsClient
-                ? await _db.Messages.AnyAsync(m => m.JobRequestId == jobId && m.SenderId == contractorId)
-                : (await _db.Users.FindAsync(senderId))?.Role == UserRole.Contractor;
-            if (!known)
-                throw new BusinessRuleException(senderIsClient
-                    ? "Pisati možete majstoru koji je poslao ponudu ili vam se prvi javio."
-                    : "Na zahtjev se mogu javiti samo majstori.", 403);
-            if (job.Status != JobStatus.Open)
-                throw new BusinessRuleException("Zahtjev više nije otvoren, pa su poruke moguće samo uz poslanu ponudu.", 409);
-        }
+        var offer = job.Offers.FirstOrDefault(o => o.ContractorId == contractorId);
+        if (offer?.Status != OfferStatus.Accepted)
+            throw new BusinessRuleException("Poruke su moguće tek kad klijent prihvati ponudu.", offer is null ? 403 : 409);
 
         var message = new Message
         {

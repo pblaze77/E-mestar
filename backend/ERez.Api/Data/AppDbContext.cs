@@ -143,6 +143,8 @@ public class AppDbContext : DbContext
             e.Property(o => o.Price).HasPrecision(10, 2);
             e.Property(o => o.Note).HasMaxLength(1000);
             e.Property(o => o.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            // Ponuda uređena u trenutku prihvaćanja ne može se prihvatiti neviđena.
+            e.Property(o => o.ChangedAt).IsConcurrencyToken();
             e.HasIndex(o => new { o.JobRequestId, o.ContractorId }).IsUnique();
         });
 

@@ -30,8 +30,8 @@ export default function ConversationsScreen() {
         </>
       }
       ListEmptyComponent={list.data ? <View style={[s.content, { backgroundColor: colors.bg }]}>{user?.role === 'Contractor'
-        ? <EmptyScreen scene="wardrobe" title="Još nemate poruka" text="Klijenta možete pitati za detalje i prije nego što pošaljete ponudu." action="Pogledaj poslove" onPress={() => nav.navigate('Tabs', { screen: 'BrowseJobs' })} />
-        : <EmptyScreen scene="tap" title="Još nemate poruka" text="Razgovor počinje kad vam se majstor javi ili pošalje ponudu na vaš zahtjev." action="Objavi zahtjev" onPress={() => nav.navigate('Tabs', { screen: 'NewJob' })} />}</View> : undefined}
+        ? <EmptyScreen scene="wardrobe" title="Još nemate poruka" text="Razgovor se otvara čim klijent prihvati vašu ponudu." action="Pogledaj poslove" onPress={() => nav.navigate('Tabs', { screen: 'BrowseJobs' })} />
+        : <EmptyScreen scene="tap" title="Još nemate poruka" text="Razgovor se otvara čim prihvatite ponudu majstora." action="Objavi zahtjev" onPress={() => nav.navigate('Tabs', { screen: 'NewJob' })} />}</View> : undefined}
       renderItem={({ item: c }) => (
         <Pressable accessibilityRole="button" onPress={() => nav.navigate('Chat', { jobId: c.jobRequestId, userId: c.withUserId, name: c.withName })}>
           <View style={{ paddingLeft: 16 }}>

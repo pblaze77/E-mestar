@@ -514,13 +514,31 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Messages_BetweenClientAndOfferor_AreReturnedInOrder()
+    public async Task EditedOffer_IsAcceptedOnlyWhenSeen_AndMessagesAreReturnedInOrder()
     {
         var ana = await LoginAs("ana.horvat@primjer.hr");
-        var mine = await ana.GetFromJsonAsync<List<JobDto>>("/api/jobs/mine", Json);
-        var tap = mine!.First(j => j.Title == "Curi slavina u kuhinji");
-        var offers = await ana.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{tap.Id}/offers", Json);
-        var markoId = offers!.First(o => o.ContractorName == "Marko Kovač").ContractorId;
+        var marko = await LoginAs("marko.kovac@primjer.hr");
+        var tap = (await (await ana.PostAsJsonAsync("/api/jobs", new
+        {
+            serviceCategoryId = 1, title = "Curi tuš", description = "Crijevo", city = "Zagreb", urgency = "Flexible"
+        })).Content.ReadFromJsonAsync<JobDto>(Json))!;
+        async Task<OfferDto> Seen() => (await ana.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{tap.Id}/offers", Json))!.Single();
+        Task<HttpResponseMessage> Accept(OfferDto o) => ana.PostAsJsonAsync($"/api/offers/{o.Id}/accept", new { seenAt = o.ChangedAt ?? o.CreatedAt });
+
+        await marko.PostAsJsonAsync($"/api/jobs/{tap.Id}/offers", new { price = 45, note = "" });
+        var first = await Seen();
+        Assert.Equal(HttpStatusCode.Forbidden, (await ana.PutAsJsonAsync($"/api/offers/{first.Id}", new { price = 1, note = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await marko.PutAsJsonAsync($"/api/offers/{first.Id}", new { price = 0, note = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await marko.PutAsJsonAsync($"/api/offers/{first.Id}", new { price = 60, note = "S dijelovima" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Accept(first)).StatusCode);
+        var changed = await Seen();
+        Assert.Equal((60m, "S dijelovima"), (changed.Price, changed.Note));
+        Assert.Null(first.ChangedAt);
+        Assert.NotNull(changed.ChangedAt);
+        Assert.Equal(HttpStatusCode.NoContent, (await Accept(changed)).StatusCode);
+        var markoId = changed.ContractorId;
+        foreach (var text in new[] { "Dobar dan.", "Kada dolazite?" })
+            await ana.PostAsJsonAsync($"/api/jobs/{tap.Id}/messages", new { recipientId = markoId, content = text });
 
         var send = await ana.PostAsJsonAsync($"/api/jobs/{tap.Id}/messages", new { recipientId = markoId, content = "Srijeda odgovara." });
         Assert.Equal(HttpStatusCode.Created, send.StatusCode);

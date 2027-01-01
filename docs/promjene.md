@@ -1,6 +1,6 @@
 # Sažetak promjena
 
-Stanje: 1. siječnja 2027.
+Stanje: 2. siječnja 2027.
 
 Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Router 7. Nova su dva
 ponašanja: dugi se popisi učitavaju u dijelovima, a mobilna aplikacija sama obnavlja istekli token pri prikazu
@@ -36,6 +36,8 @@ fotografija. Svi testovi prolaze.
 - Od dviju istodobnih radnji nad istim zahtjevom ili ponudom prolazi jedna, a druga dobiva 409 s objašnjenjem. Status zahtjeva i ponude je zato oznaka istodobnosti (bez migracije).
 - Izgubljen odgovor pri obnovi sesije više ne odjavljuje korisnika; pravila su u README-u.
 - Majstor kojem je zahtjev upućen dobiva obavijest i kad ga klijent otkaže, objavi svima ili izbriše račun.
+- Nova ruta `PUT /api/offers/{id}` uređuje ponudu koja čeka odluku, a prihvaćanje prima `seenAt`, da klijent ne prihvati cijenu koju nije vidio. Migracija `OfferChanges` dodaje vrijeme izmjene i prihvaćanja ponude.
+- Poruke su moguće samo uz prihvaćenu ponudu, za obje strane. Posao u izvršenju je među razgovorima i dok nema poruka.
 - Zahtjev ima polje `canReview`: istinito je klijentu dok završen posao čeka ocjenu, a majstor još ima račun.
 - Prošli datum nedostupnosti više se ne vraća, pa ne stoji na profilu i ne sprječava spremanje.
 
@@ -43,6 +45,8 @@ fotografija. Svi testovi prolaze.
 
 - „Poslovi” na širokom zaslonu imaju popis lijevo, a odabrani posao s fotografijama i obrascem za ponudu desno (`JobPane.tsx`). Otvoreni posao je u adresi (`?posao=`), a na uskom zaslonu zamjenjuje popis. Pomiče se samo stranica, a posao ostaje vidljiv uz popis.
 - Kad poslužitelj ne odgovara, prikazuje se „Nema veze s poslužiteljem” umjesto prijave, a stranica se sama otvori kad se veza vrati. Obavijesti uživo spajaju se dok ne uspiju.
+- Majstor na kartici ponude ima „Uredi ponudu” i „Povuci ponudu”, a klijent vidi kada je ponuda promijenjena (web i mobilna aplikacija).
+- Gumb za poruke pojavljuje se tek uz prihvaćenu ponudu. U razgovoru ispod imena uvijek stoje naslov posla i cijena (web i mobilna aplikacija).
 - Prijava drugog računa u drugoj kartici vidi se i u prvoj, a započeta radnja prijašnjeg korisnika ne izvršava se pod novim računom.
 - Upisano u jedan zahtjev ili ponudu ne prelazi na drugi, a dvostruki Enter šalje jednu poruku.
 - Majstor na „Poslovima” bira Zagreb ili Split umjesto upisivanja mjesta (web i mobilna aplikacija).

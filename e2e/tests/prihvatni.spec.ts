@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  apiAs, apiRegister, category, createJob, drawPhoto, emailCode, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif, zagrebTime, lastSubject
+  agree, apiAs, apiRegister, category, createJob, drawPhoto, emailCode, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif, zagrebTime, lastSubject
 } from './helpers'
 
 /*
@@ -660,7 +660,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     const ana = await apiAs(users.ana)
     const ivan = await apiAs(users.ivan)
     const job = await createJob(ana, { title: unique('Zamjena bojlera') })
-    await sendOffer(ivan, job.id, 120, 'Uključen rad i odvoz starog bojlera.')
+    await agree(ana, ivan, job.id, 120)
     const text = unique('Možete li doći u četvrtak?')
 
     await login(page, users.ivan)
@@ -684,6 +684,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     const ana = await apiAs(users.ana)
     const ivan = await apiAs(users.ivan)
     const job = await createJob(ana, { title: unique('Slika u razgovoru') })
+    await agree(ana, ivan, job.id)
     await login(page, users.ana)
     const sent = await ivan.api.post(`/api/jobs/${job.id}/messages/photos`, {
       multipart: { recipientId: String(ana.id), content: '', files: { name: 'slika.jpg', mimeType: 'image/jpeg', buffer: await drawPhoto(page) } },
@@ -707,6 +708,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     const titles = [unique('Prvi razgovor'), unique('Drugi razgovor')]
     for (const title of titles) {
       const job = await createJob(client, { title })
+      await agree(client, ivan, job.id)
       expect((await ivan.api.post(`/api/jobs/${job.id}/messages`, { data: { recipientId: client.id, content: `Pitanje: ${title}` } })).ok()).toBeTruthy()
     }
     await login(page, client.email)
@@ -917,8 +919,10 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
 
     await login(page, users.ivan)
     await page.goto('/moje-ponude')
+    const mine = page.locator('.card', { hasText: title })
+    await expect(mine.getByRole('link', { name: 'Poruke' })).toHaveCount(0)
     page.once('dialog', d => d.accept())
-    await page.locator('.card', { hasText: title }).getByRole('button', { name: 'Povuci ponudu' }).click()
+    await mine.getByRole('button', { name: 'Povuci ponudu' }).click()
     await expect(page.getByText('Ponuda je povučena.', { exact: false })).toBeVisible()
 
     const client = await openAs(browser, users.ana)
@@ -932,17 +936,100 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
   })
 })
 
-test.describe('Z4 Poruke prije ponude', () => {
-  test('PT-17 majstor pita prije ponude, a klijent vidi nepročitanu poruku i odgovara', async ({ page, browser }) => {
+test.describe('Z4 Poruke nakon prihvaćene ponude', () => {
+  test('PT-61 majstor uređuje ponudu, a klijent ne može prihvatiti cijenu koju nije vidio', async ({ page, browser }) => {
+    const ana = await apiAs(users.ana)
+    const ivan = await apiAs(users.ivan)
+    const title = unique('Nova brava')
+    const job = await createJob(ana, { title })
+    await sendOffer(ivan, job.id, 45.5, 'Samo rad.', `${nextMonday()}T08:00:00Z`)
+
+    // klijentova stranica bez veze uživo ostaje na staroj cijeni
+    const client = await openAs(browser, users.ana)
+    await client.page.goto('/zahtjevi')
+    await expect(client.page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+
+    const stale = await client.context.newPage()
+    await stale.route('**/hubs/**', r => r.abort())
+    await stale.goto(`/zahtjevi/${job.id}`)
+    const old = stale.locator('article.card', { hasText: 'Ivan Babić' })
+    await expect(old.getByText('45,50 €')).toBeVisible()
+    await expect(old.getByText(/Ponuda promijenjena/)).toHaveCount(0)
+
+    await login(page, users.ivan)
+    await page.goto('/moje-ponude')
+    const card = page.locator('article.card', { hasText: title })
+    await card.getByRole('button', { name: 'Uredi ponudu' }).click()
+    await expect(card.getByLabel('Cijena (€)')).toHaveValue('45.5')
+    await expect(card.getByLabel('Napomena')).toHaveValue('Samo rad.')
+    await expect(card.getByLabel('Kada možete doći')).toHaveValue(new RegExp(`^${nextMonday()}T`))
+    await card.getByLabel('Cijena (€)').fill('999')
+    await card.getByRole('button', { name: 'Odustani' }).click()
+    await expect(card.locator('.price')).toHaveText('45,50 €')
+    await card.getByRole('button', { name: 'Uredi ponudu' }).click()
+    await card.getByLabel('Cijena (€)').fill('60')
+    await card.getByLabel('Napomena').fill('Rad i nova brava.')
+    await card.getByRole('button', { name: 'Spremi izmjene' }).click()
+    await expect(page.getByText('Ponuda je promijenjena, klijent je obaviješten.')).toBeVisible()
+    await expect(card.locator('.price')).toHaveText('60 €')
+
+    await expect(client.page.locator('.toast', { hasText: title })).toContainText('60 €')
+    await expect(old.getByText('45,50 €')).toBeVisible()
+    stale.once('dialog', d => d.accept())
+    await old.getByRole('button', { name: 'Prihvati' }).click()
+    await expect(stale.getByRole('alert')).toContainText('Majstor je u međuvremenu promijenio ponudu.')
+    await expect(old.getByText('60 €')).toBeVisible()
+    await expect(old.getByText('Rad i nova brava.')).toBeVisible()
+    await expect(old.getByText(/Ponuda promijenjena prije \d+ min/)).toBeVisible()
+    stale.once('dialog', d => d.accept())
+    await old.getByRole('button', { name: 'Prihvati' }).click()
+    await expect(stale.getByText('Ponuda je prihvaćena, majstor je obaviješten.')).toBeVisible()
+
+    await expect(card.getByText('Prihvaćena')).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Uredi ponudu' })).toHaveCount(0)
+    await expect(card.getByRole('link', { name: 'Poruke' })).toBeVisible()
+    await client.context.close()
+  })
+
+  test('PT-17 razgovor se otvara prihvaćanjem ponude, s nazivom posla i cijenom', async ({ page, browser }) => {
     const ana = await apiAs(await apiRegister('Client'))
     const title = unique('Ne grije bojler')
-    await createJob(ana, { title })
+    const job = await createJob(ana, { title })
+    const ivan = await apiAs(users.ivan)
     const question = unique('Koliko je star bojler?')
+    const locked = 'Poruke su moguće tek kad klijent prihvati ponudu.'
 
     await login(page, users.ivan)
     await page.goto('/poslovi')
     await page.getByLabel('Pretraga').fill(title)
-    await pane(page).getByRole('link', { name: 'Poruke' }).click()
+    await expect(pane(page).getByRole('heading', { name: title })).toBeVisible()
+    await expect(pane(page).getByRole('link', { name: 'Poruke' })).toHaveCount(0)
+    await sendOffer(ivan, job.id, 60)
+    await page.goto(`/poruke/${job.id}/${ana.id}`)
+    await expect(page.getByText(locked)).toBeVisible()
+    await expect(page.getByLabel('Poruka', { exact: true })).toHaveCount(0)
+    await page.goto('/poruke')
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+    const row = page.locator('a.conversation', { hasText: title })
+    await expect(row).toHaveCount(0)
+
+    const accepting = await openAs(browser, ana.email)
+    await accepting.page.goto(`/zahtjevi/${job.id}`)
+    const offer = accepting.page.locator('article.card', { hasText: 'Ivan Babić' })
+    await expect(offer.getByRole('button', { name: 'Prihvati' })).toBeVisible()
+    await expect(offer.getByRole('link', { name: 'Poruka' })).toHaveCount(0)
+    accepting.page.once('dialog', d => d.accept())
+    await offer.getByRole('button', { name: 'Prihvati' }).click()
+    await expect(accepting.page.getByText('Ponuda je prihvaćena, majstor je obaviješten.')).toBeVisible()
+    await accepting.page.getByRole('link', { name: 'Poruke', exact: true }).click()
+    await expect(accepting.page.locator('a.conversation', { hasText: title })).toContainText('Ponuda je prihvaćena, možete se dogovoriti')
+    await accepting.context.close()
+
+    // majstoru se razgovor pojavi bez osvježavanja stranice
+    await expect(row).toContainText('Ponuda je prihvaćena, možete se dogovoriti')
+    await row.click()
+    await expect(page.locator('.chat-job')).toContainText(title)
+    await expect(page.locator('.chat-job')).toContainText('Prihvaćena ponuda, 60 €')
     await page.getByLabel('Poruka', { exact: true }).fill(question)
     await page.getByRole('button', { name: 'Pošalji' }).click()
     await expect(page.locator('.bubble', { hasText: question })).toBeVisible()
@@ -955,6 +1042,7 @@ test.describe('Z4 Poruke prije ponude', () => {
     await nav.getByRole('link', { name: /Poruke/ }).click()
     await client.page.getByRole('link', { name: new RegExp(title) }).click()
     await expect(client.page.getByRole('heading', { name: 'Ivan Babić' })).toBeVisible()
+    await expect(client.page.locator('.chat-job').getByRole('link', { name: title })).toBeVisible()
     await expect(client.page.locator('.bubble', { hasText: question })).toBeVisible()
     await expect(nav.getByLabel(/Nepročitano/)).toHaveCount(0)
     expect(await client.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
@@ -1021,6 +1109,7 @@ test.describe('Straničenje dugih popisa', () => {
     const client = await apiAs(await apiRegister('Client'))
     const ivan = await apiAs(users.ivan)
     const job = await createJob(client, { title: unique('Dug razgovor') })
+    await agree(client, ivan, job.id)
     for (let i = 1; i <= 25; i++) {
       const res = await ivan.api.post(`/api/jobs/${job.id}/messages`, { data: { recipientId: client.id, content: `Poruka br. ${i}.` } })
       expect(res.ok()).toBeTruthy()
@@ -1059,6 +1148,7 @@ test.describe('Straničenje razgovora', () => {
     for (let i = 1; i <= 22; i++) {
       const job = await createJob(client, { title: `${title} br. ${i}.` })
       if (i === 1) firstJob = job.id
+      await agree(client, ivan, job.id)
       const res = await ivan.api.post(`/api/jobs/${job.id}/messages`, { data: { recipientId: client.id, content: `Pitanje ${i}.` } })
       expect(res.ok()).toBeTruthy()
     }
@@ -1483,9 +1573,10 @@ test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
     const ana = await apiAs(users.ana)
     const marko = await apiAs(users.marko)
     const jobs = [await createJob(ana, { title: unique('Posao jedan') }), await createJob(ana, { title: unique('Posao dva') })]
-    await sendOffer(marko, jobs[0].id, 50)
+    const agreed = await createJob(ana, { title: unique('Dogovoren posao') })
+    await agree(ana, marko, agreed.id)
     await login(page, users.ana)
-    await page.goto(`/poruke/${jobs[0].id}/${marko.id}`)
+    await page.goto(`/poruke/${agreed.id}/${marko.id}`)
     await page.route('**/messages', async r => { if (r.request().method() === 'POST') await new Promise(done => setTimeout(done, 400)); await r.continue() })
     const field = page.getByLabel('Poruka', { exact: true })
     await field.fill('Dobar dan')
@@ -1609,7 +1700,7 @@ test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
 
     const write = async (jobId: number, content: string) =>
       expect((await ana.api.post(`/api/jobs/${jobId}/messages`, { data: { recipientId: ivan.id, content } })).ok()).toBeTruthy()
-    for (const id of [first.id, job.id]) await sendOffer(ivan, id, 40) // klijent odgovara tek majstoru koji se javio
+    for (const id of [first.id, job.id]) await agree(ana, ivan, id)
     const [one, two, three] = ['Prva', 'Druga', 'Treća'].map(unique)
     await write(first.id, one)
     await page.locator('.toast', { hasText: one }).getByRole('link', { name: 'Otvori' }).click()

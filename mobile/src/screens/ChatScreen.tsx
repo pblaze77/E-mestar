@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { useQueryClient } from '@tanstack/react-query'
-import { dateHr, post, todayIso, type Message } from '../api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, dateHr, eur, post, todayIso, type Job, type Message, type Offer } from '../api'
 import { useAuth } from '../auth'
-import { Icon } from '../icons'
+import { Icon, ServiceIcon } from '../icons'
 import { useKeyboardOpen } from '../keyboard'
 import { useRealtimeConnected } from '../realtime'
 import type { RootStackParamList } from '../navigation'
@@ -28,6 +28,19 @@ function SystemMessage() {
   )
 }
 
+/** Posao o kojem se razgovara, uvijek vidljiv iznad poruka. */
+function JobStrip({ job, offer }: { job: Job; offer?: Offer }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
+      <ServiceIcon name={job.serviceCategory} size={38} />
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{job.title}</Text>
+        <Meta>{offer ? `${offer.status === 'Accepted' ? 'Prihvaćena ponuda' : 'Ponuda'}, ${eur(offer.price)}` : job.serviceCategory}</Meta>
+      </View>
+    </View>
+  )
+}
+
 /** Razgovor u okviru jednog zahtjeva. Nove poruke stižu kroz SignalR, a bez veze se dohvaćaju svakih 10 sekundi. */
 export default function ChatScreen({ route }: Props) {
   const { jobId, userId } = route.params
@@ -40,6 +53,9 @@ export default function ChatScreen({ route }: Props) {
   const [error, setError] = useState('')
   const insets = useSafeAreaInsets()
   const keyboard = useKeyboardOpen() // uz otvorenu tipkovnicu ne treba razmak za donju crtu iPhonea
+  const job = useQuery({ queryKey: ['job', String(jobId)], queryFn: () => api<Job>(`/jobs/${jobId}`) })
+  const offers = useQuery({ queryKey: ['offers', String(jobId)], queryFn: () => api<Offer[]>(`/jobs/${jobId}/offers`) })
+  const offer = offers.data?.find(o => o.contractorId === userId || o.contractorId === user?.id)
   const thread = usePaged<Message>(['messages', jobId, userId], `/jobs/${jobId}/messages?withUserId=${userId}`, beforeFirst, live ? false : 10_000)
   // Popis je okrenut: najnovija poruka je prva i na dnu zaslona, a starije se učitavaju listanjem prema gore.
   const messages = thread.data?.pages.flatMap(p => [...p.items].reverse()) ?? []
@@ -73,6 +89,7 @@ export default function ChatScreen({ route }: Props) {
 
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + 44}>
+      {job.data ? <JobStrip job={job.data} offer={offer} /> : null}
       {!thread.data && (
         <View style={s.content}>
           {thread.error ? <Notice text={(thread.error as Error).message} /> : <Loading />}
@@ -119,7 +136,11 @@ export default function ChatScreen({ route }: Props) {
           {sending && <Meta style={{ paddingTop: 8 }}>Slanje…</Meta>}
         </View>
       )}
-      <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10), borderTopWidth: photos.length ? 0 : 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
+      {offers.data && offer?.status !== 'Accepted' ? (
+        <View style={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16), borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
+          <Meta style={{ textAlign: 'center' }}>Poruke su moguće tek kad klijent prihvati ponudu.</Meta>
+        </View>
+      ) : <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10), borderTopWidth: photos.length ? 0 : 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Dodaj sliku" disabled={sending || photos.length >= MAX_PHOTOS} onPress={addPhotos}
           style={({ pressed }) => ({ width: 40, height: 46, alignItems: 'center', justifyContent: 'center', opacity: pressed || sending || photos.length >= MAX_PHOTOS ? 0.5 : 1 })}>
           <Icon name="camera" color={colors.accent} size={26} />
@@ -130,7 +151,7 @@ export default function ChatScreen({ route }: Props) {
           style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, opacity: pressed || !canSend ? 0.5 : 1 })}>
           <Icon name="send" color="#fff" width={2.6} />
         </Pressable>
-      </View>
+      </View>}
     </KeyboardAvoidingView>
   )
 }

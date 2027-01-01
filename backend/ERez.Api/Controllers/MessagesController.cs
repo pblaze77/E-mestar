@@ -27,7 +27,8 @@ public class MessagesController : ApiControllerBase
     }
 
     /// <summary>
-    /// Razgovori trenutnog korisnika, najnoviji prvi, s brojem nepročitanih poruka.
+    /// Razgovori trenutnog korisnika, najnoviji prvi, s brojem nepročitanih poruka. Razgovor o poslu u izvršenju
+    /// je na popisu od prihvaćanja ponude, i dok još nema poruka.
     /// Popis je podijeljen na stranice: skip je broj preskočenih razgovora, a odgovor sadrži i ukupan broj.
     /// </summary>
     [HttpGet("/api/messages")]
@@ -39,15 +40,28 @@ public class MessagesController : ApiControllerBase
         var lastIds = mine
             .GroupBy(m => new { m.JobRequestId, OtherId = m.SenderId == me ? m.RecipientId : m.SenderId })
             .Select(g => g.Max(m => m.Id));
-        var last = _db.Messages.Where(m => lastIds.Contains(m.Id));
-        var total = await last.CountAsync();
-        var page = await last.OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id).Skip(Math.Max(skip, 0))
-            .Select(m => new { Message = m, m.JobRequest.Title, Other = m.SenderId == me ? m.Recipient : m.Sender })
-            .Select(x => new ConversationDto(x.Message.JobRequestId, x.Title, x.Other.Id,
-                x.Other.FirstName + " " + x.Other.LastName, x.Message.Id,
-                x.Message.Content != "" ? x.Message.Content : x.Message.Photos.Count == 1 ? "Slika" : "Slike (" + x.Message.Photos.Count + ")", x.Message.SenderId == me, x.Message.SentAt,
-                _db.Messages.Count(u => u.JobRequestId == x.Message.JobRequestId && u.SenderId == x.Other.Id && u.RecipientId == me && !u.IsRead), x.Other.PhotoId))
-            .ToPageAsync(take);
+        var written = _db.Messages.Where(m => lastIds.Contains(m.Id))
+            .Select(m => new { m.JobRequestId, OtherId = m.SenderId == me ? m.RecipientId : m.SenderId, MessageId = m.Id, At = m.SentAt });
+        var started = _db.Offers
+            .Where(o => o.Status == OfferStatus.Accepted && o.JobRequest.Status == JobStatus.InProgress
+                && (o.ContractorId == me || o.JobRequest.ClientId == me)
+                && !mine.Any(m => m.JobRequestId == o.JobRequestId && (m.SenderId == o.ContractorId || m.RecipientId == o.ContractorId)))
+            .Select(o => new { o.JobRequestId, OtherId = o.ContractorId == me ? o.JobRequest.ClientId : o.ContractorId, MessageId = 0, At = o.AcceptedAt ?? o.CreatedAt });
+        var all = written.Concat(started);
+        var total = await all.CountAsync();
+        var page = await (
+            from c in all
+            join j in _db.JobRequests on c.JobRequestId equals j.Id
+            join other in _db.Users on c.OtherId equals other.Id
+            join m in _db.Messages on c.MessageId equals m.Id into found
+            from last in found.DefaultIfEmpty()
+            orderby c.At descending, c.MessageId descending, c.JobRequestId descending
+            select new ConversationDto(c.JobRequestId, j.Title, c.OtherId, other.FirstName + " " + other.LastName, c.MessageId,
+                last == null ? "Ponuda je prihvaćena, možete se dogovoriti"
+                    : last.Content != "" ? last.Content : last.Photos.Count == 1 ? "Slika" : "Slike (" + last.Photos.Count + ")",
+                last != null && last.SenderId == me, c.At,
+                _db.Messages.Count(u => u.JobRequestId == c.JobRequestId && u.SenderId == c.OtherId && u.RecipientId == me && !u.IsRead), other.PhotoId))
+            .Skip(Math.Max(skip, 0)).ToPageAsync(take);
         return page with { Total = total };
     }
 

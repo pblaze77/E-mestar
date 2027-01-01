@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, post, type Job, type Message, type Offer } from '../api'
 import { Avatar } from '../Avatar'
+import { ServiceIcon } from '../components'
 import { LoadMore } from '../LoadMore'
 import { PhotoStrip } from '../PhotoStrip'
 import { beforeFirst, usePaged } from '../paging'
@@ -44,6 +45,7 @@ export default function ChatPage() {
 
   const other = Number(userId)
   const offer = offers.data?.find(o => o.contractorId === other || o.contractorId === user?.id)
+  const accepted = offer?.status === 'Accepted'
   const otherName = job.data?.clientId === other ? job.data.clientName 
     : offer?.contractorName ?? messages?.find(m => m.senderId === other)?.senderName
       ?? fromList?.name ?? 'Sugovornik'
@@ -70,13 +72,17 @@ export default function ChatPage() {
       <div className="chat">
         <div className="chat-head">
           <Avatar name={otherName} photoId={otherPhoto} />
-          <div>
-            <h2 style={{ fontSize: 17 }}>{otherName}</h2>
-            <span className="meta" style={{ fontSize: 13, color: 'var(--muted)' }}>
-              {user?.role === 'Client' ? <Link to={`/zahtjevi/${jobId}`}>{job.data?.title}</Link> : job.data?.title}{offer ? ` · ponuda ${eur(offer.price)}` : ''}
-            </span>
-          </div>
+          <h2 style={{ fontSize: 17 }}>{otherName}</h2>
         </div>
+        {job.data && (
+          <div className="chat-job">
+            <ServiceIcon name={job.data.serviceCategory} size={38} />
+            <div>
+              {user?.role === 'Client' ? <Link to={`/zahtjevi/${jobId}`}>{job.data.title}</Link> : <b>{job.data.title}</b>}
+              <span>{offer ? `${accepted ? 'Prihvaćena ponuda' : 'Ponuda'}, ${eur(offer.price)}` : job.data.serviceCategory}</span>
+            </div>
+          </div>
+        )}
         <div className="chat-body" ref={body} onScroll={e => { fromBottom.current = e.currentTarget.scrollHeight - e.currentTarget.scrollTop }}>
           {thread.error && <div className="error" role="alert">{(thread.error as Error).message}</div>}
           <LoadMore list={thread} label="Starije poruke" />
@@ -91,10 +97,10 @@ export default function ChatPage() {
           ))}
         </div>
         {error && <div className="error" style={{ margin: '0 12px' }}>{error}</div>}
-        <form className="chat-form" onSubmit={send}>
+        {offers.data && !accepted ? <p className="chat-locked">Poruke su moguće tek kad klijent prihvati ponudu.</p> : <form className="chat-form" onSubmit={send}>
           <input aria-label="Poruka" placeholder="Napišite poruku" value={text} maxLength={2000} onChange={e => setText(e.target.value)} />
           <button className="btn primary" disabled={!text.trim()}>Pošalji</button>
-        </form>
+        </form>}
       </div>
     </>
   )

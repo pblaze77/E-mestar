@@ -233,6 +233,18 @@ public class JobsController : ApiControllerBase
         return StatusCode(201, dto);
     });
 
+    /// <summary>Majstor uređuje ponudu koja čeka odluku; klijent dobiva obavijest u aplikaciji, bez e-maila.</summary>
+    [Authorize(Roles = nameof(UserRole.Contractor))]
+    [HttpPut("offers/{offerId:int}")]
+    public Task<IActionResult> UpdateOffer(int offerId, CreateOfferRequest req) => Run(async () =>
+    {
+        var (offer, changed) = await _market.UpdateOfferAsync(CurrentUserId, offerId, req);
+        if (changed)
+            await _notify.SendAsync(offer.JobRequest.ClientId, new Notification(NotificationTypes.OfferChanged,
+                $"Majstor je promijenio ponudu za „{offer.JobRequest.Title}”: {JobAnnouncer.FormatPrice(offer.Price)}.", offer.JobRequestId, CurrentUserId));
+        return NoContent();
+    });
+
     [Authorize(Roles = nameof(UserRole.Contractor))]
     [HttpPost("offers/{offerId:int}/withdraw")]
     public Task<IActionResult> Withdraw(int offerId) => Run(async () =>
@@ -245,9 +257,9 @@ public class JobsController : ApiControllerBase
 
     [Authorize(Roles = nameof(UserRole.Client))]
     [HttpPost("offers/{offerId:int}/accept")]
-    public Task<IActionResult> Accept(int offerId) => Run(async () =>
+    public Task<IActionResult> Accept(int offerId, AcceptOfferRequest? req) => Run(async () =>
     {
-        var offer = await _market.AcceptOfferAsync(CurrentUserId, offerId);
+        var offer = await _market.AcceptOfferAsync(CurrentUserId, offerId, req?.SeenAt);
         var job = offer.JobRequest;
         await _notify.SendAsync(offer.ContractorId, new Notification(NotificationTypes.OfferAccepted,
             $"Vaša ponuda za „{job.Title}” je prihvaćena.", job.Id, CurrentUserId));
@@ -266,7 +278,7 @@ public class JobsController : ApiControllerBase
         o.Contractor.ContractorProfile!.Reviews.Where(r => !r.IsHidden).Select(r => (double?)r.Rating).Average(),
         o.Contractor.ContractorProfile!.Reviews.Count(r => !r.IsHidden),
         o.Contractor.ContractorProfile!.IsVerified,
-        o.CreatedAt, o.Contractor.PhotoId, o.VisitAt));
+        o.CreatedAt, o.Contractor.PhotoId, o.VisitAt, o.ChangedAt));
 
     private IQueryable<JobDto> Project(IQueryable<JobRequest> q) => q.Select(j => new JobDto(
         j.Id, j.Title, j.Description, j.City, j.Urgency, j.PaymentMethod, j.Status,

@@ -320,6 +320,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
     qc.invalidateQueries({ queryKey: ['job', String(jobId)] }),
     qc.invalidateQueries({ queryKey: ['offers', String(jobId)] }),
     qc.invalidateQueries({ queryKey: ['jobs'] }),
+    qc.invalidateQueries({ queryKey: ['conversations'] }), // prihvaćanjem ponude počinje razgovor
   ])
 
   async function act(fn: () => Promise<unknown>, text: string) {
@@ -339,7 +340,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
     const visit = !o.visitAt ? '' : new Date(o.visitAt) > new Date() ? ` Dolazi ${visitText(o.visitAt)}.` : ' Ponuđeni termin je prošao, pa ćete novi dogovoriti nakon prihvaćanja.'
     Alert.alert('Prihvatiti ponudu?', `Majstor ${o.contractorName}, ${eur(o.price)}.${visit} ${others ? 'Ostale ponude bit će odbijene i to' : 'To'} se ne može poništiti.`, [
       { text: 'Odustani', style: 'cancel' },
-      { text: 'Prihvati', onPress: () => { void act(async () => { await post(`/offers/${o.id}/accept`); successHaptic() }, 'Ponuda je prihvaćena.').then(() => pull.ref.current?.scrollTo({ y: 0, animated: true })) } },
+      { text: 'Prihvati', onPress: () => { void act(async () => { await post(`/offers/${o.id}/accept`, { seenAt: o.changedAt ?? o.createdAt }); successHaptic() }, 'Ponuda je prihvaćena.').then(() => pull.ref.current?.scrollTo({ y: 0, animated: true })) } },
     ])
   }
 
@@ -419,11 +420,11 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
             <OfferHead o={o}>{pos && <Tag tone={pos === 'within' ? 'grey' : pos === 'below' ? 'ok' : 'warn'}>{positionLabel[pos]}</Tag>}</OfferHead>
             {o.visitAt && o.status === 'Pending' ? <Text style={s.body}>Može doći <Text style={{ fontWeight: '700' }}>{visitText(o.visitAt)}</Text></Text> : null}
             {o.note ? <Text style={s.body}>{o.note}</Text> : null}
+            {o.changedAt && o.status === 'Pending' ? <Meta>Ponuda promijenjena {timeAgo(o.changedAt)}</Meta> : null}
             <View style={[s.row, { justifyContent: 'flex-end' }]}>
               {o.status !== 'Pending' && <Tag tone={o.status === 'Accepted' ? 'ok' : 'grey'}>{o.status === 'Accepted' ? 'Prihvaćena' : 'Odbijena'}</Tag>}
-              <View style={{ flex: 1 }}><Button title="Poruka" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: o.contractorId, name: o.contractorName })} /></View>
               {j.status === 'Open' && o.status === 'Pending' && (
-                <View style={{ flex: 2 }}><Button primary title="Prihvati ponudu" onPress={() => accept(o)} /></View>
+                <View style={{ flex: 1 }}><Button primary title="Prihvati ponudu" onPress={() => accept(o)} /></View>
               )}
             </View>
           </Card>

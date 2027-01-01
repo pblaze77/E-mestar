@@ -145,38 +145,80 @@ public class MarketplaceServiceTests
     }
 
     [Fact]
-    public async Task Message_FromContractorWithOffer_ToClient_IsAllowed()
+    public async Task Message_IsAllowedForBothSidesOnlyAfterAcceptance_AndAfterCompletion()
     {
         var job = await NewJob();
-        await _svc.CreateOfferAsync(_contractor.Id, job.Id, new CreateOfferRequest(45, ""));
-        var m = await _svc.SendMessageAsync(_contractor.Id, job.Id, new SendMessageRequest(_client.Id, " Pozdrav "));
-        Assert.Equal("Pozdrav", m.Content);
-    }
-
-    [Fact]
-    public async Task Message_FromContractorWithoutOffer_IsAllowedWhileOpen_AndClientCanReply()
-    {
-        var job = await NewJob();
-        await _svc.SendMessageAsync(_contractor2.Id, job.Id, new SendMessageRequest(_client.Id, "Koji je model slavine?"));
-        var reply = await _svc.SendMessageAsync(_client.Id, job.Id, new SendMessageRequest(_contractor2.Id, "Jednoručna."));
-        Assert.Equal(_contractor2.Id, reply.RecipientId);
-    }
-
-    [Fact]
-    public async Task Message_WithoutOffer_AfterJobIsTaken_IsConflict()
-    {
-        var job = await NewJob();
-        await _svc.SendMessageAsync(_contractor2.Id, job.Id, new SendMessageRequest(_client.Id, "Bok"));
-        var a = await _svc.CreateOfferAsync(_contractor.Id, job.Id, new CreateOfferRequest(45, ""));
-        await _svc.AcceptOfferAsync(_client.Id, a.Id);
-
-        foreach (var (from, to) in new[] { (_contractor2.Id, _client.Id), (_client.Id, _contractor2.Id) })
+        async Task Refused(int contractorId, int status)
         {
-            var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
-                _svc.SendMessageAsync(from, job.Id, new SendMessageRequest(to, "Još ste tu?")));
+            foreach (var (from, to) in new[] { (contractorId, _client.Id), (_client.Id, contractorId) })
+            {
+                var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                    _svc.SendMessageAsync(from, job.Id, new SendMessageRequest(to, "Pozdrav")));
+                Assert.Equal(status, ex.StatusCode);
+            }
+        }
+        await Refused(_contractor.Id, 403); // bez ponude
+        var offer = await _svc.CreateOfferAsync(_contractor.Id, job.Id, new CreateOfferRequest(45, ""));
+        await _svc.CreateOfferAsync(_contractor2.Id, job.Id, new CreateOfferRequest(50, ""));
+        await Refused(_contractor.Id, 409); // ponuda čeka odluku
+
+        await _svc.AcceptOfferAsync(_client.Id, offer.Id);
+        Assert.Equal("Pozdrav", (await _svc.SendMessageAsync(_contractor.Id, job.Id, new SendMessageRequest(_client.Id, " Pozdrav "))).Content);
+        await _svc.SendMessageAsync(_client.Id, job.Id, new SendMessageRequest(_contractor.Id, "Vidimo se."));
+        await Refused(_contractor2.Id, 409); // ponuda nije odabrana
+
+        await _svc.CompleteJobAsync(_client.Id, job.Id);
+        await _svc.SendMessageAsync(_contractor.Id, job.Id, new SendMessageRequest(_client.Id, "Hvala na povjerenju."));
+    }
+
+    [Fact]
+    public async Task UpdateOffer_ChangesPendingOffer_AndClientMustSeeItBeforeAccepting()
+    {
+        var job = await NewJob();
+        var visit = DateTimeOffset.UtcNow.AddDays(2);
+        var offer = await _svc.CreateOfferAsync(_contractor.Id, job.Id, new CreateOfferRequest(45, "Rad", visit));
+        var seen = new DateTimeOffset(offer.CreatedAt);
+
+        Assert.False((await _svc.UpdateOfferAsync(_contractor.Id, offer.Id, new CreateOfferRequest(45, " Rad ", visit))).Changed);
+        Assert.Null(offer.ChangedAt);
+        Assert.True((await _svc.UpdateOfferAsync(_contractor.Id, offer.Id, new CreateOfferRequest(60, "Rad i dijelovi", visit.AddDays(1)))).Changed);
+        Assert.Equal((60m, "Rad i dijelovi", OfferStatus.Pending), (offer.Price, offer.Note, offer.Status));
+
+        foreach (var old in new DateTimeOffset?[] { seen, null })
+        {
+            var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => _svc.AcceptOfferAsync(_client.Id, offer.Id, old));
             Assert.Equal(409, ex.StatusCode);
         }
-        await _svc.SendMessageAsync(_contractor.Id, job.Id, new SendMessageRequest(_client.Id, "Dolazim sutra."));
+        Assert.Equal(JobStatus.Open, job.Status);
+        await _svc.AcceptOfferAsync(_client.Id, offer.Id, new DateTimeOffset(offer.ChangedAt!.Value));
+        Assert.Equal(offer.VisitAt, job.VisitAt);
+        Assert.NotNull(offer.AcceptedAt);
+    }
+
+    [Fact]
+    public async Task UpdateOffer_ByOther_InvalidVisit_OrAfterDecision_IsRejected()
+    {
+        var job = await NewJob();
+        var offer = await _svc.CreateOfferAsync(_contractor.Id, job.Id, new CreateOfferRequest(45, ""));
+        async Task<int> Status(int contractorId, CreateOfferRequest req) =>
+            (await Assert.ThrowsAsync<BusinessRuleException>(() => _svc.UpdateOfferAsync(contractorId, offer.Id, req))).StatusCode;
+
+        Assert.Equal(403, await Status(_contractor2.Id, new CreateOfferRequest(30, "")));
+        Assert.Equal(400, await Status(_contractor.Id, new CreateOfferRequest(45, "", DateTimeOffset.UtcNow.AddHours(-1))));
+        await _svc.AcceptOfferAsync(_client.Id, offer.Id, new DateTimeOffset(offer.CreatedAt));
+        Assert.Equal(409, await Status(_contractor.Id, new CreateOfferRequest(90, "")));
+    }
+
+    [Fact]
+    public async Task OfferSentAgainAfterWithdrawal_MustBeSeenBeforeAccepting()
+    {
+        var job = await NewJob();
+        var offer = await _svc.CreateOfferAsync(_contractor.Id, job.Id, new CreateOfferRequest(45, ""));
+        var seen = new DateTimeOffset(offer.CreatedAt);
+        await _svc.WithdrawOfferAsync(_contractor.Id, offer.Id);
+        await _svc.CreateOfferAsync(_contractor.Id, job.Id, new CreateOfferRequest(90, ""));
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => _svc.AcceptOfferAsync(_client.Id, offer.Id, seen));
+        Assert.Equal(409, ex.StatusCode);
     }
 
     [Fact]

@@ -32,7 +32,7 @@ export interface Offer {
   id: number; jobRequestId: number; contractorId: number; contractorName: string; contractorProfileId: number | null
   price: number; note: string; status: OfferStatus; contractorRating: number | null
   contractorReviewCount: number; contractorVerified: boolean; createdAt: string; contractorPhotoId: string | null
-  visitAt: string | null
+  visitAt: string | null; changedAt: string | null
 }
 export interface Message { id: number; jobRequestId: number; senderId: number; senderName: string; recipientId: number; content: string; sentAt: string; photoIds: number[] }
 export interface Conversation {
@@ -198,8 +198,7 @@ export const unitLabel: Record<PriceUnit, string> = { Fixed: 'paušalno', PerHou
 export const businessTypeLabel: Record<BusinessType, string> = { Craft: 'Obrt', Company: 'Trgovačko društvo', Other: 'Ostalo' }
 
 /** Današnji datum u obliku YYYY-MM-DD po lokalnom vremenu. */
-export const todayIso = () => {
-  const d = new Date()
+export const todayIso = (d = new Date()) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 export const dateHr = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('hr-HR')

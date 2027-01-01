@@ -42,6 +42,12 @@ public class PagingTests : IClassFixture<ApiFactory>
         ClientId = clientId, ServiceCategoryId = 1, Title = title, Description = "Opis", City = city, CreatedAt = at
     };
 
+    private static Offer Accepted(JobRequest job, int contractorId)
+    {
+        job.Status = JobStatus.InProgress;
+        return new() { JobRequest = job, ContractorId = contractorId, Price = 40, Status = OfferStatus.Accepted, CreatedAt = job.CreatedAt };
+    }
+
     private static async Task<PageDto<T>> Page<T>(HttpClient client, string url) => (await client.GetFromJsonAsync<PageDto<T>>(url, Json))!;
 
     [Fact]
@@ -150,6 +156,7 @@ public class PagingTests : IClassFixture<ApiFactory>
         await Save(db =>
         {
             db.JobRequests.Add(job);
+            db.Offers.Add(Accepted(job, markoId));
             db.Messages.AddRange(Enumerable.Range(1, 45).Select(i => new Message
             {
                 JobRequest = job, SenderId = i % 2 == 0 ? anaId : markoId, RecipientId = i % 2 == 0 ? markoId : anaId,
@@ -193,6 +200,7 @@ public class PagingTests : IClassFixture<ApiFactory>
             for (var i = 0; i < 25; i++)
             {
                 var job = Job(ritaId, "Razgovori", at, $"Razgovor {i}");
+                db.Offers.Add(Accepted(job, markoId)); // razgovor s porukama ne smije se pojaviti dvaput
                 db.Messages.Add(new Message { JobRequest = job, SenderId = ritaId, RecipientId = markoId, Content = "Pitanje", SentAt = at.AddHours(-i / 2).AddMinutes(-5) });
                 db.SaveChanges();
                 db.Messages.Add(new Message { JobRequest = job, SenderId = markoId, RecipientId = ritaId, Content = $"Odgovor {i}", SentAt = at.AddHours(-i / 2) });

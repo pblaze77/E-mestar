@@ -68,13 +68,14 @@ public class AccessTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task ClosedJob_IsVisibleOnlyToInvolvedContractors()
     {
-        var (ana, anaId) = await LoginAs("ana.horvat");
+        var (ana, _) = await LoginAs("ana.horvat");
         var (ivan, _) = await LoginAs("ivan.babic");
         var (marko, _) = await LoginAs("marko.kovac");
         var (tomislav, _) = await LoginAs("tomislav.peric");
         var job = await NewJob(ana);
         await ivan.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 48, note = "" });
-        await marko.PostAsJsonAsync($"/api/jobs/{job}/messages", new { recipientId = anaId, content = "Koliko je star bojler?" });
+        var withdrawn = await (await marko.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 52, note = "" })).Content.ReadFromJsonAsync<OfferDto>(Json);
+        await marko.PostAsync($"/api/offers/{withdrawn!.Id}/withdraw", null);
         Assert.Equal(HttpStatusCode.OK, await Status(tomislav, $"/api/jobs/{job}"));
 
         await ana.PostAsJsonAsync($"/api/jobs/{job}/cancel", new { reason = "" });
@@ -84,17 +85,31 @@ public class AccessTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Conversations_ShowUnreadCount_UntilThreadIsOpened()
+    public async Task Conversations_StartWithAcceptedOffer_AndShowUnreadCountUntilThreadIsOpened()
     {
         var (petra, petraId) = await LoginAs("petra.maric");
         var (ivan, ivanId) = await LoginAs("ivan.babic");
         var (marko, _) = await LoginAs("marko.kovac");
         var job = await NewJob(petra);
-        foreach (var text in new[] { "Je li hitno?", "Mogu doći danas." })
-            await ivan.PostAsJsonAsync($"/api/jobs/{job}/messages", new { recipientId = petraId, content = text });
-
         async Task<ConversationDto?> Find(HttpClient client) =>
             (await client.GetFromJsonAsync<PageDto<ConversationDto>>("/api/messages", Json))!.Items.SingleOrDefault(c => c.JobRequestId == job);
+
+        foreach (var contractor in new[] { ivan, marko })
+            await contractor.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 48, note = "" });
+        Assert.Null(await Find(petra)); // ponuda još nije prihvaćena
+        await petra.PostAsync($"/api/offers/{(await Offers(petra, job))!.Single(o => o.ContractorId == ivanId).Id}/accept", null);
+
+        // razgovor je odmah na vrhu popisa obje strane, i bez poruka
+        foreach (var (client, withId) in new[] { (petra, ivanId), (ivan, petraId) })
+        {
+            var page = (await client.GetFromJsonAsync<PageDto<ConversationDto>>("/api/messages", Json))!;
+            var started = page.Items[0];
+            Assert.Equal((job, withId, 0, 0, false), (started.JobRequestId, started.WithUserId, started.LastMessageId, started.Unread, started.LastFromMe));
+            Assert.Equal("Ponuda je prihvaćena, možete se dogovoriti", started.LastMessage);
+        }
+
+        foreach (var text in new[] { "Je li hitno?", "Mogu doći danas." })
+            await ivan.PostAsJsonAsync($"/api/jobs/{job}/messages", new { recipientId = petraId, content = text });
 
         var unread = (await Find(petra))!;
         Assert.Equal(2, unread.Unread);

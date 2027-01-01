@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, eur, paymentText, post, statusLabel, urgencyLabel, type Job, type Offer } from '../api'
+import { api, eur, paymentText, post, statusLabel, timeAgo, urgencyLabel, type Job, type Offer } from '../api'
 import { Avatar } from '../Avatar'
 import { RateBox } from '../RateBox'
 import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
@@ -59,6 +59,7 @@ function JobOffers({ id }: { id: string | undefined }) {
     qc.invalidateQueries({ queryKey: ['job', id] }),
     qc.invalidateQueries({ queryKey: ['offers', id] }),
     qc.invalidateQueries({ queryKey: ['jobs'] }),
+    qc.invalidateQueries({ queryKey: ['conversations'] }), // prihvaćanjem ponude počinje razgovor
   ])
 
   function closeEditing() {
@@ -83,7 +84,7 @@ function JobOffers({ id }: { id: string | undefined }) {
     const rest = others ? '\n\nOstale ponude bit će odbijene i to se ne može poništiti.' : '\n\nTo se ne može poništiti.'
     const visit = !o.visitAt ? '' : new Date(o.visitAt) > new Date() ? `\n\nMajstor dolazi ${visitText(o.visitAt)}.` : '\n\nPonuđeni termin je prošao, pa ćete novi dogovoriti nakon prihvaćanja.'
     if (window.confirm(`Prihvatiti ponudu od ${eur(o.price)} (${o.contractorName})?${visit}${rest}`))
-      void act(() => post(`/offers/${o.id}/accept`), 'Ponuda je prihvaćena, majstor je obaviješten.')
+      void act(() => post(`/offers/${o.id}/accept`, { seenAt: o.changedAt ?? o.createdAt }), 'Ponuda je prihvaćena, majstor je obaviješten.')
   }
 
   function complete() {
@@ -162,9 +163,9 @@ function JobOffers({ id }: { id: string | undefined }) {
                 </div>
                 {o.visitAt && o.status === 'Pending' && <span className="meta">Može doći <b>{visitText(o.visitAt)}</b></span>}
                 {o.note && <p className="desc">{o.note}</p>}
+                {o.changedAt && o.status === 'Pending' && <span className="meta">Ponuda promijenjena {timeAgo(o.changedAt)}</span>}
                 <div className="row" style={{ justifyContent: 'flex-end' }}>
                   {o.status !== 'Pending' && <span className={`tag ${o.status === 'Accepted' ? 'ok' : 'grey'}`}>{o.status === 'Accepted' ? 'Prihvaćena' : 'Odbijena'}</span>}
-                  <Link to={`/poruke/${j.id}/${o.contractorId}`} className="btn small">Poruka</Link>
                   {j.status === 'Open' && o.status === 'Pending' && (
                     <button className="btn small primary" onClick={() => accept(o)}>Prihvati</button>
                   )}

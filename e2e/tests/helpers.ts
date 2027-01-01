@@ -121,6 +121,13 @@ export async function sendOffer(contractor: ApiUser, jobId: number, price: numbe
   return (await res.json()) as { id: number; contractorProfileId: number | null }
 }
 
+/** Poruke su moguće tek uz prihvaćenu ponudu: majstor je šalje, a klijent prihvaća. */
+export async function agree(client: ApiUser, contractor: ApiUser, jobId: number, price = 40) {
+  const offer = await sendOffer(contractor, jobId, price)
+  const res = await client.api.post(`/api/offers/${offer.id}/accept`)
+  expect(res.ok(), `prihvaćanje: ${res.status()}`).toBeTruthy()
+}
+
 /** Ispravan OIB (kontrolna znamenka po ISO 7064, MOD 11,10), izmišljen za test. */
 export function testOib() {
   const digits = Array.from({ length: 10 }, () => Math.floor(Math.random() * 10))

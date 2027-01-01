@@ -127,13 +127,19 @@ public record CreateOfferRequest(
 public record OfferDto(
     int Id, int JobRequestId, int ContractorId, string ContractorName, int? ContractorProfileId,
     decimal Price, string Note, OfferStatus Status, double? ContractorRating, int ContractorReviewCount,
-    bool ContractorVerified, DateTime CreatedAt, Guid? ContractorPhotoId, DateTime? VisitAt);
+    bool ContractorVerified, DateTime CreatedAt, Guid? ContractorPhotoId, DateTime? VisitAt, DateTime? ChangedAt);
+
+/// <summary>SeenAt je vrijeme ponude koju klijent vidi (ChangedAt, a ako je nema CreatedAt), da ne prihvati izmjenu koju nije vidio.</summary>
+public record AcceptOfferRequest(DateTimeOffset? SeenAt);
 
 public record SendMessageRequest([Required] int RecipientId, [Required, MaxLength(2000)] string Content);
 
 public record MessageDto(int Id, int JobRequestId, int SenderId, string SenderName, int RecipientId, string Content, DateTime SentAt, List<int> PhotoIds);
 
-/// <summary>Jedan razgovor trenutnog korisnika: zahtjev, druga strana, zadnja poruka i broj nepročitanih.</summary>
+/// <summary>
+/// Jedan razgovor trenutnog korisnika: zahtjev, druga strana, zadnja poruka i broj nepročitanih.
+/// Dok u razgovoru nema poruka, LastMessageId je 0, a LastMessage kaže da je ponuda prihvaćena.
+/// </summary>
 public record ConversationDto(
     int JobRequestId, string JobTitle, int WithUserId, string WithName,
     int LastMessageId, string LastMessage, bool LastFromMe, DateTime LastAt, int Unread, Guid? WithPhotoId);

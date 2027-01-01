@@ -290,6 +290,10 @@ public class Offer
     public DateTime? VisitAt { get; set; }
     public OfferStatus Status { get; set; } = OfferStatus.Pending;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Kad je majstor zadnji put uredio poslanu ponudu; null ako je nije mijenjao.</summary>
+    public DateTime? ChangedAt { get; set; }
+    /// <summary>Kad je klijent prihvatio ponudu; null i za ponude prihvaćene prije nego što se to bilježilo.</summary>
+    public DateTime? AcceptedAt { get; set; }
 }
 
 public class Message

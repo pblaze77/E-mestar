@@ -39,6 +39,13 @@ public class MessagePhotoTests : IClassFixture<ApiFactory>
         return (await res.Content.ReadFromJsonAsync<JobDto>(Json))!.Id;
     }
 
+    /// <summary>Poruke su moguće tek uz prihvaćenu ponudu.</summary>
+    private static async Task Agree(HttpClient client, HttpClient contractor, int job)
+    {
+        var offer = await (await contractor.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 40, note = "" })).Content.ReadFromJsonAsync<OfferDto>(Json);
+        (await client.PostAsync($"/api/offers/{offer!.Id}/accept", null)).EnsureSuccessStatusCode();
+    }
+
     private static Task<HttpResponseMessage> Send(HttpClient from, int job, int to, string? content, params byte[][] photos)
     {
         var body = new MultipartFormDataContent { { new StringContent(to.ToString()), "recipientId" } };
@@ -59,6 +66,7 @@ public class MessagePhotoTests : IClassFixture<ApiFactory>
         var (petra, petraId) = await LoginAs("petra.maric");
         var (ivan, ivanId) = await LoginAs("ivan.babic");
         var job = await NewJob(petra);
+        await Agree(petra, ivan, job);
 
         var dirty = TestJpeg.Build(extra: TestJpeg.Segment(0xE1, Encoding.ASCII.GetBytes("Exif\0\0GPS")));
         Assert.Equal(HttpStatusCode.Created, (await Send(ivan, job, petraId, " Je li ovaj ventil? ", dirty, TestJpeg.Build(16, 16))).StatusCode);
@@ -82,6 +90,7 @@ public class MessagePhotoTests : IClassFixture<ApiFactory>
         var (petra, petraId) = await LoginAs("petra.maric");
         var (ivan, ivanId) = await LoginAs("ivan.babic");
         var job = await NewJob(petra);
+        await Agree(petra, ivan, job);
 
         Assert.Equal(HttpStatusCode.Created, (await Send(ivan, job, petraId, null, TestJpeg.Build())).StatusCode);
         Assert.Equal("Slika", await Preview(petra, job));
@@ -98,6 +107,7 @@ public class MessagePhotoTests : IClassFixture<ApiFactory>
         var (ivan, _) = await LoginAs("ivan.babic");
         var (_, markoId) = await LoginAs("marko.kovac");
         var job = await NewJob(petra);
+        await Agree(petra, ivan, job);
         var ok = TestJpeg.Build();
 
         Assert.Equal(HttpStatusCode.BadRequest, (await Send(ivan, job, petraId, "Slike", ok, Encoding.ASCII.GetBytes("nije slika"))).StatusCode);
@@ -119,6 +129,7 @@ public class MessagePhotoTests : IClassFixture<ApiFactory>
         var (petra, petraId) = await LoginAs("petra.maric");
         var (ivan, ivanId) = await LoginAs("ivan.babic");
         var job = await NewJob(petra);
+        await Agree(petra, ivan, job);
         await Send(ivan, job, petraId, null, TestJpeg.Build());
         var id = (await Thread(petra, job, ivanId)).Single().PhotoIds.Single();
 

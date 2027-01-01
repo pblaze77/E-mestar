@@ -19,10 +19,11 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-38 | Klijent ima otvoren zahtjev | majstor pošalje ponudu, a klijent poslije isključi e-mail o ponudama | klijentu stiže e-mail s naslovom zahtjeva, a isključeni izbor ostaje zapamćen |
 | | PT-39 | Klijent ima otvoren zahtjev s jednom ponudom | promijeni naslov, opis i hitnost | promjena se vidi odmah, a majstor koji je poslao ponudu dobiva obavijest |
 | Z4 Slanje ponuda i komunikacija | PT-06 | Postoji otvoren zahtjev | majstor pošalje ponudu, a klijent je prihvati i poslije označi posao završenim | klijent uz ponudu vidi usporedbu s uobičajenom cijenom i potvrđuje prihvaćanje, a majstor vidi oznaku „Ponuda poslana” i poslije status „Prihvaćena” |
-| | PT-07 | Majstor ima otvoren razgovor | klijent pošalje poruku | poruka se majstoru prikaže bez osvježavanja stranice, a razgovor počinje jednom sistemskom porukom o slanju broja telefona |
+| | PT-07 | Ponuda je prihvaćena i majstor ima otvoren razgovor | klijent pošalje poruku | poruka se majstoru prikaže bez osvježavanja stranice, a razgovor počinje jednom sistemskom porukom o slanju broja telefona |
 | | PT-08 | Zahtjev ima dvije ponude | jedan majstor povuče ponudu, a klijent otkaže zahtjev | povučena ponuda nestaje s popisa, zahtjev je otkazan |
 | | PT-35 | Zahtjev ima adresu, a ponuda termin | klijent prihvati ponudu, majstor predloži drugi termin, a klijent ga potvrdi | majstor adresu vidi tek nakon prihvaćanja, a stari termin vrijedi do potvrde novog |
-| | PT-17 | Majstor nije poslao ponudu, a klijent nije prijavljen | majstor pošalje pitanje, a klijent se poslije prijavi | klijent vidi broj nepročitanih poruka, otvori razgovor i odgovori |
+| | PT-61 | Majstor je poslao ponudu, a klijent je gleda bez žive veze | majstor promijeni cijenu i napomenu, a klijent prihvati staru cijenu | klijent dobiva obavijest; prihvaćanje je odbijeno uz objašnjenje i prikazuje se nova ponuda, koju tada može prihvatiti |
+| | PT-17 | Majstor je poslao ponudu novom klijentu | klijent prihvati ponudu, a majstor mu piše | prije prihvaćanja nitko ne može pisati; poslije je razgovor odmah na popisu obje strane, s naslovom posla i cijenom, a klijent vidi nepročitanu poruku i odgovara |
 | | PT-41 | Majstor je iz mobilne aplikacije poslao sliku bez teksta | klijent na webu otvori „Poruke” i razgovor | na popisu piše „Slika”, a u razgovoru se slika vidi i može uvećati; gumba za slanje slika nema |
 | | PT-42 | Majstor i klijent odabiru uslugu „Ostalo” | majstor u profilu upiše „Bravar”, a klijent u zahtjevu „Zamjena brave” | profil pokazuje „Ostalo: Bravar”, a majstor uz posao vidi „Ostalo: Zamjena brave” |
 | | PT-43 | Klijent ispunjava novi zahtjev u koracima | vrati se tipkom za natrag u pregledniku, dvaput brzo klikne „Dalje” i ponovno učita stranicu | upisano ostaje pri povratku, pregled se ne preskače, a nakon učitavanja kreće se od prvog koraka |
@@ -91,7 +92,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-1. siječnja 2027., lokalno u Dockeru: prolazi svih 60 scenarija.
+2. siječnja 2027., lokalno u Dockeru: prolazi sav 61 scenarij.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

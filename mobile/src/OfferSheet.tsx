@@ -1,28 +1,33 @@
 import { useState } from 'react'
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { parsePrice, post, timeAgo, type Job } from './api'
+import { parsePrice, post, put, timeAgo, type Job, type MyOffer } from './api'
 import { ServiceIcon } from './icons'
 import { PhotoStrip } from './photos'
 import { Button, colors, Field, Meta, Notice, PriceRangeBox, s, usePriceRange } from './ui'
 import { LinkButton, VisitPicker } from './VisitBox'
 
-/** Obrazac za ponudu preko popisa ili posla. Upisano se ne gubi slučajnim dodirom izvan obrasca. */
-export function OfferSheet({ job, onClose, onSent }: { job: Job; onClose: () => void; onSent: (price: number) => void }) {
-  const [price, setPrice] = useState('')
-  const [note, setNote] = useState('')
-  const [visitAt, setVisitAt] = useState('')
+/** Obrazac za ponudu preko popisa ili posla; uz offer uređuje već poslanu ponudu. Upisano se ne gubi slučajnim dodirom izvan obrasca. */
+export function OfferSheet({ job, offer, onClose, onSent }: { job: Job; offer?: MyOffer; onClose: () => void; onSent: (price: number) => void }) {
+  const [initial] = useState({ price: offer ? String(offer.price).replace('.', ',') : '', note: offer?.note ?? '', visitAt: offer?.offeredVisitAt ?? '' })
+  const [price, setPrice] = useState(initial.price)
+  const [note, setNote] = useState(initial.note)
+  const [visitAt, setVisitAt] = useState(initial.visitAt)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const insets = useSafeAreaInsets()
   const range = usePriceRange(job.serviceCategoryId, job.city, job.id)
 
+  const unchanged = price === initial.price && note === initial.note && visitAt === initial.visitAt
+
   async function send() {
+    if (offer && unchanged) { onClose(); return }
     const value = parsePrice(price)
     if (!value) { setError('Upišite cijenu u eurima, npr. 1200 ili 49,50.'); return }
     setError(''); setBusy(true)
     try {
-      await post(`/jobs/${job.id}/offers`, { price: value, note, visitAt })
+      if (offer) await put(`/offers/${offer.id}`, { price: value, note, visitAt })
+      else await post(`/jobs/${job.id}/offers`, { price: value, note, visitAt })
       onSent(value)
     } catch (e) {
       setError((e as Error).message)
@@ -32,7 +37,7 @@ export function OfferSheet({ job, onClose, onSent }: { job: Job; onClose: () => 
 
   function outside() {
     Keyboard.dismiss()
-    if (!price && !note && !visitAt && !busy) onClose()
+    if (unchanged && !busy) onClose()
   }
 
   return (
@@ -56,7 +61,7 @@ export function OfferSheet({ job, onClose, onSent }: { job: Job; onClose: () => 
             <VisitPicker label="Kada možete doći" value={visitAt} onChange={setVisitAt} />
             <Field label="Napomena" value={note} onChangeText={setNote} maxLength={1000} multiline placeholder="Što je uključeno u cijenu" />
             {error ? <Notice text={error} /> : null}
-            <Button primary title="Pošalji" disabled={busy || !price || !visitAt} onPress={() => { void send() }} />
+            <Button primary title={offer ? 'Spremi izmjene' : 'Pošalji'} disabled={busy || !price || !visitAt} onPress={() => { void send() }} />
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

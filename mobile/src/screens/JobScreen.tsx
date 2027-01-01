@@ -12,7 +12,7 @@ import { PhotoStrip } from '../photos'
 import { Button, Card, colors, EmptyScreen, Loading, Meta, Notice, PriceRangeBox, s, Tag, usePriceRange } from '../ui'
 import { LinkButton } from '../VisitBox'
 
-/** Otvoreni posao kako ga vidi majstor: opis, fotografije, podaci i uobičajena cijena, a ponuda i poruke na dnu. */
+/** Otvoreni posao kako ga vidi majstor: opis, fotografije, podaci i uobičajena cijena, a ponuda na dnu. */
 export default function JobScreen({ route, navigation: nav }: NativeStackScreenProps<RootStackParamList, 'Job'>) {
   const { jobId, job: seed } = route.params
   const key = ['job', String(jobId)]
@@ -82,7 +82,6 @@ export default function JobScreen({ route, navigation: nav }: NativeStackScreenP
         {j.isDirect && !sent ? <View style={{ alignSelf: 'center' }}><LinkButton danger title="Odbij zahtjev" onPress={() => decline(j)} /></View> : null}
       </ScrollView>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: '#fff', borderTopWidth: 1, borderColor: colors.border }}>
-        <Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: j.clientId, name: j.clientName })} />
         <View style={{ flex: 1, alignItems: sent ? 'center' : 'stretch' }}>{sent ? <Tag tone="ok">Ponuda poslana</Tag> : <Button primary title="Pošalji ponudu" onPress={() => { setMsg(null); setOffering(true) }} />}</View>
       </View>
       {offering ? <OfferSheet job={j} onClose={() => setOffering(false)} onSent={price => {

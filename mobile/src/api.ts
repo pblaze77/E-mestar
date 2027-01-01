@@ -42,7 +42,7 @@ export interface Offer {
   id: number; jobRequestId: number; contractorId: number; contractorName: string; contractorProfileId: number | null
   price: number; note: string; status: OfferStatus; contractorRating: number | null
   contractorReviewCount: number; contractorVerified: boolean; createdAt: string; contractorPhotoId: string | null
-  visitAt: string | null
+  visitAt: string | null; changedAt: string | null
 }
 export interface Message { id: number; jobRequestId: number; senderId: number; senderName: string; recipientId: number; content: string; sentAt: string; photoIds: number[] }
 export interface Conversation {

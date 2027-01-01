@@ -160,7 +160,9 @@ public class PhotoApiTests : IClassFixture<ApiFactory>
         Assert.Equal(first, (await petra.GetFromJsonAsync<PageDto<ContractorProfileDto>>("/api/contractors?name=ivan babić", Json))!.Items.Single().PhotoId);
         var job = await NewJob(petra);
         await ivan.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 40, note = "" });
-        Assert.Equal(first, (await petra.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job}/offers", Json))!.Single().ContractorPhotoId);
+        var offer = (await petra.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job}/offers", Json))!.Single();
+        Assert.Equal(first, offer.ContractorPhotoId);
+        (await petra.PostAsync($"/api/offers/{offer.Id}/accept", null)).EnsureSuccessStatusCode();
         var ivanId = (await ivan.GetFromJsonAsync<UserDto>("/api/auth/me", Json))!.Id;
         await petra.PostAsJsonAsync($"/api/jobs/{job}/messages", new { recipientId = ivanId, content = "Dobar dan" });
         Assert.Equal(first, (await petra.GetFromJsonAsync<PageDto<ConversationDto>>("/api/messages", Json))!.Items.First(c => c.JobRequestId == job).WithPhotoId);
