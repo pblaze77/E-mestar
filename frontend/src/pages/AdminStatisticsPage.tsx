@@ -76,7 +76,7 @@ export default function AdminStatisticsPage() {
             <div className="stat"><span>Vrijeme do prve ponude</span><b>{duration(s.averageMinutesToFirstOffer)}</b><span>prosjek za zahtjeve s ponudom</span></div>
           </div>
 
-          <section className="card" style={{ marginBottom: 16, padding: 22, gap: 18 }}>
+          <section className="card panel" style={{ marginBottom: 16, gap: 18 }}>
             <h2 style={{ fontSize: 18 }}>Novi zahtjevi po danima</h2>
             {s.jobs === 0 ? <div className="empty">U ovom razdoblju nema zahtjeva.</div> : <DailyChart daily={s.daily} />}
             {s.jobs > 0 && (
@@ -91,7 +91,7 @@ export default function AdminStatisticsPage() {
             )}
           </section>
 
-          <section className="card" style={{ padding: 22 }}>
+          <section className="card panel">
             <h2 style={{ fontSize: 18 }}>Po vrsti usluge</h2>
             <div className="table-wrap">
               <table className="table">

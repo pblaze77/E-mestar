@@ -64,6 +64,7 @@ fotografija. Svi testovi prolaze.
 - Prikaz fotografija i obrazac „Moj profil” uređeni su prema novim pravilima za React. Za korisnika rade isto kao prije.
 
 - Pri registraciji se vrsta računa bira karticama „Trebam majstora” i „Ja sam majstor” (web i mobilna aplikacija).
+- Sve tekstualne poveznice izgledaju isto (podebljane, podcrtane tek pod mišem) i imaju veću površinu za dodir, najmanje 36 px. Postavke su u sredini stranice, a tablica u statistici stane na zaslon širok 360 px.
 
 ## Mobilna aplikacija
 

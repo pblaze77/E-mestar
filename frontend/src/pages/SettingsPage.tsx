@@ -50,7 +50,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div style={{ maxWidth: 640 }}>
+    <div style={{ maxWidth: 640, margin: '0 auto' }}>
       <div className="page-head"><h1>Postavke</h1></div>
       {msg && <div className={msg.ok ? 'success' : 'error'} role={msg.ok ? 'status' : 'alert'} style={{ marginBottom: 16 }}>{msg.text}</div>}
       {(!user.emailConfirmed || user.pendingEmail) && (
