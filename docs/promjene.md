@@ -47,6 +47,7 @@ fotografija. Svi testovi prolaze.
 - Kad poslužitelj ne odgovara, prikazuje se „Nema veze s poslužiteljem” umjesto prijave, a stranica se sama otvori kad se veza vrati. Obavijesti uživo spajaju se dok ne uspiju.
 - Majstor na kartici ponude ima „Uredi ponudu” i „Povuci ponudu”, a klijent vidi kada je ponuda promijenjena (web i mobilna aplikacija).
 - Gumb za poruke pojavljuje se tek uz prihvaćenu ponudu. U razgovoru ispod imena uvijek stoje naslov posla i cijena (web i mobilna aplikacija).
+- Majstor na širokom zaslonu svoj profil otvara klikom na ime u zaglavlju, pa „Profil” više nije u izborniku.
 - Prijava drugog računa u drugoj kartici vidi se i u prvoj, a započeta radnja prijašnjeg korisnika ne izvršava se pod novim računom.
 - Upisano u jedan zahtjev ili ponudu ne prelazi na drugi, a dvostruki Enter šalje jednu poruku.
 - Majstor na „Poslovima” bira Zagreb ili Split umjesto upisivanja mjesta (web i mobilna aplikacija).

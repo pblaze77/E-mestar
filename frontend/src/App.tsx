@@ -36,7 +36,7 @@ const homeFor: Record<Role, string> = { Client: '/zahtjevi', Contractor: '/poslo
 /** Velik broj ne smije raširiti izbornik. */
 const capped = (n: number) => n > 99 ? '99+' : n
 
-interface MenuItem { to: string; icon: IconName; label: string; short?: string; end?: boolean; badge?: ReactNode }
+interface MenuItem { to: string; icon: IconName; label: string; short?: string; end?: boolean; badge?: ReactNode; narrowOnly?: boolean }
 
 /** Na širokom zaslonu izbornik je u zaglavlju, a na uskom traka s ikonama na dnu, kao u mobilnoj aplikaciji. */
 const menuFor: Record<Role, MenuItem[]> = {
@@ -51,7 +51,7 @@ const menuFor: Record<Role, MenuItem[]> = {
     { to: '/moje-ponude', icon: 'euro', label: 'Ponude' },
     { to: '/moji-termini', icon: 'calendar', label: 'Termini' },
     { to: '/poruke', icon: 'chat', label: 'Poruke', badge: <UnreadBadge /> },
-    { to: '/moj-profil', icon: 'person', label: 'Profil' },
+    { to: '/moj-profil', icon: 'person', label: 'Profil', narrowOnly: true }, // na širokom zaslonu profil se otvara klikom na ime
   ],
   Admin: [
     { to: '/admin/provjere', icon: 'check', label: 'Provjere majstora', short: 'Provjere', badge: <PendingBadge /> },
@@ -119,7 +119,7 @@ function Shell({ children }: { children: ReactNode }) {
           <Link to="/" className="brand"><BrandMark />E Meštar</Link>
           <nav className="nav" aria-label="Glavna navigacija">
             {user && menuFor[user.role].map(m => (
-              <NavLink key={m.to} to={m.to} end={m.end}>
+              <NavLink key={m.to} to={m.to} end={m.end} className={m.narrowOnly ? 'narrow-only' : undefined}>
                 <Icon name={m.icon} size={23} />
                 {m.short ? <><span className="wide">{m.label}</span><span className="narrow">{m.short}</span></> : m.label}
                 {m.badge}
@@ -133,8 +133,15 @@ function Shell({ children }: { children: ReactNode }) {
                 {cities.map(c => <option key={c}>{c}</option>)}
               </select>
             )}
-            {user && <span className={user.role === 'Admin' ? '' : 'wide'}><Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} /></span>}
-            <span className="username">{user?.firstName} {user?.lastName}</span>
+            {user?.role === 'Contractor' ? (
+              <NavLink to="/moj-profil" className="user-link wide" aria-label={`${user.firstName} ${user.lastName}, moj profil`} title="Moj profil">
+                <Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} />
+                <span className="username">{user.firstName} {user.lastName}</span>
+              </NavLink>
+            ) : user && <>
+              <span className={user.role === 'Admin' ? '' : 'wide'}><Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} /></span>
+              <span className="username">{user.firstName} {user.lastName}</span>
+            </>}
             {user && user.role !== 'Admin' && <NavLink to="/postavke" className="me" aria-label="Postavke" title="Postavke"><Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} /></NavLink>}
             <button className="btn small" onClick={logout}>Odjava</button>
           </div>
