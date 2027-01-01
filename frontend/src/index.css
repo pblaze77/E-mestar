@@ -488,7 +488,7 @@ a.setup-step:hover { background: var(--accent-soft); color: var(--text); }
 .jobs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
 .jobs-head h1 { font-size: 28px; }
 .jobs-head .filters { flex: 0 1 700px; margin: 0; }
-.jobs { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.jobs { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: clip; }
 .jobs .meta { font-size: 14px; color: var(--muted); }
 .jobs-list h2 { font-size: 16px; padding: 16px 16px 12px; }
 .jobs-list .pagination { margin: 16px 12px; }
@@ -534,9 +534,10 @@ a.setup-step:hover { background: var(--accent-soft); color: var(--text); }
 .job-pane-fields { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; }
 .job-pane .field textarea { height: 76px; }
 @media (min-width: 1024px) {
-  .jobs { display: grid; grid-template-columns: 390px minmax(0, 1fr); height: calc(100vh - 190px); min-height: 480px; margin-bottom: -32px; }
-  .jobs-list { overflow-y: auto; border-right: 1px solid var(--border); }
-  .jobs-pane { overflow-y: auto; min-width: 0; }
+  /* pomiče se samo stranica, a posao ostaje uz popis */
+  .jobs { display: grid; grid-template-columns: 390px minmax(0, 1fr); align-items: start; min-height: calc(100vh - 230px); }
+  .jobs-list { align-self: stretch; border-right: 1px solid var(--border); }
+  .jobs-pane { position: sticky; top: var(--pane-top, 0); min-width: 0; }
   .job-row[aria-current] { background: var(--accent-soft); }
   .jobs-back { display: none; }
 }

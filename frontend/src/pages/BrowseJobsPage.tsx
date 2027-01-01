@@ -18,7 +18,7 @@ export default function BrowseJobsPage() {
   const [city, setCity] = useState<City>(ownCity ?? cities[0])
   const [q, setQ] = useState('')
   const [msg, setMsg] = useState('')
-  const scroller = useRef<HTMLDivElement>(null)
+  const pane = useRef<HTMLDivElement>(null)
 
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
   const params = new URLSearchParams()
@@ -44,11 +44,23 @@ export default function BrowseJobsPage() {
   }
   const filter = (apply: () => void) => { setMsg(''); apply(); reset() }
 
-  useEffect(() => { scroller.current?.scrollTo(0, 0) }, [page])
-  useEffect(() => { if (chosen) window.scrollTo(0, 0) }, [chosen]) // na uskom zaslonu posao zamjenjuje popis
+  // Na uskom zaslonu posao zamjenjuje popis, pa se prikazuje od početka.
+  useEffect(() => { if (chosen && !window.matchMedia('(min-width: 1024px)').matches) window.scrollTo(0, 0) }, [chosen])
+
+  const empty = shown?.length === 0 && !direct.data?.length && !chosen
+  const visible = !empty && (all.length > 0 || chosen !== null)
+  // Posao viši od zaslona staje tek kad mu se vidi dno, da su obrazac i gumb uvijek dohvatljivi.
+  useEffect(() => {
+    const el = pane.current
+    if (!el) return
+    const place = () => el.style.setProperty('--pane-top', `${Math.min(0, window.innerHeight - el.offsetHeight)}px`)
+    const watch = new ResizeObserver(place)
+    watch.observe(el)
+    window.addEventListener('resize', place)
+    return () => { watch.disconnect(); window.removeEventListener('resize', place) }
+  }, [visible])
 
   const rows = (items: Job[]) => items.map(j => <JobRow key={j.id} job={j} open={j.id === openId} replace={chosen !== null} />)
-  const empty = shown?.length === 0 && !direct.data?.length && !chosen
 
   return (
     <>
@@ -74,16 +86,16 @@ export default function BrowseJobsPage() {
       {empty && (q || categoryId
         ? <EmptyPage scene="wall" title="Nema takvih poslova" text="Nema otvorenih poslova za odabrane filtre."><button className="btn primary" onClick={() => filter(() => { setQ(''); setCategoryId('') })}>Ukloni filtre</button></EmptyPage>
         : <EmptyPage scene="wall" title="Trenutačno nema poslova" text="Javit ćemo vam kad klijent u vašem gradu objavi posao za usluge koje nudite." />)}
-      {!empty && (all.length > 0 || chosen !== null) && (
+      {visible && (
         <div className={`jobs ${chosen ? 'open' : ''}`}>
-          <div className="jobs-list" ref={scroller}>
+          <div className="jobs-list">
             {direct.data && direct.data.length > 0 && <><h2>Zahtjevi samo za vas ({direct.data.length})</h2>{rows(direct.data)}</>}
             {total > 0 && <p className="meta jobs-count">{total} {plural(total, 'posao', 'posla', 'poslova')}{pages > 1 && `, stranica ${page} od ${pages}`}</p>}
             {shown && rows(shown)}
             {shown?.length === 0 && <p className="meta jobs-count">{q || categoryId ? 'Nema otvorenih poslova za odabrane filtre.' : 'Drugih otvorenih poslova trenutačno nema.'}</p>}
-            <Pagination page={page} pages={pages} total={total} setPage={n => { setPage(n); reset() }} />
+            <Pagination page={page} pages={pages} total={total} setPage={n => { setPage(n); reset(); window.scrollTo(0, 0) }} />
           </div>
-          <div className="jobs-pane">
+          <div className="jobs-pane" ref={pane}>
             {openId
               ? <JobPane key={openId} id={openId} seed={all.find(j => j.id === openId)} onDeclined={() => { setMsg('Zahtjev je odbijen.'); reset(); void qc.invalidateQueries({ queryKey: ['jobs'] }) }} />
               : <p className="jobs-none">Odaberite posao s popisa.</p>}

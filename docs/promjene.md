@@ -40,7 +40,7 @@ fotografija. Svi testovi prolaze.
 
 ## Web aplikacija
 
-- „Poslovi” na širokom zaslonu imaju popis lijevo, a odabrani posao s fotografijama i obrascem za ponudu desno (`JobPane.tsx`). Otvoreni posao je u adresi (`?posao=`), a na uskom zaslonu zamjenjuje popis.
+- „Poslovi” na širokom zaslonu imaju popis lijevo, a odabrani posao s fotografijama i obrascem za ponudu desno (`JobPane.tsx`). Otvoreni posao je u adresi (`?posao=`), a na uskom zaslonu zamjenjuje popis. Pomiče se samo stranica, a posao ostaje vidljiv uz popis.
 - Kad poslužitelj ne odgovara, prikazuje se „Nema veze s poslužiteljem” umjesto prijave, a stranica se sama otvori kad se veza vrati. Obavijesti uživo spajaju se dok ne uspiju.
 - Prijava drugog računa u drugoj kartici vidi se i u prvoj, a započeta radnja prijašnjeg korisnika ne izvršava se pod novim računom.
 - Upisano u jedan zahtjev ili ponudu ne prelazi na drugi, a dvostruki Enter šalje jednu poruku.

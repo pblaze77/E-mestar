@@ -1553,6 +1553,9 @@ test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
     await expect(pane(page).getByRole('heading', { name: title, exact: true })).toBeVisible()
     await expect(pane(page).getByLabel('Cijena (€)')).toHaveValue('65')
 
+    // pomiče se samo stranica, a ne popis i posao zasebno
+    expect(await page.evaluate(() => [...document.querySelectorAll('.jobs, .jobs-list, .jobs-pane')].filter(e => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY)).length)).toBe(0)
+
     // na uskom zaslonu posao zamjenjuje popis
     await page.setViewportSize({ width: 375, height: 740 })
     await expect(pane(page)).toBeHidden()
