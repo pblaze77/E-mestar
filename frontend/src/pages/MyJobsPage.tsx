@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, offersText, paymentText, statusLabel, timeAgo, urgencyLabel, type Job } from '../api'
 import { EmptyPage, JobHead, Skeleton } from '../components'
+import { Icon } from '../icons'
 import { visitText } from '../visit'
 import { useAuth } from '../useAuth'
 
@@ -26,7 +27,7 @@ export default function MyJobsPage() {
       </div>
       <div className="chips" style={{ marginBottom: 18 }}>
         <button className={`chip ${tab === 'active' ? 'on' : ''}`} onClick={() => setTab('active')}>Aktivni{!isLoading && ` (${active.length})`}</button>
-        <button className={`chip ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>Završeni{!isLoading && ` (${done.length})`}</button>
+        <button className={`chip ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>Završeni{!isLoading && ` (${done.length})`}{done.some(j => j.canReview) && <span className="dot" role="img" aria-label="čeka ocjenu" title="Majstor čeka ocjenu" />}</button>
       </div>
       {isLoading && <Skeleton kind="cards" />}
       {error && <div className="error">{(error as Error).message}</div>}
@@ -58,8 +59,10 @@ export default function MyJobsPage() {
                 ? <span style={{ fontWeight: 600, color: j.offerCount ? 'var(--ok)' : 'var(--muted)' }}>
                     {j.offerCount ? offersText(j.offerCount) : 'Čeka se ponuda'}
                   </span>
-                : <span className="meta">{statusLabel[j.status]}</span>}
-              <Link to={`/zahtjevi/${j.id}`} style={{ fontWeight: 600 }}>Pogledaj</Link>
+                : <span className="meta">{statusLabel[j.status]}{j.hasReview && ', ocijenjen'}</span>}
+              {j.canReview
+                ? <Link to={`/zahtjevi/${j.id}`} className="rate-link"><Icon name="star" size={19} /> Ocijenite majstora</Link>
+                : <Link to={`/zahtjevi/${j.id}`} style={{ fontWeight: 600 }}>Pogledaj</Link>}
             </div>
           </article>
         ))}

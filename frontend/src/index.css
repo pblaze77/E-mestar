@@ -52,6 +52,8 @@ button, input, select, textarea { font: inherit; }
 .card .desc { font-size: 15px; line-height: 1.5; color: #3a404c; margin: 0; }
 .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #eef0f3; padding-top: 12px; margin-top: 4px; }
 
+.rate-link { display: inline-flex; align-items: center; gap: 7px; padding: 10px 6px; margin: -10px -6px; font-weight: 600; text-decoration: none; }
+.rate-link:hover { text-decoration: underline; }
 .tag { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
 .tag.ok { background: var(--ok-soft); color: var(--ok); }
 .tag.grey { background: #eef0f3; color: var(--muted); }
@@ -79,6 +81,7 @@ button, input, select, textarea { font: inherit; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--border-strong); background: #fff; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--text); }
+.chip .dot { display: inline-block; width: 9px; height: 9px; margin-left: 7px; border-radius: 50%; background: #d97706; }
 .chip.on { border: 2px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
 .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

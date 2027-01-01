@@ -60,14 +60,16 @@ export function SearchField({ label, value, onChangeText }: { label: string; val
 
 /** Prekidač između dva prikaza istog popisa. */
 export function Segments<T extends string>({ items, value, onChange }: {
-  items: [T, string][]; value: T; onChange: (value: T) => void
+  /** treći član je oznaka uz narančastu točku: što na toj kartici čeka korisnika */
+  items: [T, string, string?][]; value: T; onChange: (value: T) => void
 }) {
   return (
     <View style={s.segments}>
-      {items.map(([v, label]) => (
-        <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
-          style={[s.segment, { flex: 1 }, v === value && { backgroundColor: '#fff' }]}>
+      {items.map(([v, label, waiting]) => (
+        <Pressable key={v} accessibilityRole="button" accessibilityLabel={waiting ? `${label}, ${waiting}` : label} accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
+          style={[s.segment, { flex: 1, flexDirection: 'row', gap: 7 }, v === value && { backgroundColor: '#fff' }]}>
           <Text style={[s.segmentText, v === value && { color: colors.text }]}>{label}</Text>
+          {waiting ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#d97706' }} /> : null}
         </Pressable>
       ))}
     </View>

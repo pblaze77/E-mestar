@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AppState, Pressable, Text, View } from 'react-native'
+import { AppState, Keyboard, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { API_URL, getAccessToken, type Notification } from './api'
 import { useAuth } from './auth'
+import { isOpen, openTarget, targetFor } from './navigation'
 import { colors } from './ui'
 
 const ConnectedContext = createContext(false)
@@ -32,7 +33,9 @@ const retryDelay = (attempt: number) => Math.min(30_000, 2000 * 2 ** attempt)
  * Kad aplikacija ode u pozadinu, veza se zatvara, a po povratku se ponovno otvara i podaci osvježavaju.
  */
 export function RealtimeProvider({ children }: { children: ReactNode }) {
-  const userId = useAuth().user?.id
+  const user = useAuth().user
+  const userId = user?.id
+  const role = user?.role
   const qc = useQueryClient()
   const insets = useSafeAreaInsets()
   const [banner, setBanner] = useState<Notification | null>(null)
@@ -51,9 +54,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         .build()
       connection.on('notify', (n: Notification) => {
         void invalidate(qc, n)
+        const target = targetFor(n, role)
+        if (n.type === 'MessageReceived' && target && isOpen(target)) return // poruka se već vidi u otvorenom razgovoru
         setBanner(n)
         if (timer.current) clearTimeout(timer.current)
-        timer.current = setTimeout(() => setBanner(null), 5000)
+        timer.current = setTimeout(() => setBanner(null), 6000)
       })
       connection.onreconnecting(() => setConnected(false))
       connection.onreconnected(() => { setConnected(true); void qc.invalidateQueries() })
@@ -76,19 +81,25 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (state === 'background') stop()
     })
     return () => { sub.remove(); stop(); setBanner(null); if (timer.current) clearTimeout(timer.current) } // obavijest ne ostaje nakon odjave
-  }, [userId, qc])
+  }, [userId, role, qc])
 
+  const target = banner && targetFor(banner, role)
   return (
     <ConnectedContext.Provider value={connected}>
       {children}
       {banner && (
-        <Pressable accessibilityRole="alert" onPress={() => setBanner(null)}
-          style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8, backgroundColor: colors.text, borderRadius: 14, padding: 14 }}>
-          <View>
+        <View accessibilityRole="alert"
+          style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.text, borderRadius: 16 }}>
+          <Pressable accessibilityRole="button" style={{ flex: 1, paddingVertical: 13, paddingLeft: 14 }}
+            onPress={() => { setBanner(null); if (target) { Keyboard.dismiss(); openTarget(target) } }}>
             <Text style={{ color: '#fff', fontSize: 15, lineHeight: 20 }}>{banner.text}</Text>
-            <Text style={{ color: '#b9cbf5', fontSize: 12, marginTop: 4 }}>Dodirnite za zatvaranje</Text>
-          </View>
-        </Pressable>
+            {target ? <Text style={{ color: '#b9cbf5', fontSize: 15, fontWeight: '700', marginTop: 5 }}>Otvori</Text> : null}
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Zatvori obavijest" onPress={() => setBanner(null)}
+            style={{ width: 52, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#c9ced7', fontSize: 26, lineHeight: 30 }}>×</Text>
+          </Pressable>
+        </View>
       )}
     </ConnectedContext.Provider>
   )

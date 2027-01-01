@@ -36,6 +36,7 @@ fotografija. Svi testovi prolaze.
 - Od dviju istodobnih radnji nad istim zahtjevom ili ponudom prolazi jedna, a druga dobiva 409 s objašnjenjem. Status zahtjeva i ponude je zato oznaka istodobnosti (bez migracije).
 - Izgubljen odgovor pri obnovi sesije više ne odjavljuje korisnika; pravila su u README-u.
 - Majstor kojem je zahtjev upućen dobiva obavijest i kad ga klijent otkaže, objavi svima ili izbriše račun.
+- Zahtjev ima polje `canReview`: istinito je klijentu dok završen posao čeka ocjenu, a majstor još ima račun.
 - Prošli datum nedostupnosti više se ne vraća, pa ne stoji na profilu i ne sprječava spremanje.
 
 ## Web aplikacija
@@ -119,6 +120,8 @@ fotografija. Svi testovi prolaze.
 - Ako je token istekao dok je zaslon bio otvoren, aplikacija ga obnavlja i ponovno učitava fotografiju. Prije bi se prikazalo „Nije dostupna”.
 - Kružić za osvježavanje prikazuje se samo kad korisnik povuče popis. Prije se palio i pri osvježavanju u pozadini, pa je pri promjeni zaslona znao ostati upaljen. Popis koji je bio povučen pri povratku na zaslon dobiva novi kružić i vraća se na vrh.
 - Expo je na verziji 58.1.4. Paket `minimatch`, koji koristi Expov alat `@expo/fingerprint`, u `package.json` je (pod `overrides`) postavljen na 11.0.8 ili noviji, jer Expo još povlači verziju s dvije poznate ranjivosti. Kad Expo prijeđe na ispravljenu verziju, taj unos treba ukloniti. Iz istog je razloga `css-select`, koji koristi `react-native-svg`, postavljen na verziju 7, koja povlači ispravljene `css-what` i `domutils`.
+- Dodir na obavijest otvara zahtjev, posao, razgovor ili karticu na koju se odnosi, a × je samo zatvara. Za poruku u već otvorenom razgovoru obavijest se ne prikazuje (i na webu).
+- Na završenom zahtjevu piše „Ocijenite majstora” dok klijent ne pošalje ocjenu, a uz „Završeni” stoji narančasta točka (web i mobilna aplikacija).
 
 ## CI i Docker
 

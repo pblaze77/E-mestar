@@ -281,5 +281,6 @@ public class JobsController : ApiControllerBase
         j.ClientId == CurrentUserId || j.Offers.Any(o => o.ContractorId == CurrentUserId && o.Status == OfferStatus.Accepted) ? j.ProposedVisitAt : null,
         j.VisitProposedByClient, j.IsDirect, j.DirectDeclined,
         j.DirectContractor != null ? j.DirectContractor.FirstName + " " + j.DirectContractor.LastName : null,
-        _db.Reviews.Where(r => r.JobRequestId == j.Id && !r.IsHidden).Select(r => r.Reply).FirstOrDefault()));
+        _db.Reviews.Where(r => r.JobRequestId == j.Id && !r.IsHidden).Select(r => r.Reply).FirstOrDefault(),
+        j.Status == JobStatus.Completed && j.ClientId == CurrentUserId && j.Offers.Any(o => o.Status == OfferStatus.Accepted) && !_db.Reviews.Any(r => r.JobRequestId == j.Id)));
 }

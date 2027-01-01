@@ -18,6 +18,8 @@ export interface Job {
   /** upućen samo jednom majstoru; ime je prazno ako je izbrisao račun */
   isDirect: boolean; directDeclined: boolean; directContractorName: string | null
   reviewReply: string | null
+  /** završen posao čeka klijentovu ocjenu */
+  canReview: boolean
 }
 export interface MyOffer {
   id: number; jobRequestId: number; jobTitle: string; jobDescription: string; serviceCategory: string; city: string; paymentMethod: PaymentMethod; jobStatus: JobStatus

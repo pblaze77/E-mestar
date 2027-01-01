@@ -238,7 +238,7 @@ export function BrowseJobsScreen() {
   const row = (j: Job, i: number, count: number) => (
     <View key={j.id} style={[{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderBottomWidth: i === count - 1 ? 1 : 0 },
       i === 0 && { borderTopLeftRadius: 16, borderTopRightRadius: 16 }, i === count - 1 && { borderBottomLeftRadius: 16, borderBottomRightRadius: 16 }]}>
-      <JobRow job={j} onOpen={() => { setMsg(null); nav.navigate('Job', { job: j }) }} onOffer={() => { setMsg(null); setOffering(j) }} />
+      <JobRow job={j} onOpen={() => { setMsg(null); nav.navigate('Job', { jobId: j.id, job: j }) }} onOffer={() => { setMsg(null); setOffering(j) }} />
       {msg?.jobId === j.id ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}><Notice text={msg.text} ok /></View> : null}
     </View>
   )

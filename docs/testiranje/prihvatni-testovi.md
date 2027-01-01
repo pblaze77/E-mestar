@@ -51,6 +51,8 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-56 | Klijent piše poruku, a majstor ponudu | klijent dvaput pritisne Enter; majstor odustane od jedne ponude i pošalje drugu | poslana je jedna poruka, cijena se ne prenosi, a potvrda stoji uz posao |
 | | PT-57 | Zahtjev je upućen samo jednom majstoru | klijent ga otkaže | majstoru odmah nestaje s popisa i stiže obavijest |
 | | PT-58 | Majstor upisuje ponudu za posao s tri fotografije | pregledava fotografije, a u međuvremenu stigne noviji posao | vidi sve fotografije, a otvoreni posao i upisana cijena ostaju; na uskom zaslonu posao zamjenjuje popis |
+| | PT-59 | Jedan je zahtjev završen i nije ocijenjen, a drugi je otkazan | klijent otvori svoje zahtjeve i ocijeni majstora | podsjetnik stoji samo na završenom i nestaje nakon ocjene |
+| | PT-60 | Majstor je na stranici ponuda | stigne novi posao i poruke, a majstor otvori obavijest | otvara se baš taj posao ili razgovor; za poruku u otvorenom razgovoru nema obavijesti |
 | Dugi popisi (nije u prijavi teme) | PT-20 | Postoji 25 poslova s istim naslovom | majstor lista stranice, pa promijeni pretragu | na stranici je 12 poslova, najnoviji su prvi, a promjena pretrage vraća na prvu stranicu |
 | | PT-21 | Razgovor ima 25 poruka | klijent ga otvori i odabere „Starije poruke” | prvo vidi 20 najnovijih, a nakon učitavanja starijih ostaje na istom mjestu u razgovoru |
 | | PT-22 | Klijent ima 22 razgovora s nepročitanim porukama | otvori „Poruke”, pa drugu stranicu i zadnji razgovor, i vrati se; zatim stigne nova poruka | na stranici je 12 razgovora, najnoviji su prvi; broj nepročitanih od početka obuhvaća sve razgovore i smanji se nakon otvaranja; povratak otvara drugu stranicu, a razgovor s novom porukom dolazi na vrh prve |
@@ -89,7 +91,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-1. siječnja 2027., lokalno u Dockeru: prolazi svih 58 scenarija.
+1. siječnja 2027., lokalno u Dockeru: prolazi svih 60 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

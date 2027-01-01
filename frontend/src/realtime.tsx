@@ -38,7 +38,7 @@ function linkFor(n: Notification, role: string | undefined): string | null {
   if (n.type === 'ReviewReceived') return '/moj-profil#recenzije'
   if (n.type === 'MessageReceived' && n.jobId && n.fromUserId) return `/poruke/${n.jobId}/${n.fromUserId}`
   if (role === 'Client' && n.jobId) return `/zahtjevi/${n.jobId}`
-  if (role === 'Contractor' && n.type === 'JobPosted') return '/poslovi'
+  if (role === 'Contractor' && n.type === 'JobPosted') return n.jobId ? `/poslovi?posao=${n.jobId}` : '/poslovi'
   if (role === 'Contractor' && (n.type.startsWith('Visit') || n.type === 'AddressChanged')) return '/moji-termini'
   if (role === 'Contractor' && (n.type.startsWith('Offer') || n.type.startsWith('Job'))) return '/moje-ponude'
   if (n.type.startsWith('Verification')) return '/moj-profil'
@@ -68,6 +68,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
     connection.on('notify', (n: Notification) => {
       void invalidate(qc, n)
+      if (n.type === 'MessageReceived' && window.location.pathname === linkFor(n, undefined)) return // razgovor je već otvoren
       const id = Date.now() + Math.random()
       setToasts(ts => [...ts.slice(-3), { ...n, id }])
       setTimeout(() => dismiss(id), 6000)

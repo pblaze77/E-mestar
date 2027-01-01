@@ -6,7 +6,7 @@ import { createBottomTabNavigator, type BottomTabNavigationOptions } from '@reac
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './src/auth'
-import { useRootNavigation, type RootStackParamList } from './src/navigation'
+import { navigationRef, useRootNavigation, type RootStackParamList } from './src/navigation'
 import { Avatar, colors, EmptyScreen, Loading } from './src/ui'
 import { Icon, type IconName } from './src/icons'
 import AccountScreen from './src/screens/AccountScreen'
@@ -166,7 +166,7 @@ function Root() {
           {user.role === 'Contractor' && <Stack.Screen name="Job" component={JobScreen} options={{ title: 'Posao' }} />}
           {user.role === 'Contractor' && <Stack.Screen name="Verification" component={VerificationScreen} options={{ title: 'Provjera profila' }} />}
           {user.role === 'Client' && <Stack.Screen name="DirectJob" component={DirectJobScreen} options={{ title: 'Zahtjev majstoru' }} />}
-          <Stack.Screen name="JobOffers" component={JobOffersScreen} options={({ route }) => ({ title: route.params.title })} />
+          <Stack.Screen name="JobOffers" component={JobOffersScreen} options={({ route }) => ({ title: route.params.title ?? 'Zahtjev' })} />
           <Stack.Screen name="ContractorProfile" component={ContractorProfileScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="Chat" component={ChatScreen} options={({ route }) => ({ title: route.params.name })} />
         </>
@@ -181,7 +181,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RealtimeProvider>
-            <NavigationContainer theme={theme}>
+            <NavigationContainer ref={navigationRef} theme={theme}>
               <Root />
             </NavigationContainer>
           </RealtimeProvider>

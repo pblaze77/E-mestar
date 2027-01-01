@@ -96,7 +96,8 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
         Assert.Equal(OfferStatus.Pending, offer.Status);
         await Accept(client, offer.Id);
         // Završen posao ostaje klijentu, ali se više nema koga ocijeniti.
-        Assert.Equal(JobStatus.Completed, (await client.Api.GetFromJsonAsync<JobDto>($"/api/jobs/{done}", Json))!.Status);
+        var closed = (await client.Api.GetFromJsonAsync<JobDto>($"/api/jobs/{done}", Json))!;
+        Assert.Equal((JobStatus.Completed, false), (closed.Status, closed.CanReview));
         Assert.Equal(HttpStatusCode.Conflict, (await client.Api.PostAsJsonAsync("/api/contractors/reviews", new { jobRequestId = done, rating = 5, comment = "" })).StatusCode);
 
         // Stara sesija i lozinka više ne vrijede, a ista adresa može otvoriti prazan račun.

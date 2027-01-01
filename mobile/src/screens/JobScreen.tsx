@@ -9,24 +9,24 @@ import { ServiceIcon } from '../icons'
 import type { RootStackParamList } from '../navigation'
 import { OfferSheet } from '../OfferSheet'
 import { PhotoStrip } from '../photos'
-import { Button, Card, colors, EmptyScreen, Meta, Notice, PriceRangeBox, s, Tag, usePriceRange } from '../ui'
+import { Button, Card, colors, EmptyScreen, Loading, Meta, Notice, PriceRangeBox, s, Tag, usePriceRange } from '../ui'
 import { LinkButton } from '../VisitBox'
 
 /** Otvoreni posao kako ga vidi majstor: opis, fotografije, podaci i uobičajena cijena, a ponuda i poruke na dnu. */
 export default function JobScreen({ route, navigation: nav }: NativeStackScreenProps<RootStackParamList, 'Job'>) {
-  const seed = route.params.job
-  const key = ['job', String(seed.id)]
+  const { jobId, job: seed } = route.params
+  const key = ['job', String(jobId)]
   const qc = useQueryClient()
   const insets = useSafeAreaInsets()
-  const job = useQuery({ queryKey: key, queryFn: () => api<Job>(`/jobs/${seed.id}`), placeholderData: seed })
+  const job = useQuery({ queryKey: key, queryFn: () => api<Job>(`/jobs/${jobId}`), placeholderData: seed })
   const j = job.data ?? seed
-  const range = usePriceRange(j.serviceCategoryId, j.city, j.id)
+  const range = usePriceRange(j?.serviceCategoryId, j?.city, jobId)
   const [offering, setOffering] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const gone = (job.error instanceof ApiError && [403, 404].includes(job.error.status)) || j.status !== 'Open'
+  const gone = (job.error instanceof ApiError && [403, 404].includes(job.error.status)) || (j && j.status !== 'Open')
   const refresh = () => Promise.all([['jobs'], key, ['my-offers']].map(queryKey => qc.invalidateQueries({ queryKey })))
 
-  function decline() {
+  function decline(j: Job) {
     Alert.alert('Odbiti zahtjev?', `${j.clientName} će „${j.title}” moći objaviti drugim majstorima.`, [
       { text: 'Odustani', style: 'cancel' },
       { text: 'Odbij', style: 'destructive', onPress: async () => {
@@ -48,6 +48,8 @@ export default function JobScreen({ route, navigation: nav }: NativeStackScreenP
       <EmptyScreen scene="door" title="Zahtjev više nije otvoren" text="Klijent ga je otkazao ili je odabrao majstora." action="Svi poslovi" onPress={() => nav.goBack()} />
     </View>
   )
+
+  if (!j) return job.error ? <View style={s.content}><Notice text={job.error.message} /><Button title="Pokušaj ponovno" onPress={() => { void job.refetch() }} /></View> : <Loading />
 
   const fact = (label: string, value: string, first = false) => (
     <View style={[s.row, { paddingVertical: 11, borderTopWidth: first ? 0 : 1, borderColor: colors.border }]}>
@@ -77,7 +79,7 @@ export default function JobScreen({ route, navigation: nav }: NativeStackScreenP
           {fact('Ponude', j.offerCount ? offersText(j.offerCount) : 'Još nema ponuda')}
         </Card>
         {range.data ? <Card><PriceRangeBox compact range={range.data} /></Card> : null}
-        {j.isDirect && !sent ? <View style={{ alignSelf: 'center' }}><LinkButton danger title="Odbij zahtjev" onPress={decline} /></View> : null}
+        {j.isDirect && !sent ? <View style={{ alignSelf: 'center' }}><LinkButton danger title="Odbij zahtjev" onPress={() => decline(j)} /></View> : null}
       </ScrollView>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: '#fff', borderTopWidth: 1, borderColor: colors.border }}>
         <Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: j.clientId, name: j.clientName })} />

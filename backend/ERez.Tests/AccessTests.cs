@@ -111,18 +111,25 @@ public class AccessTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task HasReview_IsTrueOnlyAfterReview()
+    public async Task CompletedJob_WaitsForReviewUntilClientSendsIt()
     {
         var (ana, _) = await LoginAs("ana.horvat");
         var (ivan, _) = await LoginAs("ivan.babic");
         var job = await NewJob(ana);
         await ivan.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 48, note = "" });
         await ana.PostAsync($"/api/offers/{(await Offers(ana, job))!.Single().Id}/accept", null);
+        async Task<(bool Has, bool Can)> Review(HttpClient api)
+        {
+            var dto = (await api.GetFromJsonAsync<JobDto>($"/api/jobs/{job}", Json))!;
+            return (dto.HasReview, dto.CanReview);
+        }
+        Assert.Equal((false, false), await Review(ana));
         await ana.PostAsync($"/api/jobs/{job}/complete", null);
 
-        Assert.False((await ana.GetFromJsonAsync<JobDto>($"/api/jobs/{job}", Json))!.HasReview);
+        Assert.Equal((false, true), await Review(ana));
+        Assert.Equal((false, false), await Review(ivan)); // majstora se ne podsjeća
         await ana.PostAsJsonAsync("/api/contractors/reviews", new { jobRequestId = job, rating = 5, comment = "" });
-        Assert.True((await ana.GetFromJsonAsync<JobDto>($"/api/jobs/{job}", Json))!.HasReview);
+        Assert.Equal((true, false), await Review(ana));
     }
 
     [Fact]

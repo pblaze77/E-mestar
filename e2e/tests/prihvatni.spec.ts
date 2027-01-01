@@ -1567,4 +1567,57 @@ test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
     await expect(row).toHaveCount(2)
     await expect(row.first()).toBeVisible()
   })
+
+  test('PT-59 završen zahtjev podsjeća klijenta da ocijeni majstora', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const job = await createJob(ana, { title: unique('Čeka ocjenu') })
+    const offer = await sendOffer(await apiAs(users.ivan), job.id, 45)
+    expect((await ana.api.post(`/api/offers/${offer.id}/accept`)).ok()).toBeTruthy()
+    expect((await ana.api.post(`/api/jobs/${job.id}/complete`)).ok()).toBeTruthy()
+    const cancelled = await createJob(ana, { title: unique('Otkazan') })
+    expect((await ana.api.post(`/api/jobs/${cancelled.id}/cancel`, { data: {} })).ok()).toBeTruthy()
+
+    await login(page, users.ana)
+    const finished = page.getByRole('button', { name: /^Završeni \(\d+\)/ })
+    await expect(finished.getByLabel('čeka ocjenu')).toBeVisible() // vidi se i dok je otvorena kartica „Aktivni”
+    await finished.click()
+    const card = page.locator('.card', { hasText: job.title })
+    await expect(page.locator('.card', { hasText: cancelled.title }).getByRole('link', { name: 'Pogledaj' })).toBeVisible()
+    await card.getByRole('link', { name: 'Ocijenite majstora' }).click()
+    await page.getByRole('radio', { name: '5 od 5' }).check()
+    await page.getByRole('button', { name: 'Pošalji recenziju' }).click()
+    await expect(page.getByText('Hvala na recenziji.')).toBeVisible()
+
+    await page.getByRole('link', { name: 'Moji zahtjevi' }).first().click()
+    await finished.click()
+    await expect(card).toContainText('Završen, ocijenjen')
+    await expect(card.getByRole('link', { name: 'Ocijenite majstora' })).toHaveCount(0)
+  })
+
+  test('PT-60 obavijest otvara baš taj posao ili razgovor, a u otvorenom razgovoru se ne pojavljuje', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const ivan = await apiAs(users.ivan)
+    const first = await createJob(ana, { title: unique('Prvi razgovor') })
+    await login(page, users.ivan)
+    await page.goto('/moje-ponude')
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+
+    const job = await createJob(ana, { title: unique('Iz obavijesti') })
+    await createJob(ana, { title: unique('Noviji od njega') })
+    await page.locator('.toast', { hasText: job.title }).getByRole('link', { name: 'Otvori' }).click()
+    await expect(pane(page).getByRole('heading', { name: job.title })).toBeVisible()
+
+    const write = async (jobId: number, content: string) =>
+      expect((await ana.api.post(`/api/jobs/${jobId}/messages`, { data: { recipientId: ivan.id, content } })).ok()).toBeTruthy()
+    for (const id of [first.id, job.id]) await sendOffer(ivan, id, 40) // klijent odgovara tek majstoru koji se javio
+    const [one, two, three] = ['Prva', 'Druga', 'Treća'].map(unique)
+    await write(first.id, one)
+    await page.locator('.toast', { hasText: one }).getByRole('link', { name: 'Otvori' }).click()
+    await expect(page.locator('.bubble', { hasText: one })).toBeVisible()
+    await write(first.id, two)
+    await write(job.id, three) // drugi razgovor se i dalje javlja
+    await expect(page.locator('.toast', { hasText: three })).toBeVisible()
+    await expect(page.locator('.bubble', { hasText: two })).toBeVisible()
+    await expect(page.locator('.toast', { hasText: two })).toHaveCount(0)
+  })
 })

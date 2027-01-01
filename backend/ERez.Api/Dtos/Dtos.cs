@@ -89,7 +89,10 @@ public record ChangeAddressRequest([Required, MaxLength(200)] string Address);
 /// <summary>Termin dolaska: prijedlog novog ili potvrda onoga koji je korisnik vidio.</summary>
 public record VisitRequest([Required] DateTimeOffset? At);
 
-/// <summary>Adresu i termin dobivaju samo klijent i majstor čija je ponuda prihvaćena; ostalima su prazni.</summary>
+/// <summary>
+/// Adresu i termin dobivaju samo klijent i majstor čija je ponuda prihvaćena; ostalima su prazni.
+/// CanReview je istinit klijentu dok završen posao čeka njegovu ocjenu, a majstor još ima račun.
+/// </summary>
 public record JobDto(
     int Id, string Title, string Description, string City, Urgency Urgency, PaymentMethod PaymentMethod, JobStatus Status,
     int ServiceCategoryId, string ServiceCategory, int ClientId, string ClientName,
@@ -97,7 +100,7 @@ public record JobDto(
     List<int>? PhotoIds = null, bool HasReview = false, bool HasMyOffer = false, Guid? ClientPhotoId = null,
     string? Address = null, DateTime? VisitAt = null, DateTime? ProposedVisitAt = null, bool VisitProposedByClient = false,
     bool IsDirect = false, bool DirectDeclined = false, string? DirectContractorName = null,
-    string? ReviewReply = null);
+    string? ReviewReply = null, bool CanReview = false);
 
 public record PhotoDto(int Id);
 

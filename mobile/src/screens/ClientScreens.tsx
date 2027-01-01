@@ -50,7 +50,7 @@ export function MyJobsScreen() {
       {...pull}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
-          <Segments value={tab} onChange={setTab} items={[['active', jobs.data ? `Aktivni (${active.length})` : 'Aktivni'], ['done', jobs.data ? `Završeni (${done.length})` : 'Završeni']]} />
+          <Segments value={tab} onChange={setTab} items={[['active', jobs.data ? `Aktivni (${active.length})` : 'Aktivni'], ['done', jobs.data ? `Završeni (${done.length})` : 'Završeni', done.some(j => j.canReview) ? 'čeka ocjenu' : undefined]]} />
           {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
           {jobs.isLoading ? <Skeleton kind="cards" /> : null}
         </View>
@@ -76,10 +76,19 @@ export function MyJobsScreen() {
                 <Text style={{ fontSize: 18, fontWeight: '800', color: colors.ok }}>{offersText(j.offerCount)}</Text>
                 <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ok }}>{j.offerCount === 1 ? 'Pogledaj' : 'Usporedi'}</Text>
               </View>
-            ) : (
+            ) : j.canReview ? (
+              <View style={[s.row, { backgroundColor: colors.accentSoft, borderRadius: 12, paddingHorizontal: 14, height: 50 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+                  <Icon name="star" color={colors.accent} size={21} />
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: colors.accent }}>Ocijenite majstora</Text>
+                </View>
+                <Icon name="next" color={colors.accent} size={20} width={2.2} />
+              </View>
+            ) : null}
+            {j.status === 'Open' && j.offerCount > 0 ? null : (
               <View style={s.row}>{j.status === 'Open' && j.directDeclined
                 ? <Text style={{ fontSize: 15, fontWeight: '600', color: colors.warn }}>Majstor ga ne može preuzeti</Text>
-                : <Meta>{j.status !== 'Open' ? statusLabel[j.status] : j.isDirect ? `Poslano samo: ${j.directContractorName}` : 'Čeka se prva ponuda'}</Meta>}<Meta>{timeAgo(j.createdAt)}</Meta></View>
+                : <Meta>{j.status !== 'Open' ? `${statusLabel[j.status]}${j.hasReview ? ', ocijenjen' : ''}` : j.isDirect ? `Poslano samo: ${j.directContractorName}` : 'Čeka se prva ponuda'}</Meta>}<Meta>{timeAgo(j.createdAt)}</Meta></View>
             )}
           </Card>
         </Pressable>
