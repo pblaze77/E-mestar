@@ -149,11 +149,11 @@ export default function NewJobPage() {
 
       {step === 2 && (
         <div className="form card">
-          <div className="field" role="group" aria-label="Lokacija">Grad
-            <div className="chips">
-              {cities.map(c => <button type="button" key={c} className={`chip ${city === c ? 'on' : ''}`} aria-pressed={city === c} onClick={() => setOtherCity(c)}>{c}</button>)}
-            </div>
-          </div>
+          <label className="field">Grad
+            <select aria-label="Lokacija" value={city ?? ''} onChange={e => setOtherCity(e.target.value as City)}>
+              {cities.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </label>
           <label className="field">Ulica i kućni broj
             <input required autoFocus maxLength={200} autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} placeholder="npr. Ulica slobode 5, 2. kat" />
             <span className="hint">Vidi je samo majstor čiju ponudu prihvatite. Ostali vide samo grad.</span>

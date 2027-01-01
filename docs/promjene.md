@@ -86,7 +86,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
-- Grad se na popisima poslova (majstor) i majstora (administrator) bira iz popisa koji se otvara s dna zaslona, pa ostaje pregledan i kad gradova bude više. Gradovi su u `src/city.ts`, a na webu u `frontend/src/city.ts`.
+- Grad se na popisima poslova (majstor) i majstora (administrator), u novom zahtjevu, registraciji i postavkama bira iz popisa koji se otvara s dna zaslona, pa ostaje pregledan i kad gradova bude više. Gradovi su u `src/city.ts`, a na webu u `frontend/src/city.ts`.
 - Dvostruki dodir na „Dalje” više ne objavljuje zahtjev bez provjere.
 - Otvaranje bez veze čuva prijavu i samo nastavlja kad se veza vrati. Obavijest nestaje s odjavom.
 - „Poslovi” prate grad iz postavki, a „Ponude” se osvježe odmah nakon slanja. Cijena s više od dvije decimale (npr. „1.200”) se ne prihvaća.

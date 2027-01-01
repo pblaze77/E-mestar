@@ -1,23 +1,24 @@
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon, type IconName } from './icons'
 import { colors, s } from './ui'
 
 /** Jedno polje s odabranom vrijednošću; dodir otvara popis s dna zaslona, pa radi jednako za dvije i za dvadeset stavki. */
-export function Picker<T extends string>({ title, icon, items, value, onChange }: {
-  title: string; icon: IconName; items: [T, string][]; value: T; onChange: (value: T) => void
+export function Picker<T extends string>({ title, icon, items, value, placeholder = '', onChange }: {
+  title: string; icon: IconName; items: [T, string][]; value: T | null; placeholder?: string; onChange: (value: T) => void
 }) {
   const [open, setOpen] = useState(false)
   const insets = useSafeAreaInsets()
   const label = items.find(([v]) => v === value)?.[1] ?? value
+  const shown = label || placeholder
   const close = () => setOpen(false)
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${title}: ${label}. Promijeni`} onPress={() => setOpen(true)}
+      <Pressable accessibilityRole="button" accessibilityLabel={label ? `${title}: ${label}. Promijeni` : `${title}: ${placeholder}`} onPress={() => { Keyboard.dismiss(); setOpen(true) }}
         style={({ pressed }) => [s.input, { flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
         <Icon name={icon} color={colors.accent} size={20} />
-        <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: '600', color: colors.text }}>{label}</Text>
+        <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: label ? '600' : '400', color: label ? colors.text : '#9aa1ad' }}>{shown}</Text>
         <Icon name="down" color={colors.muted} size={20} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>

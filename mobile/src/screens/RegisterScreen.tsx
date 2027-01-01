@@ -10,7 +10,8 @@ import { Icon } from '../icons'
 import { useKeyboardOpen } from '../keyboard'
 import { useRootNavigation } from '../navigation'
 import { MIN_PASSWORD } from '../password'
-import { Button, Chip, colors, Field, Meta, Notice, PasswordField, s } from '../ui'
+import { Picker } from '../Picker'
+import { Button, colors, Field, Meta, Notice, PasswordField, s } from '../ui'
 
 type AccountRole = Exclude<Role, 'Admin'>
 const roles: { value: AccountRole; title: string; text: string; scene: 'tap' | 'wall' }[] = [
@@ -95,7 +96,7 @@ export default function RegisterScreen() {
             {role === 'Contractor' ? (
               <View style={{ gap: 6 }}>
                 <Text style={s.label}>Grad u kojem radite</Text>
-                <View style={{ flexDirection: 'row', gap: 10 }}>{cities.map(c => <Chip key={c} title={c} on={city === c} onPress={() => setCity(c)} />)}</View>
+                <Picker title="Grad u kojem radite" icon="pin" placeholder="Odaberite grad" value={city} onChange={c => { setCity(c); setError('') }} items={cities.map(c => [c, c])} />
               </View>
             ) : null}
           </>

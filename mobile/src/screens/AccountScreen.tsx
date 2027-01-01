@@ -9,7 +9,8 @@ import { ConfirmEmail } from '../ConfirmEmail'
 import { DeleteAccount } from '../DeleteAccount'
 import { successHaptic } from '../haptics'
 import { changeAvatar, deleteAvatar } from '../photos'
-import { Avatar, Button, Card, Chip, colors, Field, Meta, Notice, s } from '../ui'
+import { Picker } from '../Picker'
+import { Avatar, Button, Card, colors, Field, Meta, Notice, s } from '../ui'
 
 /** Postavke klijenta i majstora: profilna slika, osobni podaci i odjava. */
 export default function AccountScreen() {
@@ -94,7 +95,7 @@ export default function AccountScreen() {
         <Meta>Novu adresu trebate potvrditi kodom. Do tada vrijedi stara.</Meta>
         <View style={{ gap: 6 }}>
           <Text style={s.label}>Grad</Text>
-          <View style={s.wrap}>{cities.map(c => <Chip key={c} title={c} on={form.city === c} onPress={() => set('city')(c)} />)}</View>
+          <Picker<string> title="Grad" icon="pin" value={form.city} placeholder="Odaberite grad" onChange={set('city')} items={cities.map(c => [c, c])} />
         </View>
         <Field label="Broj telefona" value={form.phone} onChangeText={set('phone')} maxLength={50} placeholder="npr. 091 234 5678"
           keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />

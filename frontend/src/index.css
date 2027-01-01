@@ -255,7 +255,7 @@ button, input, select, textarea { font: inherit; }
 .auth-form h1, .step-title { font-size: 32px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; text-wrap: balance; }
 .auth-form p { margin: 0; color: var(--muted); line-height: 1.5; }
 .auth-form .btn.primary { height: 50px; }
-.auth-form .field input { height: 50px; font-size: 16px; }
+.auth-form .field input, .auth-form .field select { height: 50px; font-size: 16px; }
 .auth-link { font-size: 15px; }
 .auth-link.forgot { align-self: center; }
 .steps { display: flex; gap: 6px; flex: 1; }

@@ -14,6 +14,7 @@ import { EditJobBox } from '../EditJobBox'
 import { successHaptic } from '../haptics'
 import { Icon, ServiceIcon, serviceStyle } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
+import { Picker } from '../Picker'
 import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, uploadPhoto } from '../photos'
 import {
   Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice, positionLabel, pricePosition,
@@ -214,7 +215,7 @@ export function NewJobScreen({ target }: { target?: { profileId: number; name: s
       {step === 2 ? (
         <>
           <Text style={s.label}>Grad</Text>
-          <Segments value={city ?? cities[0]} onChange={setOtherCity} items={cities.map(c => [c, c])} />
+          <Picker title="Grad" icon="pin" value={city ?? cities[0]} onChange={setOtherCity} items={cities.map(c => [c, c])} />
           <Field label="Ulica i kućni broj" value={address} onChangeText={setAddress} maxLength={200} autoComplete="street-address" textContentType="fullStreetAddress" placeholder="npr. Ulica slobode 5, 2. kat" />
           <Meta style={{ marginTop: -6 }}>Vidi je samo majstor čiju ponudu prihvatite. Ostali vide samo grad.</Meta>
           <Text style={s.label}>Kada vam odgovara</Text>

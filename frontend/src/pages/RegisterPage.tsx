@@ -81,11 +81,12 @@ export default function RegisterPage() {
             <label className="field">Ime<input required autoFocus maxLength={100} autoComplete="given-name" value={form.firstName} onChange={set('firstName')} /></label>
             <label className="field">Prezime<input required maxLength={100} autoComplete="family-name" value={form.lastName} onChange={set('lastName')} /></label>
             {isContractor && (
-              <div className="field" role="group" aria-label="Grad u kojem radite">Grad u kojem radite
-                <div className="chips">
-                  {cities.map(c => <button type="button" key={c} className={`chip ${form.city === c ? 'on' : ''}`} aria-pressed={form.city === c} onClick={() => setForm({ ...form, city: c })}>{c}</button>)}
-                </div>
-              </div>
+              <label className="field">Grad u kojem radite
+                <select required value={form.city} onChange={e => setForm({ ...form, city: e.target.value })}>
+                  <option value="" disabled>Odaberite grad</option>
+                  {cities.map(c => <option key={c}>{c}</option>)}
+                </select>
+              </label>
             )}
           </>
         ) : (
