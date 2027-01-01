@@ -524,6 +524,9 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     const client = await openAs(browser, users.ana)
     await client.page.goto(`/zahtjevi/${job.id}`)
     await expect(client.page.getByText('Ulica slobode 5, Split')).toBeVisible()
+    const label = await client.page.getByText('Adresa', { exact: true }).boundingBox()
+    const address = await client.page.getByText('Ulica slobode 5, Split').boundingBox()
+    expect(address!.y).toBeGreaterThanOrEqual(label!.y + label!.height - 1) // adresa je ispod natpisa, ne uz njega
     client.page.once('dialog', d => { expect(d.message()).toContain('u 09:30'); void d.accept() })
     await client.page.locator('article.card', { hasText: 'Ivan Babić' }).getByRole('button', { name: 'Prihvati' }).click()
     await expect(client.page.getByText('Dolazak majstora')).toBeVisible()

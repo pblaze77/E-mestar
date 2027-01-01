@@ -19,7 +19,7 @@ export function AddressBox({ jobId, address, city, open, editable, act }: {
   )
   return (
     <div className="visit">
-      <div><span className="meta">Adresa</span><b>{address ? `${address}, ${city}` : 'Nije upisana'}</b></div>
+      <div className="visit-when"><span className="meta">Adresa</span><b>{address ? `${address}, ${city}` : 'Nije upisana'}</b></div>
       {open && <span className="meta">Vidi je samo majstor čiju ponudu prihvatite.</span>}
       {editable && <button className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setValue(address ?? '')}>{address ? 'Promijeni adresu' : 'Upiši adresu'}</button>}
     </div>
