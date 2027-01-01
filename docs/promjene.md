@@ -75,6 +75,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Uređivanje profila majstora podijeljeno je na cjeline: O meni, Usluge, Dostupnost i Cjenik. Popis pokazuje što je upisano, a svaka se cjelina uređuje i sprema na svojem zaslonu. „Dovršite profil” i „Poslovi” otvaraju odmah pravu cjelinu.
 - Novi majstor na profilu ima popis „Dovršite profil” (usluge, cjenik, slika, provjera) s oznakom što je gotovo. Dodir otvara mjesto gdje se stavka ispunjava. Dok ne odabere usluge, na to ga upućuju i „Poslovi”.
 - Novi zahtjev podijeljen je u četiri koraka: usluga, opis i slike, mjesto i vrijeme te pregled prije objave.
 - Kartica majstora pokazuje okvirnu cijenu i broj recenzija, a niža je pa ih na zaslon stane više.

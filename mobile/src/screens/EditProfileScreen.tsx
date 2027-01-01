@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Pressable, ScrollView, Switch, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native'
+import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { usePreventRemove, useNavigation } from '@react-navigation/native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, dateHr, dayShort, eur, OTHER_MAX, OTHER_SERVICE, put, todayIso, unitLabel,
+  api, dateHr, dayShort, eur, OTHER_MAX, OTHER_SERVICE, put, todayIso, unitLabel, workDaysText,
   type Category, type ContractorProfile, type PriceUnit,
 } from '../api'
 import { Calendar } from '../Calendar'
 import { successHaptic } from '../haptics'
-import { Icon, ServiceIcon } from '../icons'
-import type { RootStackParamList } from '../navigation'
+import { Icon, ServiceIcon, type IconName } from '../icons'
+import { useRootNavigation, type ProfileSection, type RootStackParamList } from '../navigation'
 import { Button, Card, Chip, colors, Field, Loading, Meta, Notice, s } from '../ui'
 
 interface PriceRow { key: number; categoryId: number; name: string; unit: PriceUnit; price: string }
@@ -21,12 +22,50 @@ const priceText = (n: number | null) => n === null ? '' : String(n).replace('.',
 const parsePrice = (text: string) => /^\d+([.,]\d{1,2})?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : null
 const isEmptyRow = (r: PriceRow) => !r.name.trim() && !r.price.trim()
 
-/** Uređivanje profila majstora: opis, usluge, dostupnost i cjenik. */
+export const sectionTitle: Record<ProfileSection, string> = { about: 'O meni', services: 'Usluge', availability: 'Dostupnost', prices: 'Cjenik' }
+
+/** Uređivanje profila majstora: popis cjelina, a svaka se uređuje i sprema na svojem zaslonu. */
 export default function EditProfileScreen({ route }: NativeStackScreenProps<RootStackParamList, 'EditProfile'>) {
+  const section = route.params?.section
+  return section ? <EditSection section={section} /> : <SectionList />
+}
+
+function SectionList() {
+  const nav = useRootNavigation()
+  const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
+  const p = profile.data
+  if (!p) return profile.error ? <View style={s.content}><Notice text={profile.error.message} /><Button title="Pokušajte ponovno" onPress={() => { void profile.refetch() }} /></View> : <Loading />
+  const away = p.unavailableUntil && p.unavailableUntil >= todayIso() ? p.unavailableUntil : null
+  const hasServices = p.services.length > 0
+  const rows: { icon: IconName; title: string; text: string; open: () => void }[] = [
+    { icon: 'pencil', title: sectionTitle.about, text: p.bio || 'Još nema opisa', open: () => nav.push('EditProfile', { section: 'about' }) },
+    { icon: 'wrench', title: sectionTitle.services, text: p.services.map(x => x.otherService ?? x.category).join(', ') || 'Nijedna usluga nije odabrana', open: () => nav.push('EditProfile', { section: 'services' }) },
+    { icon: 'calendar', title: sectionTitle.availability, text: away ? `Nedostupan do ${dateHr(away)}` : `${workDaysText(p.workDays)}${p.acceptsUrgent ? ', hitne intervencije' : ''}`, open: () => nav.push('EditProfile', { section: 'availability' }) },
+    // Stavka cjenika pripada usluzi, pa se bez usluga prvo otvaraju one.
+    { icon: 'euro', title: sectionTitle.prices, text: !hasServices ? 'Prvo odaberite usluge' : p.priceList.length ? `Broj stavki: ${p.priceList.length}` : 'Još nema stavki', open: () => nav.push('EditProfile', { section: hasServices ? 'prices' : 'services' }) },
+    { icon: 'camera', title: 'Profilna slika', text: p.photoId ? 'Dodana' : 'Još nije dodana', open: () => nav.navigate('Account') },
+  ]
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <Card style={{ paddingVertical: 4, gap: 0 }}>
+        {rows.map((r, i) => (
+          <Pressable key={r.title} accessible accessibilityRole="button" accessibilityLabel={`${r.title}. ${r.text}`} onPress={r.open}
+            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: colors.border }, pressed && { opacity: 0.6 }]}>
+            <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft }}><Icon name={r.icon} size={22} color={colors.accent} /></View>
+            <View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{r.title}</Text><Text numberOfLines={2} style={s.meta}>{r.text}</Text></View>
+            <Icon name="next" size={18} color={colors.accent} />
+          </Pressable>
+        ))}
+      </Card>
+    </ScrollView>
+  )
+}
+
+function EditSection({ section }: { section: ProfileSection }) {
   // Zaseban ključ bez predmemorije: obrazac se uvijek puni svježim podacima, a ne onima od prije izmjene na webu.
   const profile = useQuery({ queryKey: ['contractor', 'me', 'edit'], queryFn: () => api<ContractorProfile>('/contractors/me'), gcTime: 0 })
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
-  if (profile.data && categories.data) return <ProfileForm profile={profile.data} categories={categories.data} section={route.params?.section} />
+  if (profile.data && categories.data) return <ProfileForm profile={profile.data} categories={categories.data} section={section} />
   const error = profile.error ?? categories.error
   if (!error) return <Loading />
   return (
@@ -38,9 +77,10 @@ export default function EditProfileScreen({ route }: NativeStackScreenProps<Root
 }
 
 /** Stanje se puni samo pri otvaranju, pa kasnija osvježavanja ne brišu nespremljene izmjene. */
-function ProfileForm({ profile, categories, section }: { profile: ContractorProfile; categories: Category[]; section?: 'services' | 'prices' }) {
+function ProfileForm({ profile, categories, section }: { profile: ContractorProfile; categories: Category[]; section: ProfileSection }) {
   const qc = useQueryClient()
   const nav = useNavigation()
+  const insets = useSafeAreaInsets()
   const [bio, setBio] = useState(profile.bio)
   const [years, setYears] = useState(String(profile.yearsOfExperience))
   const [area, setArea] = useState(profile.serviceArea)
@@ -57,16 +97,6 @@ function ProfileForm({ profile, categories, section }: { profile: ContractorProf
   const [error, setError] = useState<{ text: string; form: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
-  const scroll = useRef<ScrollViewInstance>(null)
-  const jump = useRef<{ y?: number; ready?: boolean; done?: boolean }>({})
-  /** Jednom, kad su poznati i položaj traženog dijela i visina sadržaja, čiji redoslijed nije zajamčen. */
-  function jumpTo(part: { y?: number; ready?: boolean }) {
-    const j = Object.assign(jump.current, part)
-    if (j.done || j.y === undefined || !j.ready) return
-    j.done = true
-    scroll.current?.scrollTo({ y: j.y - 12, animated: false })
-  }
-  const place = (name: typeof section) => name === section ? (e: LayoutChangeEvent) => jumpTo({ y: e.nativeEvent.layout.y }) : undefined
 
   const current = JSON.stringify([bio.trim(), years.trim(), area.trim(), prices, OTHER_SERVICE in prices && other.trim(), workDays, urgent, awayUntil, rows.filter(r => !isEmptyRow(r))])
   const [initial] = useState(current)
@@ -146,37 +176,42 @@ function ProfileForm({ profile, categories, section }: { profile: ContractorProf
   }
 
   return (
-    <ScrollView ref={scroll} onContentSizeChange={() => jumpTo({ ready: true })} style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-      <Card>
-        <Text style={s.h2}>O meni</Text>
+    <View style={s.screen}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      {section === 'about' ? <Card>
         <Field label="Opis" value={bio} onChangeText={setBio} maxLength={1000} multiline placeholder="Čime se bavite i po čemu ste dobri" />
         <Field label="Područje rada" value={area} onChangeText={setArea} maxLength={200} placeholder="npr. Zagreb i okolica" />
         <Field label="Godine iskustva" value={years} onChangeText={setYears} maxLength={2} keyboardType="number-pad" />
-      </Card>
+      </Card> : null}
 
-      <Card onLayout={place('services')}>
-        <Text style={s.h2}>Usluge</Text>
-        <Meta>Klijenti vas nalaze prema odabranim uslugama. Okvirna cijena nije obavezna.</Meta>
+      {section === 'services' ? <Card>
+        <Meta>Klijenti vas nalaze prema odabranim uslugama. Cijena „od” nije obavezna.</Meta>
         {categories.map(c => {
           const on = c.id in prices
           return (
             <View key={c.id} style={{ gap: 8 }}>
-              <Pressable accessibilityRole="checkbox" accessibilityLabel={c.name} accessibilityState={{ checked: on }} onPress={() => toggleService(c)}
-                style={[s.row, { minHeight: 52, padding: 8, borderRadius: 12, borderWidth: on ? 2 : 1, margin: on ? 0 : 1, borderColor: on ? colors.accent : colors.borderStrong }]}>
-                <ServiceIcon name={c.name} size={34} />
-                <Text style={[s.h3, { flex: 1 }]}>{c.name}</Text>
-                <Text style={{ width: 24, fontSize: 18, fontWeight: '700', color: colors.accent }}>{on ? '✓' : ''}</Text>
-              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: 8, borderRadius: 14, borderWidth: on ? 2 : 1, margin: on ? 0 : 1, borderColor: on ? colors.accent : colors.borderStrong, backgroundColor: on ? colors.accentSoft : colors.card }}>
+                <Pressable accessibilityRole="checkbox" accessibilityLabel={c.name} accessibilityState={{ checked: on }} onPress={() => toggleService(c)}
+                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingLeft: 10 }}>
+                  <ServiceIcon name={c.name} size={36} />
+                  <Text style={[s.h3, { flex: 1 }]}>{c.name}</Text>
+                </Pressable>
+                {on ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10 }}>
+                    <Meta>od</Meta>
+                    <TextInput accessibilityLabel={`Cijena od za ${c.name}, u eurima`} value={prices[c.id]} onChangeText={text => setPrices(p => ({ ...p, [c.id]: text }))}
+                      keyboardType="decimal-pad" maxLength={9} placeholder="–" placeholderTextColor="#9aa1ad" style={[s.input, { width: 68, height: 44, paddingHorizontal: 8, textAlign: 'center' }]} />
+                    <Meta>€</Meta>
+                  </View>
+                ) : null}
+              </View>
               {on && c.id === OTHER_SERVICE ? <Field label="Što radite" value={other} onChangeText={setOther} maxLength={OTHER_MAX} autoCapitalize="sentences" placeholder="npr. Bravar" /> : null}
-              {on ? <Field label="Cijena od (€)" accessibilityLabel={`Cijena od za ${c.name}`} value={prices[c.id]}
-                onChangeText={text => setPrices(p => ({ ...p, [c.id]: text }))} keyboardType="decimal-pad" maxLength={9} placeholder="po dogovoru" /> : null}
             </View>
           )
         })}
-      </Card>
+      </Card> : null}
 
-      <Card>
-        <Text style={s.h2}>Dostupnost</Text>
+      {section === 'availability' ? <Card>
         <Text style={s.label}>Radni dani</Text>
         <View style={s.wrap}>{dayShort.map((d, i) => <Chip key={d} title={d} on={!!(workDays & (1 << i))} onPress={() => setWorkDays(w => w ^ (1 << i))} />)}</View>
         <View style={s.row}>
@@ -189,10 +224,9 @@ function ProfileForm({ profile, categories, section }: { profile: ContractorProf
           <Button small title={calendar ? 'Zatvori' : awayUntil ? 'Promijeni' : 'Odaberi'} onPress={() => setCalendar(v => !v)} />
         </View>
         {calendar ? <Calendar value={awayUntil} onChange={iso => { setAwayUntil(iso); setCalendar(false) }} /> : null}
-      </Card>
+      </Card> : null}
 
-      <Card onLayout={place('prices')}>
-        <Text style={s.h2}>Cjenik</Text>
+      {section === 'prices' ? <Card>
         <Meta>{offered.length ? 'Pojedinačni radovi s cijenom, npr. „Zamjena kartuše”.' : 'Prvo odaberite barem jednu uslugu.'}</Meta>
         {rows.map(r => r.key === openRow ? (
           <View key={r.key} style={{ gap: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12 }}>
@@ -221,10 +255,13 @@ function ProfileForm({ profile, categories, section }: { profile: ContractorProf
         {rows.length < maxRows
           ? <Button small title="Dodaj stavku" disabled={offered.length === 0} onPress={addRow} />
           : <Meta>Cjenik može imati najviše {maxRows} stavki.</Meta>}
-      </Card>
+      </Card> : null}
 
       {error?.form === current ? <Notice text={error.text} /> : null}
-      <Button title={busy ? 'Spremanje…' : 'Spremi'} primary disabled={busy || !changed} onPress={() => { void save() }} />
     </ScrollView>
+    <View style={{ padding: 12, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Button title={busy ? 'Spremanje…' : 'Spremi'} primary disabled={busy || !changed} onPress={() => { void save() }} />
+    </View>
+    </View>
   )
 }

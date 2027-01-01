@@ -1,6 +1,9 @@
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 
+/** Cjeline profila majstora koje se uređuju zasebno. */
+export type ProfileSection = 'about' | 'services' | 'availability' | 'prices'
+
 export type RootStackParamList = {
   Login: undefined
   Register: undefined
@@ -10,8 +13,8 @@ export type RootStackParamList = {
   ConfirmEmail: undefined
   City: undefined
   Account: undefined
-  /** section: dio obrasca na koji se odmah pomiče */
-  EditProfile: { section?: 'services' | 'prices' } | undefined
+  /** section: cjelina koja se uređuje, a bez nje popis svih */
+  EditProfile: { section: ProfileSection } | undefined
   Verification: undefined
   DirectJob: { profileId: number; name: string }
   /** edit odmah otvara uređivanje (olovka na popisu zahtjeva) */

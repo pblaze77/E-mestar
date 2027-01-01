@@ -13,7 +13,7 @@ import AccountScreen from './src/screens/AccountScreen'
 import CityScreen from './src/screens/CityScreen'
 import LoginScreen from './src/screens/LoginScreen'
 import RegisterScreen from './src/screens/RegisterScreen'
-import EditProfileScreen from './src/screens/EditProfileScreen'
+import EditProfileScreen, { sectionTitle } from './src/screens/EditProfileScreen'
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen'
 import { AdminReviewsScreen, AdminStatisticsScreen, AdminVerificationsScreen, usePendingCount } from './src/screens/AdminScreens'
 import ChatScreen from './src/screens/ChatScreen'
@@ -156,7 +156,7 @@ function Root() {
           <Stack.Screen name="Tabs" component={tabsFor[user.role]} options={{ headerShown: false }} />
           <Stack.Screen name="City" component={CityScreen} options={{ title: 'Promjena grada' }} />
           <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Postavke' }} />
-          {user.role === 'Contractor' && <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ title: 'Uređivanje profila' }} />}
+          {user.role === 'Contractor' && <Stack.Screen name="EditProfile" component={EditProfileScreen} options={({ route }) => ({ title: route.params ? sectionTitle[route.params.section] : 'Uređivanje profila' })} />}
           {user.role === 'Contractor' && <Stack.Screen name="Verification" component={VerificationScreen} options={{ title: 'Provjera profila' }} />}
           {user.role === 'Client' && <Stack.Screen name="DirectJob" component={DirectJobScreen} options={{ title: 'Zahtjev majstoru' }} />}
           <Stack.Screen name="JobOffers" component={JobOffersScreen} options={({ route }) => ({ title: route.params.title })} />
