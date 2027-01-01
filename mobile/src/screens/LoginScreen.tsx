@@ -44,7 +44,7 @@ export default function LoginScreen() {
         <View style={{ gap: 2 }}>
           <PasswordField label="Lozinka" value={password} onChangeText={setPassword} autoComplete="password" returnKeyType="go" onSubmitEditing={() => { if (email && password) void submit() }} />
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => nav.navigate('ForgotPassword', { email: email.trim() })}
-            style={({ pressed }) => [{ height: 44, alignSelf: 'flex-end', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+            style={({ pressed }) => [{ height: 44, alignSelf: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
             <Text style={{ fontSize: 15, fontWeight: '600', color: colors.accent }}>Zaboravili ste lozinku?</Text>
           </Pressable>
         </View>
