@@ -101,7 +101,7 @@ fotografija. Svi testovi prolaze.
 - „Poslovi” prate grad iz postavki, a „Ponude” se osvježe odmah nakon slanja. Cijena s više od dvije decimale (npr. „1.200”) se ne prihvaća.
 - Kad je ponuda prihvaćena, klijent na vrhu zaslona vidi majstora, cijenu, termin i „Označi kao završeno”, kao na webu.
 - Uređivanje profila majstora podijeljeno je na cjeline: O meni, Usluge, Dostupnost i Cjenik. Popis pokazuje što je upisano, a svaka se cjelina uređuje i sprema na svojem zaslonu. „Dovršite profil” i „Poslovi” otvaraju odmah pravu cjelinu.
-- Novi majstor na profilu ima popis „Dovršite profil” (usluge, cjenik, slika, provjera) s oznakom što je gotovo. Dodir otvara mjesto gdje se stavka ispunjava. Dok ne odabere usluge, na to ga upućuju i „Poslovi”.
+- Novi majstor na profilu ima popis „Dovršite profil” (usluge, cjenik, slika, provjera) s oznakom što je gotovo. Popis se ne može sakriti, nego ostaje dok sve nije gotovo (web i mobilna aplikacija); provjera je gotova čim je zahtjev poslan. Dodir otvara mjesto gdje se stavka ispunjava. Dok ne odabere usluge, na to ga upućuju i „Poslovi”.
 - Novi zahtjev podijeljen je u četiri koraka: usluga, opis i slike, mjesto i vrijeme te pregled prije objave.
 - Kartica majstora pokazuje okvirnu cijenu i broj recenzija, a niža je pa ih na zaslon stane više.
 - Prijava ima novi izgled s presjekom kuće, a registracija je podijeljena u tri koraka: uloga, ime, e-mail i lozinka. Povratak na prethodni korak čuva upisano.

@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { api, post, put, refreshSession, session, type AuthResponse, type Role, type User } from './api'
 import { isCity, type City } from './city'
 import { clearPhotoFiles } from './photos'
-import { forgetSetup } from './ProfileSetup'
 
 interface RegisterData {
   firstName: string
@@ -93,7 +92,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     deleteAccount: async () => {
       await api('/auth/me', { method: 'DELETE' })
-      if (user) await forgetSetup(user.id)
       clearPhotoFiles()
       await forget()
     },

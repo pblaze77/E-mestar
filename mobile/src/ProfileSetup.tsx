@@ -1,30 +1,10 @@
-import * as SecureStore from 'expo-secure-store'
 import { Pressable, Text, View } from 'react-native'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ContractorProfile, Verification } from './api'
 import { Icon, type IconName } from './icons'
 import { useRootNavigation } from './navigation'
 import { Card, colors, Meta, s } from './ui'
 
 interface Step { icon: IconName; title: string; done: boolean; text: string; open: () => void }
-
-const hiddenKey = (userId: number) => `erez.setup.hidden.${userId}`
-export const forgetSetup = (userId: number) => SecureStore.deleteItemAsync(hiddenKey(userId)).catch(() => {})
-
-/** Je li majstor na ovom uređaju sakrio popis; undefined dok se ne pročita. */
-export function useSetupHidden(userId: number | undefined) {
-  const qc = useQueryClient()
-  const queryKey = ['setup-hidden', userId]
-  const { data } = useQuery({
-    queryKey, enabled: userId !== undefined, staleTime: Infinity,
-    queryFn: () => SecureStore.getItemAsync(hiddenKey(userId!)).then(v => v !== null, () => false),
-  })
-  const hide = () => {
-    qc.setQueryData(queryKey, true)
-    void SecureStore.setItemAsync(hiddenKey(userId!), '1').catch(() => {})
-  }
-  return { hidden: data, hide }
-}
 
 const isSent = (p: ContractorProfile, v: Verification | null) => p.isVerified || v?.status === 'Approved' || v?.status === 'Pending'
 
@@ -39,8 +19,8 @@ function verificationText(p: ContractorProfile, v: Verification | null) {
   return 'Oznaka uz ime i prvi u pretrazi'
 }
 
-/** Popis onoga što novom majstoru nedostaje na profilu. Sakriti se može tek kad su usluge odabrane. */
-export function ProfileSetup({ p, verification, onHide }: { p: ContractorProfile; verification: Verification | null; onHide: () => void }) {
+/** Popis onoga što novom majstoru nedostaje na profilu. Ostaje ondje dok sve nije gotovo. */
+export function ProfileSetup({ p, verification }: { p: ContractorProfile; verification: Verification | null }) {
   const nav = useRootNavigation()
   const hasServices = p.services.length > 0
   const hasPrices = p.priceList.length > 0
@@ -61,11 +41,6 @@ export function ProfileSetup({ p, verification, onHide }: { p: ContractorProfile
         {steps.map((x, i) => <View key={x.title} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < done ? colors.ok : colors.border }} />)}
       </View>
       <View>{steps.map((x, i) => <StepRow key={x.title} step={x} first={i === 0} />)}</View>
-      {hasServices ? (
-        <Pressable accessibilityRole="button" onPress={onHide} style={({ pressed }) => [{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
-          <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 15 }}>Sakrij popis</Text>
-        </Pressable>
-      ) : null}
     </Card>
   )
 }

@@ -740,13 +740,13 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
   })
 
   test('PT-46 novi majstor na webu dobiva popis onoga što mu nedostaje na profilu', async ({ page }) => {
-    await login(page, await apiRegister('Contractor', 'Split'))
+    const email = await apiRegister('Contractor', 'Split')
+    await login(page, email)
     await page.goto('/poslovi')
     await page.getByRole('link', { name: 'Odaberi usluge' }).click()
     await expect(page.locator('#usluge')).toBeInViewport()
     const setup = page.getByRole('region', { name: 'Dovršite profil' })
     await expect(setup).toContainText('0 od 4 gotovo')
-    await expect(setup.getByRole('button', { name: 'Sakrij popis' })).toHaveCount(0) // bez usluga se ne može sakriti
 
     // pregled ne briše izmjene koje još nisu spremljene
     await page.getByRole('button', { name: 'Vodoinstalater', exact: true }).click()
@@ -760,9 +760,22 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
 
     await setup.getByRole('link', { name: /Cjenik/ }).click()
     await expect(page.locator('#cjenik')).toBeInViewport()
-    await setup.getByRole('button', { name: 'Sakrij popis' }).click()
+    // popis se ne može sakriti i ostaje dok sve nije gotovo
+    await expect(setup.getByRole('button')).toHaveCount(0)
     await page.reload()
     await expect(page.getByLabel('Cijena od za Vodoinstalater')).toHaveValue('40')
+    await expect(setup).toContainText('1 od 4 gotovo')
+    const headers = { Authorization: `Bearer ${(await (await page.request.post('/api/auth/login', { data: { email, password: PASSWORD } })).json()).token}` }
+    const me = await (await page.request.get('/api/contractors/me', { headers })).json()
+    expect((await page.request.put('/api/contractors/me', { headers, data: { ...me, services: [{ categoryId: 1, priceFrom: 40, otherService: null }], priceList: [{ categoryId: 1, name: 'Zamjena sifona', unit: 'Fixed', price: 40 }] } })).ok()).toBeTruthy()
+    await page.goto('/postavke')
+    await page.locator('.photo-input input').setInputFiles({ name: 'ja.jpg', mimeType: 'image/jpeg', buffer: await drawPhoto(page) })
+    await expect(page.getByText('Slika je spremljena.')).toBeVisible()
+    await page.goto('/moj-profil')
+    await expect(setup).toContainText('3 od 4 gotovo')
+    await page.locator('#provjera').getByLabel(/Naziv/).fill('Obrt Test')
+    await page.locator('#provjera').getByLabel(/OIB/).fill(testOib())
+    await page.locator('#provjera').getByRole('button', { name: 'Zatraži provjeru' }).click()
     await expect(setup).toHaveCount(0)
     await page.goto('/poslovi')
     await expect(page.getByRole('heading', { name: 'Poslovi', exact: true })).toBeVisible()

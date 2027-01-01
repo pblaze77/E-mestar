@@ -1,12 +1,9 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getOptional, type ContractorProfile, type Verification } from './api'
 import { Icon, type IconName } from './icons'
 
 interface Step { icon: IconName; title: string; done: boolean; text: string; to: string }
-
-const hiddenKey = (userId: number) => `erez.setup.hidden.${userId}`
 
 const isSent = (p: ContractorProfile, v: Verification | null) => p.isVerified || v?.status === 'Approved' || v?.status === 'Pending'
 
@@ -18,10 +15,9 @@ function verificationText(p: ContractorProfile, v: Verification | null) {
   return 'Oznaka uz ime i prvi u pretrazi'
 }
 
-/** Popis onoga što novom majstoru nedostaje na profilu, isti kao na mobitelu. Sakriti se može tek kad su usluge odabrane. */
+/** Popis onoga što novom majstoru nedostaje na profilu, isti kao na mobitelu. Ostaje na profilu dok sve nije gotovo. */
 export function ProfileSetup({ p }: { p: ContractorProfile }) {
   const verification = useQuery({ queryKey: ['verification', 'me'], queryFn: () => getOptional<Verification>('/contractors/me/verification') })
-  const [hidden, setHidden] = useState(() => localStorage.getItem(hiddenKey(p.userId)) !== null)
   if (verification.data === undefined) return null
   const v = verification.data
   const hasServices = p.services.length > 0
@@ -34,13 +30,12 @@ export function ProfileSetup({ p }: { p: ContractorProfile }) {
     { icon: 'check', title: 'Provjera profila', done: isSent(p, v), text: verificationText(p, v), to: '#provjera' },
   ]
   const done = steps.filter(x => x.done).length
-  if (done === steps.length || (hidden && hasServices)) return null
+  if (done === steps.length) return null
   return (
     <section className="card setup" aria-label="Dovršite profil">
       <div className="row">
         <h2>Dovršite profil</h2>
         <span className="meta">{done} od {steps.length} gotovo</span>
-        {hasServices && <button type="button" className="link-btn" onClick={() => { localStorage.setItem(hiddenKey(p.userId), '1'); setHidden(true) }}>Sakrij popis</button>}
       </div>
       <ul>
         {steps.map(x => {

@@ -22,7 +22,7 @@ import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Loading, Meta, Notice,
   s, Skeleton, SearchField, Tag,
 } from '../ui'
-import { isSetupDone, ProfileSetup, useSetupHidden } from '../ProfileSetup'
+import { isSetupDone, ProfileSetup } from '../ProfileSetup'
 import { usePullToRefresh } from '../refresh'
 import { useVerification, VerificationCard } from './VerificationScreen'
 
@@ -329,15 +329,13 @@ export function MyProfileScreen() {
   const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
   const pull = usePullToRefresh(() => qc.invalidateQueries({ queryKey: ['contractor', 'me'] }))
   const { data: p } = profile
-  const verification = useVerification().data
-  const { hidden, hide } = useSetupHidden(p?.userId)
+  const { data: verification, isLoading: waiting } = useVerification()
   // Dok se stanje ne pročita ne prikazuje se ni popis ni kartica provjere, da zaslon ne poskoči.
-  const showSetup = p && verification !== undefined && !isSetupDone(p, verification) && (hidden === false || p.services.length === 0)
-  const waiting = hidden === undefined
+  const showSetup = p && verification !== undefined && !isSetupDone(p, verification)
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       {...pull}>
-      {!p || waiting ? null : showSetup ? <ProfileSetup p={p} verification={verification} onHide={hide} /> : <VerificationCard verified={p.isVerified} />}
+      {!p || waiting ? null : showSetup ? <ProfileSetup p={p} verification={verification} /> : <VerificationCard verified={p.isVerified} />}
       <View style={s.row}><Meta style={{ flexShrink: 1 }}>Ovako klijenti vide vaš profil.</Meta><Button small title="Uredi profil" onPress={() => nav.navigate('EditProfile')} /></View>
       {profile.isLoading ? <Loading /> : profile.data ? <ProfileView p={profile.data} own /> : <Notice text="Profil nije pronađen." />}
     </ScrollView>
