@@ -74,6 +74,10 @@ namespace ERez.Api.Data.Migrations
                     b.Property<int>("ServiceCategoryId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("OtherService")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<decimal?>("PriceFrom")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");
@@ -182,6 +186,10 @@ namespace ERez.Api.Data.Migrations
 
                     b.Property<bool>("IsDirect")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("OtherService")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
 
                     b.Property<string>("PaymentMethod")
                         .IsRequired()

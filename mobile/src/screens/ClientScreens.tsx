@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Alert, FlatList, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { usePreventRemove } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, eur, offersText, paymentLabel, paymentText, post, ratingText, statusLabel, timeAgo, urgencyLabel,
-  type Category, type ContractorProfile, type Job, type Offer, type PaymentMethod, type Urgency,
+  api, eur, offersText, OTHER_MAX, OTHER_SERVICE, paymentText, post, ratingText, statusLabel, timeAgo, urgencyLabel,
+  type Category, type ContractorProfile, type Job, type Offer, type Urgency,
 } from '../api'
 import { useAuth } from '../auth'
 import { cities, type City } from '../city'
 import { EditJobBox } from '../EditJobBox'
 import { successHaptic } from '../haptics'
-import { Icon, ServiceIcon } from '../icons'
+import { Icon, ServiceIcon, serviceStyle } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, uploadPhoto } from '../photos'
 import {
@@ -105,30 +106,39 @@ export function NewJobScreen({ target }: { target?: { profileId: number; name: s
   const offered = target ? profile.data?.services.map(x => x.categoryId) ?? [] : null
   const [picked, setCategoryId] = useState<number | null>(null)
   const categoryId = offered?.length === 1 ? offered[0] : picked
+  const isOther = categoryId === OTHER_SERVICE
+  const [typedOther, setOther] = useState<string | null>(null)
+  const other = typedOther ?? profile.data?.services.find(x => x.categoryId === OTHER_SERVICE)?.otherService ?? ''
+  const first = offered?.length === 1 && !isOther ? 1 : 0 // majstor nudi jednu uslugu, pa nema što birati
+  const [reached, setStep] = useState(0)
+  const step = Math.max(reached, first)
+  const [created, setCreated] = useState<Job | null>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [address, setAddress] = useState('')
   const [urgency, setUrgency] = useState<Urgency>('ThisWeek')
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash')
   const [photos, setPhotos] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const range = usePriceRange(categoryId ?? undefined, city ?? undefined)
 
+  useEffect(() => { if (created) nav.replace('JobOffers', { jobId: created.id, title: created.title }) }, [created, nav])
+
   async function submit() {
     setError(''); setBusy(true)
     try {
-      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address, contractorProfileId: target?.profileId ?? null })
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod: 'Cash', address, contractorProfileId: target?.profileId ?? null, otherService: isOther ? other : null })
       // Zahtjev je već objavljen; ako slanje slike ne uspije, klijent je može dodati na stranici zahtjeva.
       let photoError = ''
       for (const uri of photos) {
         try { await uploadPhoto(job.id, uri) } catch (e) { photoError = (e as Error).message }
       }
       await qc.invalidateQueries({ queryKey: ['jobs'] })
-      setTitle(''); setDescription(''); setAddress(''); setCategoryId(null); setPhotos([]); setOtherCity(null)
       if (photoError) Alert.alert(target ? 'Zahtjev je poslan' : 'Zahtjev je objavljen', `Fotografija nije poslana: ${photoError}`)
-      if (target) nav.replace('JobOffers', { jobId: job.id, title: job.title })
-      else nav.navigate('JobOffers', { jobId: job.id, title: job.title })
+      if (target) { setCreated(job); return }
+      setTitle(''); setDescription(''); setAddress(''); setCategoryId(null); setPhotos([]); setOtherCity(null); setOther(null); setUrgency('ThisWeek')
+      setStep(0)
+      nav.navigate('JobOffers', { jobId: job.id, title: job.title })
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -136,52 +146,112 @@ export function NewJobScreen({ target }: { target?: { profileId: number; name: s
     }
   }
 
+  const service = categories.data?.find(c => c.id === categoryId)?.name ?? ''
+  const shown = categories.data?.filter(c => !offered || offered.includes(c.id)) ?? []
+  function back() {
+    if (busy) return
+    setError(''); setStep(step - 1)
+  }
+  // Zahtjev jednom majstoru je zaseban zaslon: povlačenje i tipka za natrag vraćaju korak, a upisano ostaje.
+  usePreventRemove(!!target && step > first && !created, () => back())
+  function next() {
+    if (step === 0 && !other.trim()) { setError('Upišite koja vam usluga treba.'); return }
+    if (step === 1 && (!title.trim() || !description.trim())) { setError('Upišite naslov i opis.'); return }
+    if (step === 2 && !address.trim()) { setError('Upišite ulicu i kućni broj.'); return }
+    setError(''); setStep(step + 1)
+  }
+  const line = (label: string, value: string, to: number) => (
+    <View style={[s.row, { paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border }]}>
+      <View style={{ flex: 1, gap: 1 }}><Meta>{label}</Meta><Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>{value}</Text></View>
+      {to ? <LinkButton title="Promijeni" onPress={() => setStep(to)} /> : null}
+    </View>
+  )
   return (
     <View style={s.screen}>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-      {error ? <Notice text={error} /> : null}
-      {target ? <Card><Text style={s.body}>Zahtjev vidi samo <Text style={{ fontWeight: '700' }}>{target.name}</Text>.</Text></Card> : null}
-      {profile.error ? <Notice text="Majstor više nije dostupan." /> : null}
-      <Text style={s.label}>Vrsta usluge</Text>
-      <View style={s.wrap}>
-        {categories.data?.filter(c => !offered || offered.includes(c.id)).map(c => {
-          const on = categoryId === c.id
-          return (
-            <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategoryId(c.id)}
-              style={{ flexGrow: 1, flexBasis: '30%', height: 104, borderRadius: 16, padding: 8, gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.accentSoft : '#fff', borderWidth: 2, borderColor: on ? colors.accent : 'transparent' }}>
-              <ServiceIcon name={c.name} size={44} />
-              <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: on ? colors.accent : colors.text }}>{c.name.replace(' namještaja', '')}</Text>
-            </Pressable>
-          )
-        })}
-      </View>
-      <Field label="Naslov" value={title} onChangeText={setTitle} maxLength={150} placeholder="npr. Curi slavina u kuhinji" />
-      <Field label="Opis" value={description} onChangeText={setDescription} maxLength={2000} multiline placeholder="Što se dogodilo, koliko je staro, ima li materijala" />
-      <Text style={s.label}>Fotografije kvara (nije obavezno, najviše {MAX_PHOTOS})</Text>
-      <LocalPhotos uris={photos} onRemove={uri => setPhotos(photos.filter(x => x !== uri))} />
-      <PhotoButtons count={photos.length} onAdd={uris => setPhotos(list => [...list, ...uris].slice(0, MAX_PHOTOS))} />
-      <Meta>{target ? 'Vidi ih samo majstor kojem šaljete zahtjev.' : 'Vide ih svi majstori dok je zahtjev otvoren.'} Pazite da se na slici ne vide osobni podaci.</Meta>
-      <Text style={s.label}>Grad</Text>
-      <Segments value={city ?? cities[0]} onChange={setOtherCity} items={cities.map(c => [c, c])} />
-      <Field label="Ulica i kućni broj" value={address} onChangeText={setAddress} maxLength={200} autoComplete="street-address" textContentType="fullStreetAddress" placeholder="npr. Ulica slobode 5, 2. kat" />
-      <Meta>Vidi je samo majstor čiju ponudu prihvatite. Ostali vide samo grad.</Meta>
-      <Text style={s.label}>Kada vam odgovara</Text>
-      <View style={s.wrap}>
-        {(Object.keys(urgencyLabel) as Urgency[]).map(u => <Chip key={u} title={urgencyLabel[u]} on={urgency === u} onPress={() => setUrgency(u)} />)}
-      </View>
-      <Text style={s.label}>Način plaćanja</Text>
-      <View style={s.wrap}>
-        {(Object.keys(paymentLabel) as PaymentMethod[]).map(p => <Chip key={p} title={paymentLabel[p]} on={paymentMethod === p} onPress={() => setPaymentMethod(p)} />)}
-      </View>
-      <Meta>Zasad je moguće samo plaćanje gotovinom. Majstor to vidi uz vaš zahtjev.</Meta>
-      {categoryId ? <Card><PriceRangeBox range={range.isLoading ? undefined : range.data} /></Card> : null}
-    </ScrollView>
-    <View style={{ padding: 12, paddingHorizontal: 16, paddingBottom: target ? Math.max(insets.bottom, 12) : 12, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Button title={busy ? 'Slanje…' : target ? 'Pošalji zahtjev' : 'Objavi zahtjev'} primary disabled={busy || !categoryId || !title.trim() || !description.trim() || !address.trim() || !city} onPress={submit} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, height: 40 }}>
+      {step > first && !target ? <Pressable accessibilityRole="button" accessibilityLabel="Prethodni korak" onPress={back} style={{ width: 40, height: 40, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" color={colors.accent} size={24} width={2.4} /></Pressable> : null}
+      <View accessible accessibilityLabel={`Korak ${step - first + 1} od ${4 - first}`} style={{ flex: 1, flexDirection: 'row', gap: 6 }}>{[0, 1, 2, 3].filter(i => i >= first).map(i => <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= step ? colors.text : colors.borderStrong }} />)}</View>
     </View>
+    {target ? <Meta style={{ paddingHorizontal: 16, paddingBottom: 6 }}>Zahtjev vidi samo {target.name}.</Meta> : null}
+    <ScrollView key={step} style={{ flex: 1 }} contentContainerStyle={[s.content, { paddingTop: 8, gap: 14 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <Text style={s.h1}>{['Što treba popraviti?', 'Opišite kvar', 'Gdje i kada?', target ? 'Provjerite prije slanja' : 'Provjerite prije objave'][step]}</Text>
+      {step === 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          {shown.map(c => {
+            const [icon, bg, fg] = serviceStyle(c.name)
+            return (
+              <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ selected: categoryId === c.id }} onPress={() => { setError(''); setCategoryId(c.id); if (c.id !== OTHER_SERVICE) setStep(1) }}
+                style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', height: 150, borderRadius: 18, padding: 14, justifyContent: 'space-between', borderWidth: 2, borderColor: categoryId === c.id ? colors.accent : bg, backgroundColor: bg, opacity: pressed ? 0.6 : 1 })}>
+                <Icon name={icon} color={fg} size={46} width={1.7} />
+                <Text numberOfLines={2} style={{ fontSize: 17, fontWeight: '700', color: fg }}>{c.name}</Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      ) : null}
+      {step === 0 && isOther ? (
+        <Field label="Koja usluga vam treba" value={other} onChangeText={setOther} maxLength={OTHER_MAX} autoFocus={!other} placeholder="npr. Bravar" returnKeyType="next" onSubmitEditing={next} />
+      ) : null}
+      {step === 1 ? (
+        <>
+          <Field label="Naslov" value={title} onChangeText={setTitle} maxLength={150} placeholder={example[service] ?? 'npr. Škripi kapija'} />
+          <Field label="Opis" value={description} onChangeText={setDescription} maxLength={2000} multiline placeholder="Što se dogodilo, koliko je staro, ima li materijala" />
+          <Text style={s.label}>Slike kvara (nije obavezno, najviše {MAX_PHOTOS})</Text>
+          <LocalPhotos uris={photos} onRemove={uri => setPhotos(photos.filter(x => x !== uri))} />
+          <PhotoButtons count={photos.length} onAdd={uris => setPhotos(list => [...list, ...uris].slice(0, MAX_PHOTOS))} />
+          <Meta>{target ? 'Vidi ih samo majstor kojem šaljete zahtjev.' : 'Vide ih svi majstori dok je zahtjev otvoren.'} Pazite da se na slici ne vide osobni podaci.</Meta>
+        </>
+      ) : null}
+      {step === 2 ? (
+        <>
+          <Text style={s.label}>Grad</Text>
+          <Segments value={city ?? cities[0]} onChange={setOtherCity} items={cities.map(c => [c, c])} />
+          <Field label="Ulica i kućni broj" value={address} onChangeText={setAddress} maxLength={200} autoComplete="street-address" textContentType="fullStreetAddress" placeholder="npr. Ulica slobode 5, 2. kat" />
+          <Meta style={{ marginTop: -6 }}>Vidi je samo majstor čiju ponudu prihvatite. Ostali vide samo grad.</Meta>
+          <Text style={s.label}>Kada vam odgovara</Text>
+          <View style={{ gap: 8 }}>
+            {(Object.keys(urgencyLabel) as Urgency[]).map(u => {
+              const on = urgency === u
+              return (
+                <Pressable key={u} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setUrgency(u)}
+                  style={{ flexDirection: 'row', alignItems: 'center', minHeight: 62, paddingHorizontal: 16, borderRadius: 14, borderWidth: 2, borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.accentSoft : '#fff' }}>
+                  <View style={{ flex: 1 }}><Text style={{ fontSize: 16, fontWeight: '700', color: on ? colors.accent : colors.text }}>{urgencyLabel[u]}</Text><Meta>{urgencyHint[u]}</Meta></View>
+                  {on ? <Icon name="check" color={colors.accent} size={24} /> : null}
+                </Pressable>
+              )
+            })}
+          </View>
+        </>
+      ) : null}
+      {step === 3 ? (
+        <>
+          <Card>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><ServiceIcon name={service} size={50} /><View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{title}</Text><Meta>{isOther ? `${service}: ${other.trim()}` : service}</Meta></View></View>
+            <Text style={s.body}>{description}</Text>
+            <LocalPhotos uris={photos} onRemove={uri => setPhotos(photos.filter(x => x !== uri))} />
+            <LinkButton title="Uredi opis i slike" onPress={() => setStep(1)} />
+            <View>
+              {line('Adresa', `${address}, ${city}`, 2)}
+              {line('Kada', urgencyLabel[urgency], 2)}
+              {line('Plaćanje', 'Gotovinom, izravno majstoru', 0)}
+            </View>
+          </Card>
+          <Card><PriceRangeBox range={range.isLoading ? undefined : range.data} /></Card>
+        </>
+      ) : null}
+      {profile.error ? <Notice text="Majstor više nije dostupan." /> : null}
+      {error ? <Notice text={error} /> : null}
+    </ScrollView>
+    {step || isOther ? <View style={{ padding: 12, paddingHorizontal: 16, paddingBottom: target ? Math.max(insets.bottom, 12) : 12, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Button title={step < 3 ? 'Dalje' : busy ? 'Slanje…' : target ? 'Pošalji zahtjev' : 'Objavi zahtjev'} primary disabled={busy} onPress={step < 3 ? next : submit} />
+    </View> : null}
     </View>
   )
 }
+
+/** Primjer naslova uz odabranu uslugu. */
+const example: Record<string, string> = { 'Vodoinstalater': 'npr. Curi slavina u kuhinji', 'Električar': 'npr. Ne radi utičnica u sobi', 'Stolar': 'npr. Vrata zapinju o pod', 'Ličilac': 'npr. Bojenje dnevnog boravka', 'Montaža namještaja': 'npr. Sastavljanje ormara' }
+const urgencyHint: Record<Urgency, string> = { Urgent: 'Treba što prije, npr. curi voda', ThisWeek: 'Može pričekati nekoliko dana', Flexible: 'Termin ćemo dogovoriti' }
 
 type OffersProps = NativeStackScreenProps<RootStackParamList, 'JobOffers'>
 

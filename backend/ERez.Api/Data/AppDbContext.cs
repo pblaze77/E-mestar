@@ -107,6 +107,7 @@ public class AppDbContext : DbContext
         {
             e.HasKey(s => new { s.ContractorProfileId, s.ServiceCategoryId });
             e.Property(s => s.PriceFrom).HasPrecision(10, 2);
+            e.Property(s => s.OtherService).HasMaxLength(ServiceCategory.OtherMaxLength);
         });
 
         b.Entity<JobRequest>(e =>
@@ -118,6 +119,7 @@ public class AppDbContext : DbContext
             e.HasOne(j => j.DirectContractor).WithMany()
                 .HasForeignKey(j => j.DirectContractorId).OnDelete(DeleteBehavior.SetNull);
             e.Property(j => j.Title).HasMaxLength(150);
+            e.Property(j => j.OtherService).HasMaxLength(ServiceCategory.OtherMaxLength);
             e.Property(j => j.Description).HasMaxLength(2000);
             e.Property(j => j.City).HasMaxLength(100);
             e.Property(j => j.CancelReason).HasMaxLength(500);

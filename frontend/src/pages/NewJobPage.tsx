@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, paymentLabel, post, urgencyLabel, type Category, type ContractorProfile, type Job, type PaymentMethod, type Urgency } from '../api'
+import { api, OTHER_MAX, OTHER_SERVICE, paymentLabel, post, urgencyLabel, type Category, type ContractorProfile, type Job, type PaymentMethod, type Urgency } from '../api'
 import { cities, type City } from '../city'
 import { useAuth } from '../useAuth'
 import { MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
@@ -21,6 +21,8 @@ export default function NewJobPage() {
   const [picked, setCategoryId] = useState<number | null>(preselected || null)
   const offered = targetId ? target.data?.services.map(s => s.categoryId) ?? [] : null
   const categoryId = !offered ? picked : offered.length === 1 ? offered[0] : picked && offered.includes(picked) ? picked : null
+  const [typedOther, setOther] = useState<string | null>(null)
+  const other = typedOther ?? target.data?.services.find(s => s.categoryId === OTHER_SERVICE)?.otherService ?? ''
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [address, setAddress] = useState('')
@@ -44,9 +46,10 @@ export default function NewJobPage() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!categoryId) { setError('Odaberite vrstu usluge.'); return }
+    if (categoryId === OTHER_SERVICE && !other.trim()) { setError('Upišite koja vam usluga treba.'); return }
     setBusy(true); setError('')
     try {
-      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address, contractorProfileId: targetId ? Number(targetId) : null })
+      const job = await post<Job>('/jobs', { serviceCategoryId: categoryId, title, description, city, urgency, paymentMethod, address, contractorProfileId: targetId ? Number(targetId) : null, otherService: categoryId === OTHER_SERVICE ? other : null })
       // Zahtjev je već objavljen, pa neuspjelo slanje slike ne smije vratiti korisnika na obrazac.
       let photoError = ''
       for (const photo of photos) {
@@ -76,6 +79,11 @@ export default function NewJobPage() {
             ))}
           </div>
         </div>
+        {categoryId === OTHER_SERVICE && (
+          <label className="field">Koja usluga vam treba
+            <input required maxLength={OTHER_MAX} value={other} onChange={e => setOther(e.target.value)} placeholder="npr. Bravar" />
+          </label>
+        )}
         <label className="field">Naslov
           <input required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} placeholder="npr. Curi slavina u kuhinji" />
         </label>

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, businessTypeLabel, dateHr, days, getOptional, post, put, todayIso, unitLabel,
+  api, businessTypeLabel, dateHr, days, getOptional, OTHER_MAX, OTHER_SERVICE, post, put, todayIso, unitLabel,
   type BusinessType, type Category, type ContractorProfile, type PriceUnit, type Verification,
 } from '../api'
 import { ProfileView } from './ContractorProfilePage'
@@ -35,6 +35,7 @@ function ProfileForm({ profile }: { profile: ContractorProfile }) {
   const [area, setArea] = useState(profile.serviceArea)
   const [prices, setPrices] = useState<Record<number, string>>(() =>
     Object.fromEntries(profile.services.map(s => [s.categoryId, s.priceFrom?.toString() ?? ''])))
+  const [other, setOther] = useState(profile.services.find(s => s.categoryId === OTHER_SERVICE)?.otherService ?? '')
   const [workDays, setWorkDays] = useState(profile.workDays)
   const [urgent, setUrgent] = useState(profile.acceptsUrgent)
   const [awayUntil, setAwayUntil] = useState(profile.unavailableUntil ?? '')
@@ -57,7 +58,7 @@ function ProfileForm({ profile }: { profile: ContractorProfile }) {
     try {
       await put('/contractors/me', {
         bio, yearsOfExperience: years, serviceArea: area,
-        services: Object.entries(prices).map(([id, p]) => ({ categoryId: Number(id), priceFrom: p ? Number(p) : null })),
+        services: Object.entries(prices).map(([id, p]) => ({ categoryId: Number(id), priceFrom: p ? Number(p) : null, otherService: Number(id) === OTHER_SERVICE ? other : null })),
         workDays, acceptsUrgent: urgent, unavailableUntil: awayUntil || null,
         priceList: rows.filter(r => r.name.trim() || r.price)
           .map(r => ({ categoryId: r.categoryId, name: r.name, unit: r.unit, price: Number(r.price) })),
@@ -89,6 +90,11 @@ function ProfileForm({ profile }: { profile: ContractorProfile }) {
                     style={{ width: 120, height: 38, borderRadius: 10, border: '1px solid var(--border-strong)', padding: '0 10px' }} />
                 </div>
               ))}
+              {OTHER_SERVICE in prices && (
+                <label className="field">Što radite pod „Ostalo”
+                  <input required pattern=".*\S.*" title="Upišite uslugu" maxLength={OTHER_MAX} value={other} onChange={e => setOther(e.target.value)} placeholder="npr. Bravar" />
+                </label>
+              )}
             </div>
           </div>
 

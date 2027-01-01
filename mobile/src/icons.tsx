@@ -45,8 +45,10 @@ export const services = {
   'Ličilac': ['roller', '#f8e2ea', '#962a53'], 'Montaža namještaja': ['cabinet', '#e7e6f6', '#4d4689'],
 } satisfies Record<string, [IconName, string, string]>
 export const other: [IconName, string, string] = ['toolbox', '#e9ecef', '#48505c']
+export const serviceStyle = (name: string) => (services as Record<string, [IconName, string, string]>)[name] ?? other
+
 export function ServiceIcon({ name, size = 46 }: { name: string; size?: number }) {
-  const [icon, bg, fg] = (services as Record<string, [IconName, string, string]>)[name] ?? other
+  const [icon, bg, fg] = serviceStyle(name)
   return (
     <View accessible accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} color={fg} size={size * 0.54} />

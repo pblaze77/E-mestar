@@ -52,15 +52,15 @@ public class ProfileService
 
         // Postojeće usluge mijenjaju se na mjestu jer je ključ (profil, kategorija) složen;
         // brisanje i ponovno dodavanje istog ključa EF ne bi mogao pratiti.
-        var wanted = req.Services.DistinctBy(s => s.CategoryId).ToDictionary(s => s.CategoryId, s => s.PriceFrom);
+        var wanted = req.Services.DistinctBy(s => s.CategoryId).ToDictionary(s => s.CategoryId);
         p.Services.RemoveAll(s => !wanted.ContainsKey(s.ServiceCategoryId));
-        foreach (var (categoryId, priceFrom) in wanted)
+        foreach (var (categoryId, service) in wanted)
         {
             var existing = p.Services.FirstOrDefault(s => s.ServiceCategoryId == categoryId);
             if (existing is null)
-                p.Services.Add(new ContractorService { ServiceCategoryId = categoryId, PriceFrom = priceFrom });
-            else
-                existing.PriceFrom = priceFrom;
+                p.Services.Add(existing = new ContractorService { ServiceCategoryId = categoryId });
+            existing.PriceFrom = service.PriceFrom;
+            existing.OtherService = ServiceCategory.CleanOther(categoryId, service.OtherService);
         }
 
         if (priceList is not null)

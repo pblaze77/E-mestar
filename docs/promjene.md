@@ -1,6 +1,6 @@
 # Sažetak promjena
 
-Stanje: 25. prosinca 2026.
+Stanje: 1. siječnja 2027.
 
 Projekt je prebačen s .NET 8 na .NET 10, a web aplikacija na Vite 8 i React Router 7. Nova su dva
 ponašanja: dugi se popisi učitavaju u dijelovima, a mobilna aplikacija sama obnavlja istekli token pri prikazu
@@ -35,6 +35,7 @@ fotografija. Svi testovi prolaze.
 
 ## Web aplikacija
 
+- Uz uslugu „Ostalo” klijent i majstor upisuju o kojoj je usluzi riječ, a druga strana to vidi (web i mobilna aplikacija).
 - Klijent uz zahtjev upisuje adresu, a majstor uz ponudu dan i sat dolaska (web i mobilna aplikacija). Adresu vidi samo majstor čija je ponuda prihvaćena. Obje strane mogu predložiti drugi termin, koji vrijedi kad ga druga strana prihvati.
 - Majstor dobiva obavijest i e-mail kad se objavi posao za njegovu uslugu u njegovu gradu. E-mail može isključiti u postavkama.
 - Majstor može javno odgovoriti na svaku recenziju, jednim odgovorom koji poslije može urediti ili izbrisati. O novoj recenziji dobiva obavijest u aplikaciji, a klijent o odgovoru.
@@ -64,6 +65,8 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Novi zahtjev podijeljen je u četiri koraka: usluga, opis i slike, mjesto i vrijeme te pregled prije objave.
+- Kartica majstora pokazuje okvirnu cijenu i broj recenzija, a niža je pa ih na zaslon stane više.
 - Prijava ima novi izgled s presjekom kuće, a registracija je podijeljena u tri koraka: uloga, ime, e-mail i lozinka. Povratak na prethodni korak čuva upisano.
 - Kod iz e-maila upisuje se u zasebna polja za svaku znamenku. Prazni popisi objašnjavaju što će se ondje pojaviti i nude idući korak.
 - U razgovoru se uz poruku mogu poslati do tri slike, iz kamere ili galerije. Vide ih samo sudionici razgovora, a web ih prikazuje bez mogućnosti slanja.
@@ -95,8 +98,8 @@ fotografija. Svi testovi prolaze.
 
 | Provjera | Rezultat |
 |---|---|
-| Backend testovi | 167 od 167 |
-| Prihvatni testovi (Playwright) | 41 od 41 |
+| Backend testovi | 173 od 173 |
+| Prihvatni testovi (Playwright) | 42 od 42 |
 | Web: lint i build | bez grešaka i upozorenja |
 | Mobilna aplikacija: provjera tipova | bez grešaka |
 | CI na GitHubu | sva četiri posla prolaze |

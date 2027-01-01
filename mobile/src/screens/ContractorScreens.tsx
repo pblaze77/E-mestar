@@ -4,13 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, dateHr, eur, offersText, paymentText, plural, post, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
+  api, dateHr, eur, offersText, OTHER_SERVICE, paymentText, plural, post, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
   type Category, type ContractorProfile, type Job,
 } from '../api'
 import { useAuth } from '../auth'
 import { cities, inCity, type City } from '../city'
 import { successHaptic } from '../haptics'
-import { ServiceIcon } from '../icons'
+import { Icon, ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { Pagination } from '../Pagination'
 import { useDebounced, usePages } from '../paging'
@@ -81,24 +81,36 @@ export function ContractorsScreen() {
         action={filtered ? 'Ukloni filtre' : undefined} onPress={() => { setNameInput(''); setCategoryId(null); setToday(false); setUrgent(false); setVerifiedOnly(false) }} /> : undefined}
       renderItem={({ item: p }) => (
         <Pressable onPress={() => nav.navigate('ContractorProfile', { profileId: p.id, name: p.fullName })}>
-          <Card>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <Avatar name={p.fullName} photoId={p.photoId} />
-              <View style={{ flex: 1 }}>
-                <View style={s.row}><Text style={s.h3}>{p.fullName}</Text><Text style={{ fontSize: 16, fontWeight: '700' }}>{p.averageRating ? ratingText(p.averageRating) : ''}</Text></View>
-                <Meta>{p.services.map(x => x.category).join(', ')}</Meta>
-              </View>
-            </View>
-            <View style={s.wrap}>
-              {p.isVerified && <Tag tone="ok">Provjeren</Tag>}
-              <AvailabilityTag p={p} />
-              {p.acceptsUrgent && <Tag tone="warn">Hitno</Tag>}
-            </View>
-            <Meta>{p.serviceArea}</Meta>
-          </Card>
+          <ContractorCard p={p} categoryId={categoryId} />
         </Pressable>
       )}
     />
+  )
+}
+
+/** Kartica u pretrazi: cijena je za odabranu uslugu, a bez odabira najniža od svih. */
+function ContractorCard({ p, categoryId }: { p: ContractorProfile; categoryId: number | null }) {
+  const prices = p.services.filter(x => categoryId === null || x.categoryId === categoryId).flatMap(x => x.priceFrom ?? [])
+  const free = p.isAvailableToday ? 'Dostupan danas' : p.nextAvailableDay ? `Od ${Number(p.nextAvailableDay.slice(8))}. ${Number(p.nextAvailableDay.slice(5, 7))}.` : ''
+  return (
+    <View style={[s.card, { flexDirection: 'row', gap: 14, padding: 14 }]}>
+      <Avatar name={p.fullName} photoId={p.photoId} size={56} />
+      <View style={{ flex: 1, gap: 3 }}>
+        <View style={s.row}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
+            <Text numberOfLines={1} style={[s.h3, { flexShrink: 1 }]}>{p.fullName}</Text>
+            {p.isVerified ? <View accessible accessibilityLabel="Provjeren"><Icon name="check" color={colors.ok} size={19} width={2.3} /></View> : null}
+          </View>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>{prices.length ? <><Text style={{ fontSize: 14, fontWeight: '500', color: colors.muted }}>od </Text>{eur(Math.min(...prices))}</> : <Text style={{ fontSize: 14, fontWeight: '500', color: colors.muted }}>po dogovoru</Text>}</Text>
+        </View>
+        {p.services.length ? <Text numberOfLines={2} style={s.meta}>{p.services.map(x => x.otherService ?? x.category).join(', ')}</Text> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 3 }}>
+          {p.averageRating ? <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>{ratingText(p.averageRating)} <Text style={{ fontWeight: '400', color: colors.muted }}>({p.reviewCount})</Text></Text> : <Meta>Novi majstor</Meta>}
+          {free ? <Text style={{ fontSize: 14, fontWeight: '600', color: p.isAvailableToday ? colors.ok : colors.muted }}>{free}</Text> : null}
+          {p.acceptsUrgent ? <Text style={{ fontSize: 14, fontWeight: '600', color: colors.warn }}>Hitno</Text> : null}
+        </View>
+      </View>
+    </View>
   )
 }
 
@@ -232,7 +244,7 @@ export function BrowseJobsScreen() {
     <Card>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <ServiceIcon name={j.serviceCategory} size={50} />
-        <View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{j.title}</Text><Meta>{j.city}, {timeAgo(j.createdAt)}</Meta></View>
+        <View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{j.title}</Text>{j.serviceCategoryId === OTHER_SERVICE ? <Text style={s.body}>{j.serviceCategory}</Text> : null}<Meta>{j.city}, {timeAgo(j.createdAt)}</Meta></View>
         <View style={{ gap: 4, alignItems: 'flex-end' }}>{j.isDirect && <Tag tone="ok">Samo vama</Tag>}{j.urgency === 'Urgent' && <Tag tone="warn">Hitno</Tag>}</View>
       </View>
       <Text style={s.body}>{j.description}</Text>

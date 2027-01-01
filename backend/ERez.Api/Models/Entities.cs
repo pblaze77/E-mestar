@@ -124,6 +124,14 @@ public class RefreshToken
 
 public class ServiceCategory
 {
+    /// <summary>„Ostalo”: uz njega klijent i majstor upisuju o kojoj je usluzi riječ.</summary>
+    public const int OtherId = 6;
+    public const int OtherMaxLength = 60;
+
+    /// <summary>Upisani naziv usluge; vrijedi samo uz „Ostalo”.</summary>
+    public static string? CleanOther(int categoryId, string? text) =>
+        categoryId != OtherId || string.IsNullOrWhiteSpace(text) ? null : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
 
@@ -191,6 +199,8 @@ public class ContractorService
     public int ServiceCategoryId { get; set; }
     public ServiceCategory ServiceCategory { get; set; } = null!;
     public decimal? PriceFrom { get; set; }
+    /// <summary>Uz „Ostalo”: što majstor radi, npr. „Bravar”.</summary>
+    public string? OtherService { get; set; }
 }
 
 public class JobRequest
@@ -200,6 +210,8 @@ public class JobRequest
     public User Client { get; set; } = null!;
     public int ServiceCategoryId { get; set; }
     public ServiceCategory ServiceCategory { get; set; } = null!;
+    /// <summary>Uz „Ostalo”: što klijentu treba, npr. „Bravar”.</summary>
+    public string? OtherService { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;

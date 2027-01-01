@@ -75,7 +75,8 @@ public record CreateJobRequest(
     [EnumDataType(typeof(Urgency), ErrorMessage = "Nepostojeća hitnost.")] Urgency Urgency,
     [EnumDataType(typeof(PaymentMethod), ErrorMessage = "Nepostojeći način plaćanja.")] PaymentMethod PaymentMethod = PaymentMethod.Cash,
     [MaxLength(200)] string? Address = null,
-    int? ContractorProfileId = null);
+    int? ContractorProfileId = null,
+    [MaxLength(Models.ServiceCategory.OtherMaxLength)] string? OtherService = null);
 
 /// <summary>Izmjena otvorenog zahtjeva. Vrsta usluge i grad se ne mijenjaju jer su prema njima majstori već obaviješteni.</summary>
 public record UpdateJobRequest(
@@ -136,7 +137,8 @@ public record ConversationDto(
 
 public record UnreadDto(int Count);
 
-public record ContractorServiceDto(int CategoryId, string Category, decimal? PriceFrom);
+/// <summary>Category uz „Ostalo” sadrži i upisanu uslugu („Ostalo: Bravar”), a OtherService samo nju, za uređivanje.</summary>
+public record ContractorServiceDto(int CategoryId, string Category, decimal? PriceFrom, string? OtherService);
 
 public record ReviewDto(int Id, string ClientName, int Rating, string Comment, DateTime CreatedAt, string? Reply);
 
@@ -164,7 +166,8 @@ public record UpdateProfileRequest(
 
 public record ContractorServiceInput(
     int CategoryId,
-    [Range(0d, 100000d, ErrorMessage = "Okvirna cijena mora biti između 0 i 100000 €.")] decimal? PriceFrom);
+    [Range(0d, 100000d, ErrorMessage = "Okvirna cijena mora biti između 0 i 100000 €.")] decimal? PriceFrom,
+    [MaxLength(Models.ServiceCategory.OtherMaxLength)] string? OtherService = null);
 
 public record PriceListItemInput(
     [Required] int CategoryId,

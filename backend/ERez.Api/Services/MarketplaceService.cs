@@ -43,6 +43,7 @@ public class MarketplaceService
             DirectContractorId = directId,
             ClientId = clientId,
             ServiceCategoryId = req.ServiceCategoryId,
+            OtherService = ServiceCategory.CleanOther(req.ServiceCategoryId, req.OtherService),
             Title = req.Title.Trim(),
             Description = req.Description.Trim(),
             City = req.City.Trim(),

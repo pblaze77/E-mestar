@@ -205,7 +205,8 @@ public class JobsController : ApiControllerBase
         await _db.Offers.Where(o => o.ContractorId == CurrentUserId)
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new MyOfferDto(
-                o.Id, o.JobRequestId, o.JobRequest.Title, o.JobRequest.Description, o.JobRequest.ServiceCategory.Name, o.JobRequest.City,
+                o.Id, o.JobRequestId, o.JobRequest.Title, o.JobRequest.Description,
+                o.JobRequest.OtherService == null ? o.JobRequest.ServiceCategory.Name : o.JobRequest.ServiceCategory.Name + ": " + o.JobRequest.OtherService, o.JobRequest.City,
                 o.JobRequest.PaymentMethod, o.JobRequest.Status, o.JobRequest.ClientId, o.JobRequest.Client.FirstName + " " + o.JobRequest.Client.LastName,
                 o.Price, o.Note, o.Status, o.CreatedAt, o.JobRequest.CancelReason,
                 o.JobRequest.Photos.OrderBy(p => p.Id).Select(p => p.Id).ToList(), o.VisitAt,
@@ -265,7 +266,7 @@ public class JobsController : ApiControllerBase
 
     private IQueryable<JobDto> Project(IQueryable<JobRequest> q) => q.Select(j => new JobDto(
         j.Id, j.Title, j.Description, j.City, j.Urgency, j.PaymentMethod, j.Status,
-        j.ServiceCategoryId, j.ServiceCategory.Name, j.ClientId,
+        j.ServiceCategoryId, j.OtherService == null ? j.ServiceCategory.Name : j.ServiceCategory.Name + ": " + j.OtherService, j.ClientId,
         j.Client.FirstName + " " + j.Client.LastName, j.CreatedAt,
         j.Offers.Count(o => o.Status != OfferStatus.Withdrawn), j.CancelReason,
         j.Photos.OrderBy(p => p.Id).Select(p => p.Id).ToList(),

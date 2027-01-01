@@ -156,7 +156,8 @@ public class ContractorsController : ApiControllerBase
             reviews.Count == 0 ? null : Math.Round(reviews.Average(r => r.Rating), 1),
             reviews.Count,
             p.Services.OrderBy(s => s.ServiceCategoryId)
-                .Select(s => new ContractorServiceDto(s.ServiceCategoryId, s.ServiceCategory.Name, s.PriceFrom)).ToList(),
+                .Select(s => new ContractorServiceDto(s.ServiceCategoryId,
+                    s.OtherService == null ? s.ServiceCategory.Name : s.ServiceCategory.Name + ": " + s.OtherService, s.PriceFrom, s.OtherService)).ToList(),
             reviews.OrderByDescending(r => r.CreatedAt)
                 .Select(r => new ReviewDto(r.Id, r.Client is null ? Models.Review.AnonymousAuthor : $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt, r.Reply))
                 .ToList(),

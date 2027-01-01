@@ -42,7 +42,7 @@ public class JobAnnouncer
 
         var intro = job.IsDirect ? $"{job.Client.FirstName} vam šalje zahtjev. Ne vide ga drugi majstori." : "Objavljen je novi posao za vašu uslugu.";
         var urgency = job.Urgency switch { Urgency.Urgent => "hitno", Urgency.ThisWeek => "ovaj tjedan", _ => "po dogovoru" };
-        var details = $"{job.ServiceCategory.Name}, {job.City}, {urgency}";
+        var details = $"{job.OtherService ?? job.ServiceCategory.Name}, {job.City}, {urgency}";
         var action = "Otvorite „Poslovi” u aplikaciji E Meštar i pošaljite ponudu" + (job.IsDirect ? " ili odbijte zahtjev." : ".");
         foreach (var r in recipients.Where(r => r.JobEmails))
             Mail(r.Email, $"{(job.IsDirect ? "Zahtjev samo za vas" : "Novi posao")}: {title}", intro, title, details, action);

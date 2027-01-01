@@ -17,6 +17,9 @@ export type PriceUnit = 'Fixed' | 'PerHour' | 'PerSquareMeter' | 'PerPiece'
 export interface User { id: number; email: string; firstName: string; lastName: string; city: string; role: Role; phone: string | null; photoId: string | null; emailConfirmed: boolean; pendingEmail: string | null; jobEmails: boolean }
 export interface AuthResponse { token: string; user: User; expiresAt: string; refreshToken?: string | null }
 export interface Category { id: number; name: string }
+/** Uz uslugu „Ostalo” upisuje se o čemu je riječ. */
+export const OTHER_SERVICE = 6
+export const OTHER_MAX = 60
 export interface Job {
   id: number; title: string; description: string; city: string; urgency: Urgency; paymentMethod: PaymentMethod; status: JobStatus
   serviceCategoryId: number; serviceCategory: string; clientId: number; clientName: string
@@ -49,7 +52,7 @@ export interface Review { id: number; clientName: string; rating: number; commen
 export interface ContractorProfile {
   id: number; userId: number; fullName: string; city: string; bio: string; yearsOfExperience: number
   serviceArea: string; isVerified: boolean; averageRating: number | null; reviewCount: number
-  services: { categoryId: number; category: string; priceFrom: number | null }[]
+  services: { categoryId: number; category: string; priceFrom: number | null; otherService: string | null }[]
   reviews: Review[]
   workDays: number; acceptsUrgent: boolean; unavailableUntil: string | null
   isAvailableToday: boolean; nextAvailableDay: string | null

@@ -639,6 +639,35 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(page.locator('.chat input[type=file]')).toHaveCount(0)
   })
 
+  test('PT-42 uz „Ostalo” majstor i klijent upisuju uslugu, a druga strana je vidi', async ({ page, browser }) => {
+    const contractor = await apiRegister('Contractor', 'Split')
+    await login(page, contractor)
+    await page.goto('/moj-profil')
+    await page.getByRole('button', { name: 'Ostalo', exact: true }).click()
+    await page.getByLabel('Što radite pod „Ostalo”').fill('Bravar')
+    await page.getByRole('button', { name: 'Spremi profil' }).click()
+    await expect(page.getByText('Profil je spremljen.')).toBeVisible()
+    await expect(page.getByText('Ostalo: Bravar').first()).toBeVisible()
+
+    const ana = await openAs(browser, users.ana)
+    const title = unique('Zapinje brava')
+    await ana.page.goto('/zahtjevi/novi')
+    await expect(ana.page.getByLabel('Koja usluga vam treba')).toHaveCount(0)
+    await ana.page.getByRole('button', { name: 'Ostalo', exact: true }).click()
+    await ana.page.getByLabel('Koja usluga vam treba').fill('Zamjena brave')
+    await ana.page.getByLabel('Naslov').fill(title)
+    await ana.page.getByLabel('Opis problema').fill('Ključ se teško okreće.')
+    await ana.page.getByLabel('Lokacija').selectOption('Split')
+    await ana.page.getByLabel('Ulica i kućni broj').fill('Ulica slobode 5')
+    await ana.page.getByRole('button', { name: 'Objavi zahtjev' }).click()
+    await expect(ana.page).toHaveURL(/\/zahtjevi\/\d+$/)
+    await ana.context.close()
+
+    await page.goto('/poslovi')
+    await page.getByLabel('Pretraga').fill(title)
+    await expect(page.locator('article.card', { hasText: title }).getByText('Ostalo: Zamjena brave')).toBeVisible()
+  })
+
   test('PT-08 majstor povlači ponudu, a klijent otkazuje zahtjev', async ({ page, browser }) => {
     const ana = await apiAs(users.ana)
     const title = unique('Zamjena kartuše')

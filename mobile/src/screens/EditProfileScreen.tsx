@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { usePreventRemove, useNavigation } from '@react-navigation/native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, dateHr, dayShort, eur, put, todayIso, unitLabel,
+  api, dateHr, dayShort, eur, OTHER_MAX, OTHER_SERVICE, put, todayIso, unitLabel,
   type Category, type ContractorProfile, type PriceUnit,
 } from '../api'
 import { Calendar } from '../Calendar'
@@ -43,6 +43,7 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
   const [years, setYears] = useState(String(profile.yearsOfExperience))
   const [area, setArea] = useState(profile.serviceArea)
   const [prices, setPrices] = useState<Record<number, string>>(() => Object.fromEntries(profile.services.map(x => [x.categoryId, priceText(x.priceFrom)])))
+  const [other, setOther] = useState(profile.services.find(x => x.categoryId === OTHER_SERVICE)?.otherService ?? '')
   const [workDays, setWorkDays] = useState(profile.workDays)
   const [urgent, setUrgent] = useState(profile.acceptsUrgent)
   // Istekli datum više ne znači ništa, a poslužitelj ga ne bi ni prihvatio.
@@ -55,7 +56,7 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
 
-  const current = JSON.stringify([bio.trim(), years.trim(), area.trim(), prices, workDays, urgent, awayUntil, rows.filter(r => !isEmptyRow(r))])
+  const current = JSON.stringify([bio.trim(), years.trim(), area.trim(), prices, OTHER_SERVICE in prices && other.trim(), workDays, urgent, awayUntil, rows.filter(r => !isEmptyRow(r))])
   const [initial] = useState(current)
   const changed = current !== initial
 
@@ -95,6 +96,7 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
   /** Prva pogreška u obrascu; stavku cjenika s pogreškom ujedno otvara. */
   function validate(): string {
     if (!/^\d+$/.test(years.trim()) || Number(years) > 60) return 'Godine iskustva moraju biti broj od 0 do 60.'
+    if (OTHER_SERVICE in prices && !other.trim()) return 'Upišite što radite pod „Ostalo”.'
     for (const c of offered) {
       if (!prices[c.id].trim()) continue
       const price = parsePrice(prices[c.id])
@@ -117,7 +119,7 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
     try {
       await put('/contractors/me', {
         bio, yearsOfExperience: Number(years), serviceArea: area,
-        services: offered.map(c => ({ categoryId: c.id, priceFrom: parsePrice(prices[c.id]) })),
+        services: offered.map(c => ({ categoryId: c.id, priceFrom: parsePrice(prices[c.id]), otherService: c.id === OTHER_SERVICE ? other : null })),
         workDays, acceptsUrgent: urgent, unavailableUntil: awayUntil || null,
         priceList: rows.filter(r => !isEmptyRow(r)).map(r => ({ categoryId: r.categoryId, name: r.name, unit: r.unit, price: parsePrice(r.price) })),
       })
@@ -153,6 +155,7 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
                 <Text style={[s.h3, { flex: 1 }]}>{c.name}</Text>
                 <Text style={{ width: 24, fontSize: 18, fontWeight: '700', color: colors.accent }}>{on ? '✓' : ''}</Text>
               </Pressable>
+              {on && c.id === OTHER_SERVICE ? <Field label="Što radite" value={other} onChangeText={setOther} maxLength={OTHER_MAX} autoCapitalize="sentences" placeholder="npr. Bravar" /> : null}
               {on ? <Field label="Cijena od (€)" accessibilityLabel={`Cijena od za ${c.name}`} value={prices[c.id]}
                 onChangeText={text => setPrices(p => ({ ...p, [c.id]: text }))} keyboardType="decimal-pad" maxLength={9} placeholder="po dogovoru" /> : null}
             </View>

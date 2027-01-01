@@ -24,6 +24,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-35 | Zahtjev ima adresu, a ponuda termin | klijent prihvati ponudu, majstor predloži drugi termin, a klijent ga potvrdi | majstor adresu vidi tek nakon prihvaćanja, a stari termin vrijedi do potvrde novog |
 | | PT-17 | Majstor nije poslao ponudu, a klijent nije prijavljen | majstor pošalje pitanje, a klijent se poslije prijavi | klijent vidi broj nepročitanih poruka, otvori razgovor i odgovori |
 | | PT-41 | Majstor je iz mobilne aplikacije poslao sliku bez teksta | klijent na webu otvori „Poruke” i razgovor | na popisu piše „Slika”, a u razgovoru se slika vidi i može uvećati; gumba za slanje slika nema |
+| | PT-42 | Majstor i klijent odabiru uslugu „Ostalo” | majstor u profilu upiše „Bravar”, a klijent u zahtjevu „Zamjena brave” | profil pokazuje „Ostalo: Bravar”, a majstor uz posao vidi „Ostalo: Zamjena brave” |
 | Z5 Ocjenjivanje i recenzije | PT-09 | Posao je završen | klijent ostavi ocjenu i komentar | recenzija je na profilu majstora, a obrazac se više ne nudi |
 | | PT-40 | Klijent je ocijenio majstora | majstor otvori obavijest i odgovori na recenziju, a poslije odgovor izbriše | klijent vidi odgovor na svojem zahtjevu i na profilu majstora dok nije izbrisan |
 | Z6 Dostupnost i provjera izvođača | PT-10 | Majstori imaju različite radne dane | klijent filtrira po danu, hitnosti i provjeri | vidi samo majstore koji odgovaraju |
@@ -72,7 +73,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-25. prosinca 2026., lokalno u Dockeru: prolazi svih 41 scenarija.
+1. siječnja 2027., lokalno u Dockeru: prolaze sva 42 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek
