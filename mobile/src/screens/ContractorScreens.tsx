@@ -209,14 +209,14 @@ const servicesHint = 'Javit ćemo vam kad klijent u vašem gradu objavi posao za
 
 /** Poslovi u blizini (majstor): pretraga otvorenih zahtjeva i slanje ponude. */
 export function BrowseJobsScreen() {
-  const { user } = useAuth()
+  const { city: ownCity } = useAuth()
   const qc = useQueryClient()
   const nav = useRootNavigation()
   const [categoryId, setCategoryId] = useState<number | null>(null)
-  const [city, setCity] = useState(user?.city ?? '')
+  const [city, setCity] = useState<City>(ownCity ?? cities[0])
   // Kartica ostaje otvorena, pa grad promijenjen u postavkama treba prenijeti i ovamo.
-  const [home, setHome] = useState(user?.city)
-  if (user && home !== user.city) { setHome(user.city); setCity(user.city) }
+  const [home, setHome] = useState(ownCity)
+  if (ownCity && home !== ownCity) { setHome(ownCity); setCity(ownCity) }
   const [openId, setOpenId] = useState<number | null>(null)
   /** Uz jobId poruka stoji na kartici tog posla, a ne na vrhu popisa. */
   const [msg, setMsg] = useState<{ ok: boolean; text: string; jobId?: number } | null>(null)
@@ -224,7 +224,7 @@ export function BrowseJobsScreen() {
 
   const params = new URLSearchParams()
   if (categoryId) params.set('categoryId', String(categoryId))
-  if (city) params.set('city', city)
+  params.set('city', city)
   const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
   const pull = usePullToRefresh<FlatList<Job>>(() => Promise.all([jobs.refetch(), direct.refetch(), me.refetch()]))
   const me = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
@@ -302,7 +302,7 @@ export function BrowseJobsScreen() {
           {direct.data?.length ? <Text style={s.h2}>Zahtjevi samo za vas ({direct.data.length})</Text> : null}
           {direct.data?.map(j => <View key={j.id}>{card(j)}</View>)}
           {direct.data?.length ? <Text style={[s.h2, { marginTop: 10 }]}>Svi poslovi</Text> : null}
-          <Field label="Mjesto" value={city} onChangeText={setCity} placeholder="npr. Zaprešić" />
+          <Segments items={cities.map((c): [City, string] => [c, c])} value={city} onChange={setCity} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             <Chip title="Sve usluge" on={categoryId === null} onPress={() => setCategoryId(null)} />
             {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}

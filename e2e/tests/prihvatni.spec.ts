@@ -396,13 +396,13 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
   test('PT-05 majstor pronalazi zahtjev po vrsti usluge i lokaciji', async ({ page }) => {
     const ana = await apiAs(users.ana)
     const title = unique('Ne radi utičnica')
-    await createJob(ana, { title, categoryId: category.elektricar, city: 'Velika Gorica' })
+    await createJob(ana, { title, categoryId: category.elektricar, city: 'Zagreb' })
 
     await login(page, users.ivan)
     await page.goto('/poslovi')
     const card = page.locator('article.card', { hasText: title })
 
-    await page.getByLabel('Lokacija').fill('Velika Gorica')
+    await page.getByLabel('Grad').selectOption('Zagreb')
     await page.getByLabel('Vrsta usluge').selectOption({ label: 'Električar' })
     await expect(card).toBeVisible()
 
@@ -410,7 +410,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     await expect(card).toHaveCount(0)
 
     await page.getByLabel('Vrsta usluge').selectOption({ label: 'Električar' })
-    await page.getByLabel('Lokacija').fill('Split')
+    await page.getByLabel('Grad').selectOption('Split')
     await expect(card).toHaveCount(0)
   })
 

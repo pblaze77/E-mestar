@@ -43,6 +43,7 @@ fotografija. Svi testovi prolaze.
 - Kad poslužitelj ne odgovara, prikazuje se „Nema veze s poslužiteljem” umjesto prijave, a stranica se sama otvori kad se veza vrati. Obavijesti uživo spajaju se dok ne uspiju.
 - Prijava drugog računa u drugoj kartici vidi se i u prvoj, a započeta radnja prijašnjeg korisnika ne izvršava se pod novim računom.
 - Upisano u jedan zahtjev ili ponudu ne prelazi na drugi, a dvostruki Enter šalje jednu poruku.
+- Majstor na „Poslovima” bira Zagreb ili Split umjesto upisivanja mjesta (web i mobilna aplikacija).
 - Potvrda o poslanoj ponudi stoji na kartici tog posla (web i mobilna aplikacija).
 - Prijava, registracija i novi zahtjev imaju isti izgled i korake kao mobilna aplikacija. Tipka za natrag u pregledniku vraća jedan korak, a upisano ostaje.
 - Web i mobilna aplikacija imaju vlastitu ikonu: slovo M od zidarskog metra.

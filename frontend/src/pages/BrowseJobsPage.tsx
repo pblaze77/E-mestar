@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, offersText, paymentText, plural, post, timeAgo, urgencyLabel, type Category, type ContractorProfile, type Job } from '../api'
 import { useAuth } from '../useAuth'
+import { cities, type City } from '../city'
 import { Pagination } from '../Pagination'
 import { usePages } from '../paging'
 import { PhotoStrip } from '../PhotoStrip'
@@ -19,10 +20,10 @@ function OfferRangeHint({ job }: { job: Job }) {
 const emptyOffer = { price: '', note: '', visitAt: '' }
 
 export default function BrowseJobsPage() {
-  const { user } = useAuth()
+  const { user, city: ownCity } = useAuth()
   const qc = useQueryClient()
   const [categoryId, setCategoryId] = useState('')
-  const [city, setCity] = useState(user?.city ?? '')
+  const [city, setCity] = useState<City>(ownCity ?? cities[0])
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<number | null>(null)
   const [offer, setOffer] = useState(emptyOffer)
@@ -33,7 +34,7 @@ export default function BrowseJobsPage() {
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
   const params = new URLSearchParams()
   if (categoryId) params.set('categoryId', categoryId)
-  if (city) params.set('city', city)
+  params.set('city', city)
   if (q) params.set('q', q)
   const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
   const shown = jobs.data?.items
@@ -130,7 +131,9 @@ export default function BrowseJobsPage() {
           <option value="">Sve usluge</option>
           {categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <input aria-label="Lokacija" placeholder="Lokacija" value={city} onChange={e => setCity(e.target.value)} style={{ flex: '0 1 200px' }} />
+        <select aria-label="Grad" value={city} onChange={e => setCity(e.target.value as City)}>
+          {cities.map(c => <option key={c}>{c}</option>)}
+        </select>
       </div>
       {jobs.error && <div className="error" role="alert">{(jobs.error as Error).message}</div>}
       {jobs.isLoading && <Skeleton kind="cards" />}

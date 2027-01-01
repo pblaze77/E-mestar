@@ -12,7 +12,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-02 | Postoji račun | prijavi se pogrešnom lozinkom | dobiva poruku o pogrešci i ostaje odjavljen |
 | Z2 Profil izvođača s opisom usluga i cjenikom | PT-03 | Novi majstor nema podataka u profilu | upiše opis, odabere uslugu i doda stavku cjenika | podaci ostaju spremljeni, a klijent ih vidi na javnom profilu i odande može otvoriti obrazac za zahtjev |
 | Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji | PT-04 | Klijent je prijavljen | objavi zahtjev | zahtjev je na njegovu popisu i uz njega stoji uobičajeni raspon cijena |
-| | PT-05 | Postoji zahtjev za električara u Velikoj Gorici | majstor filtrira po usluzi i mjestu | vidi zahtjev samo kad oba filtra odgovaraju |
+| | PT-05 | Postoji zahtjev za električara u Zagrebu | majstor filtrira po usluzi i gradu | vidi zahtjev samo kad oba filtra odgovaraju |
 | | PT-15 | Klijent ima fotografiju kvara s upisanom lokacijom | priloži je uz novi zahtjev | majstor je vidi prije slanja ponude, lokacija je uklonjena, a drugi klijent nema pristup |
 | | PT-36 | Klijent je na profilu majstora | pošalje zahtjev samo tom majstoru, a majstor ga odbije | majstor odmah dobije obavijest, drugi majstor zahtjev vidi tek kad ga klijent objavi svima |
 | | PT-37 | Majstor je u postavkama | isključi e-mail o novim poslovima i spremi | izbor ostaje zapamćen i nakon ponovnog otvaranja |
