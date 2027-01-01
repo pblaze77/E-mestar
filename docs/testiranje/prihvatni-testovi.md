@@ -35,6 +35,7 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-49 | Klijent ima hitan i običan zahtjev | pogleda svoje zahtjeve, pa majstore, i odabere uslugu | samo hitan zahtjev ima oznaku „Hitno”; kartica majstora pokazuje najnižu cijenu, a uz odabranu uslugu cijenu za nju |
 | | PT-50 | Novi klijent i novi majstor nemaju ničega | otvore svoje stranice, a klijent potraži majstora kojeg nema | vide objašnjenje i gumb za sljedeći korak, „Ukloni filtre” vraća popis; dok se popis učitava vide se obrisi, a ne „(0)” |
 | | PT-51 | Klijent je na uskom zaslonu | dodirne sliku u zaglavlju i doda profilnu sliku | otvaraju se Postavke, a nova slika odmah je i u zaglavlju |
+| | PT-62 | Majstor je na uskom zaslonu na „Terminima” | dodirne sliku u zaglavlju, s profila otvori Postavke i vraća se strelicama | traka na dnu ima četiri kartice, a strelice vode na profil pa natrag na „Termine”; na širokom zaslonu strelica nema |
 | Z5 Ocjenjivanje i recenzije | PT-09 | Posao je završen | klijent ostavi ocjenu i komentar | recenzija je na profilu majstora, a obrazac se više ne nudi |
 | | PT-52 | Posao s dvije ponude je u izvršenju | klijent ga označi završenim i ocijeni tipkovnicom, bez komentara | ocjenjivanje je na vrhu, ništa nije unaprijed odabrano i bez ocjene se ne može poslati |
 | | PT-40 | Klijent je ocijenio majstora | majstor otvori obavijest i odgovori na recenziju, a poslije odgovor izbriše | klijent vidi odgovor na svojem zahtjevu i na profilu majstora dok nije izbrisan |
@@ -92,7 +93,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-2. siječnja 2027., lokalno u Dockeru: prolazi sav 61 scenarij.
+2. siječnja 2027., lokalno u Dockeru: prolaze sva 62 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { getAccessToken, type Notification } from './api'
 import { useAuth } from './useAuth'
 import { ConnectedContext } from './useRealtimeConnected'
@@ -53,6 +53,7 @@ function linkFor(n: Notification, role: string | undefined): string | null {
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const userId = user?.id
+  const { pathname, search } = useLocation()
   const qc = useQueryClient()
   const [toasts, setToasts] = useState<Toast[]>([])
   const [connected, setConnected] = useState(false)
@@ -101,7 +102,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             <div key={t.id} className="toast">
               <span>{t.text}</span>
               <div className="toast-actions">
-                {to && <Link to={to} onClick={() => dismiss(t.id)}>Otvori</Link>}
+                {to && <Link to={to} state={{ from: pathname + search }} onClick={() => dismiss(t.id)}>Otvori</Link>}
                 <button className="link-btn" aria-label="Zatvori obavijest" onClick={() => dismiss(t.id)}>×</button>
               </div>
             </div>

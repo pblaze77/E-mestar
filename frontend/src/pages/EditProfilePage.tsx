@@ -13,11 +13,18 @@ import { ProfileView } from './ContractorProfilePage'
 
 interface PriceRow { key: number; categoryId: number; name: string; unit: PriceUnit; price: string }
 
+/** Na uskom zaslonu profil se otvara sa slike u zaglavlju, pa ima strelicu za povratak i Postavke, kao u mobilnoj aplikaciji. */
 export default function EditProfilePage() {
+  const { state } = useLocation() as { state: { from?: string } | null }
+  const [from] = useState(state?.from && !/^\/(postavke|moj-profil)/.test(state.from) ? state.from : '/poslovi')
   const mine = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
   return (
     <>
-      <div className="page-head"><h1>Moj profil</h1></div>
+      <div className="page-head profile-head">
+        <Link to={from} className="back narrow" aria-label="Natrag"><Icon name="back" width={2.4} /></Link>
+        <h1>Moj profil</h1>
+        <Link to="/postavke" state={{ from }} className="head-link narrow">Postavke</Link>
+      </div>
       {mine.data
         ? <ProfileForm profile={mine.data} />
         : mine.error ? <div className="error">{(mine.error as Error).message}</div> : <Skeleton kind="page" />}

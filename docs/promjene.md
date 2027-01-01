@@ -47,7 +47,7 @@ fotografija. Svi testovi prolaze.
 - Kad poslužitelj ne odgovara, prikazuje se „Nema veze s poslužiteljem” umjesto prijave, a stranica se sama otvori kad se veza vrati. Obavijesti uživo spajaju se dok ne uspiju.
 - Majstor na kartici ponude ima „Uredi ponudu” i „Povuci ponudu”, a klijent vidi kada je ponuda promijenjena (web i mobilna aplikacija).
 - Gumb za poruke pojavljuje se tek uz prihvaćenu ponudu. U razgovoru ispod imena uvijek stoje naslov posla i cijena (web i mobilna aplikacija).
-- Majstor na širokom zaslonu svoj profil otvara klikom na ime u zaglavlju, pa „Profil” više nije u izborniku.
+- Majstor svoj profil otvara klikom na ime u zaglavlju, a na uskom zaslonu na sliku, pa „Profil” više nije u izborniku. Na uskom zaslonu profil ima strelicu za povratak i „Postavke” gore desno, kao u mobilnoj aplikaciji.
 - Prijava drugog računa u drugoj kartici vidi se i u prvoj, a započeta radnja prijašnjeg korisnika ne izvršava se pod novim računom.
 - Upisano u jedan zahtjev ili ponudu ne prelazi na drugi, a dvostruki Enter šalje jednu poruku.
 - Majstor na „Poslovima” bira Zagreb ili Split umjesto upisivanja mjesta (web i mobilna aplikacija).
@@ -87,7 +87,7 @@ fotografija. Svi testovi prolaze.
 - Kad je ponuda prihvaćena, klijent na vrhu stranice zahtjeva vidi majstora, cijenu, termin i „Označi kao završeno”.
 - Ispod 1024 px izbornik je traka s ikonama na dnu, kao u mobilnoj aplikaciji, a na širem zaslonu uvijek je u jednom redu (broj poruka piše se najviše kao „99+”).
 - Kartice zahtjeva, poslova i ponuda imaju ikonu usluge, a zahtjevi i poslovi istaknutu oznaku „Hitno”. Kartica majstora pokazuje cijenu „od” i ocjenu u zvjezdicama.
-- Uz ime u zaglavlju stoji profilna slika umjesto zelene točkice; na uskom zaslonu slika vodi u Postavke.
+- Uz ime u zaglavlju stoji profilna slika umjesto zelene točkice; na uskom zaslonu slika klijenta vodi u Postavke, a majstora na njegov profil.
 - Prazne stranice imaju crtež, objašnjenje i gumb za sljedeći korak, kao na mobitelu. Dok se sadržaj učitava, na webu i na popisima u mobilnoj aplikaciji vide se sivi obrisi umjesto teksta ili kružića.
 - Čim je posao označen završenim, na vrhu se pojavi ocjenjivanje s pet zvjezdica (web i mobilna aplikacija). Ocjena više nije unaprijed odabrana, a komentar nije obavezan.
 

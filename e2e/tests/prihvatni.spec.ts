@@ -193,14 +193,10 @@ test.describe('Z1 Registracija i autentikacija', () => {
     const contractor = await openAs(browser, await apiRegister('Contractor'))
     await settings(contractor.page, '+385 21 345 678')
     await expect(contractor.page.getByText('Podaci su spremljeni.')).toBeVisible()
-    // na širokom zaslonu profil se otvara klikom na ime, a na uskom iz trake na dnu
-    const inMenu = contractor.page.getByRole('link', { name: 'Profil', exact: true })
-    await expect(inMenu).toHaveCount(0)
+    // profil nije u izborniku, nego se otvara klikom na ime
+    await expect(contractor.page.getByRole('link', { name: 'Profil', exact: true })).toHaveCount(0)
     await contractor.page.getByRole('link', { name: /, moj profil$/ }).click()
     await expect(contractor.page).toHaveURL(/\/moj-profil$/)
-    await contractor.page.setViewportSize({ width: 390, height: 800 })
-    await expect(inMenu).toBeVisible()
-    await contractor.page.setViewportSize({ width: 1280, height: 800 })
     await contractor.page.getByRole('link', { name: 'Postavke' }).click()
     await expect(contractor.page.getByLabel('Broj telefona')).toHaveValue('+385 21 345 678')
     await contractor.context.close()
@@ -894,6 +890,32 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     await page.setViewportSize({ width: 1280, height: 780 })
     await expect(page.locator('.userbox .avatar:visible')).toHaveCount(1)
+  })
+
+  test('PT-62 na uskom zaslonu majstor profil otvara sa slike u zaglavlju, a postavke s profila', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await login(page, await apiRegister('Contractor', 'Split'))
+    const nav = page.getByRole('navigation', { name: 'Glavna navigacija' })
+    await expect(nav.getByRole('link')).toHaveText(['Poslovi', 'Ponude', 'Termini', 'Poruke'])
+    await nav.getByRole('link', { name: 'Termini' }).click()
+    await expect(page).toHaveURL(/\/moji-termini$/)
+    await expect(page.locator('.userbox .avatar:visible')).toHaveCount(1)
+    await page.getByRole('link', { name: /, moj profil$/ }).click()
+    await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await page.getByRole('link', { name: 'Pregled i recenzije' }).click()
+    await page.getByRole('link', { name: 'Postavke' }).click()
+    await expect(page.getByRole('heading', { name: 'Postavke' })).toBeVisible()
+    await page.getByRole('link', { name: 'Natrag na profil' }).click()
+    await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible()
+    await page.getByRole('link', { name: 'Natrag', exact: true }).click()
+    await expect(page).toHaveURL(/\/moji-termini$/) // vraća na stranicu s koje je otvoren
+
+    await page.setViewportSize({ width: 1280, height: 780 })
+    await page.getByRole('link', { name: /, moj profil$/ }).click()
+    await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Natrag', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Postavke' })).toHaveCount(1)
   })
 
   test('PT-42 uz „Ostalo” majstor i klijent upisuju uslugu, a druga strana je vidi', async ({ page, browser }) => {

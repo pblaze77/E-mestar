@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { put, type User } from '../api'
 import { Avatar } from '../Avatar'
@@ -7,12 +8,14 @@ import { cities, isCity } from '../city'
 import { DeleteAccount } from '../DeleteAccount'
 import { ConfirmEmail } from '../ConfirmEmail'
 import { deleteAvatar, prepareAvatar, uploadAvatar } from '../photos'
+import { Icon } from '../icons'
 import { PhotoInput } from '../PhotoStrip'
 import { useAuth } from '../useAuth'
 
 /** Postavke računa: profilna slika i osobni podaci klijenta ili majstora. */
 export default function SettingsPage() {
   const { user, updateUser } = useAuth()
+  const { state } = useLocation() as { state: unknown } // majstoru strelica na profilu i dalje vodi na stranicu s koje je došao
   const qc = useQueryClient()
   const [edits, setEdits] = useState<Partial<Record<'firstName' | 'lastName' | 'email' | 'city' | 'phone', string>>>({})
   const [jobEmails, setJobEmails] = useState<boolean | null>(null) // null dok nije promijenjeno
@@ -51,7 +54,10 @@ export default function SettingsPage() {
 
   return (
     <div style={{ maxWidth: 640, margin: '0 auto' }}>
-      <div className="page-head"><h1>Postavke</h1></div>
+      <div className="page-head profile-head">
+        {user.role === 'Contractor' && <Link to="/moj-profil" state={state} className="back narrow" aria-label="Natrag na profil"><Icon name="back" width={2.4} /></Link>}
+        <h1>Postavke</h1>
+      </div>
       {msg && <div className={msg.ok ? 'success' : 'error'} role={msg.ok ? 'status' : 'alert'} style={{ marginBottom: 16 }}>{msg.text}</div>}
       {(!user.emailConfirmed || user.pendingEmail) && (
         <section className="card" style={{ padding: 24, marginBottom: 16, gap: 12 }}>

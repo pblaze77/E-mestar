@@ -36,7 +36,7 @@ const homeFor: Record<Role, string> = { Client: '/zahtjevi', Contractor: '/poslo
 /** Velik broj ne smije raširiti izbornik. */
 const capped = (n: number) => n > 99 ? '99+' : n
 
-interface MenuItem { to: string; icon: IconName; label: string; short?: string; end?: boolean; badge?: ReactNode; narrowOnly?: boolean }
+interface MenuItem { to: string; icon: IconName; label: string; short?: string; end?: boolean; badge?: ReactNode }
 
 /** Na širokom zaslonu izbornik je u zaglavlju, a na uskom traka s ikonama na dnu, kao u mobilnoj aplikaciji. */
 const menuFor: Record<Role, MenuItem[]> = {
@@ -51,7 +51,6 @@ const menuFor: Record<Role, MenuItem[]> = {
     { to: '/moje-ponude', icon: 'euro', label: 'Ponude' },
     { to: '/moji-termini', icon: 'calendar', label: 'Termini' },
     { to: '/poruke', icon: 'chat', label: 'Poruke', badge: <UnreadBadge /> },
-    { to: '/moj-profil', icon: 'person', label: 'Profil', narrowOnly: true }, // na širokom zaslonu profil se otvara klikom na ime
   ],
   Admin: [
     { to: '/admin/provjere', icon: 'check', label: 'Provjere majstora', short: 'Provjere', badge: <PendingBadge /> },
@@ -110,6 +109,7 @@ export function BrandMark() {
 function Shell({ children }: { children: ReactNode }) {
   const { user, logout, city, chooseCity } = useAuth()
   const live = useRealtimeConnected()
+  const { pathname, search } = useLocation()
   const [cityError, setCityError] = useState('')
   const changeCity = (c: City) => { setCityError(''); chooseCity(c).catch((err: Error) => setCityError(`Grad nije promijenjen. ${err.message}`)) }
   return (
@@ -119,7 +119,7 @@ function Shell({ children }: { children: ReactNode }) {
           <Link to="/" className="brand"><BrandMark />E Meštar</Link>
           <nav className="nav" aria-label="Glavna navigacija">
             {user && menuFor[user.role].map(m => (
-              <NavLink key={m.to} to={m.to} end={m.end} className={m.narrowOnly ? 'narrow-only' : undefined}>
+              <NavLink key={m.to} to={m.to} end={m.end}>
                 <Icon name={m.icon} size={23} />
                 {m.short ? <><span className="wide">{m.label}</span><span className="narrow">{m.short}</span></> : m.label}
                 {m.badge}
@@ -134,7 +134,7 @@ function Shell({ children }: { children: ReactNode }) {
               </select>
             )}
             {user?.role === 'Contractor' ? (
-              <NavLink to="/moj-profil" className="user-link wide" aria-label={`${user.firstName} ${user.lastName}, moj profil`} title="Moj profil">
+              <NavLink to="/moj-profil" state={{ from: pathname + search }} className="user-link" aria-label={`${user.firstName} ${user.lastName}, moj profil`} title="Moj profil">
                 <Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} />
                 <span className="username">{user.firstName} {user.lastName}</span>
               </NavLink>
@@ -142,7 +142,7 @@ function Shell({ children }: { children: ReactNode }) {
               <span className={user.role === 'Admin' ? '' : 'wide'}><Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} /></span>
               <span className="username">{user.firstName} {user.lastName}</span>
             </>}
-            {user && user.role !== 'Admin' && <NavLink to="/postavke" className="me" aria-label="Postavke" title="Postavke"><Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} /></NavLink>}
+            {user?.role === 'Client' && <NavLink to="/postavke" className="me" aria-label="Postavke" title="Postavke"><Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} /></NavLink>}
             <button className="btn small" onClick={logout}>Odjava</button>
           </div>
         </div>
