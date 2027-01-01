@@ -53,7 +53,8 @@ button, input, select, textarea { font: inherit; }
 .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #eef0f3; padding-top: 12px; margin-top: 4px; }
 
 .grid.editing { align-items: start; }
-.offer-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.offer-actions { display: flex; gap: 8px; }
+.offer-actions .btn { flex: 1; justify-content: center; text-align: center; white-space: nowrap; }
 .offer-edit { border-top: 1px solid #eef0f3; padding-top: 14px; }
 .offer-edit .field textarea { height: 76px; }
 

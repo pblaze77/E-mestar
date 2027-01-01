@@ -38,7 +38,7 @@ export default function MyOffersPage() {
   return (
     <>
       <div className="page-head"><h1>Moje ponude</h1></div>
-      <div className="chips" style={{ marginBottom: 18 }}>
+      <div className="chips" style={{ marginBottom: 18, justifyContent: 'center' }}>
         <button className={`chip ${tab === 'active' ? 'on' : ''}`} onClick={() => setTab('active')}>Aktivne{offers.data && ` (${all.filter(isActive).length})`}</button>
         <button className={`chip ${tab === 'closed' ? 'on' : ''}`} onClick={() => setTab('closed')}>Zatvorene{offers.data && ` (${all.filter(o => !isActive(o)).length})`}</button>
       </div>
