@@ -13,12 +13,13 @@ import { successHaptic } from '../haptics'
 import { Icon, ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { Pagination } from '../Pagination'
+import { Picker } from '../Picker'
 import { useDebounced, usePages } from '../paging'
 import { PhotoStrip } from '../photos'
 import { ReviewReply } from '../ReviewReply'
 import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice,
-  PriceRangeBox, s, Skeleton, SearchField, Segments, Tag, usePriceRange,
+  PriceRangeBox, s, Skeleton, SearchField, Tag, usePriceRange,
 } from '../ui'
 import { VisitPicker } from '../VisitBox'
 import { isSetupDone, ProfileSetup, useSetupHidden } from '../ProfileSetup'
@@ -64,7 +65,7 @@ export function ContractorsScreen() {
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           <SearchField label="Ime majstora" value={nameInput} onChangeText={setNameInput} />
-          {isAdmin ? <Segments items={[['', 'Svi gradovi'], ...cities.map((c): [City, string] => [c, c])]} value={cityFilter ?? ''} onChange={value => setCityFilter(value || null)} /> : null}
+          {isAdmin ? <Picker title="Grad" icon="pin" items={[['', 'Svi gradovi'], ...cities.map((c): [City, string] => [c, c])]} value={cityFilter ?? ''} onChange={value => setCityFilter(value || null)} /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             <Chip title="Danas" on={today} onPress={() => setToday(v => !v)} />
             <Chip title="Hitno" on={urgent} onPress={() => setUrgent(v => !v)} />
@@ -302,7 +303,7 @@ export function BrowseJobsScreen() {
           {direct.data?.length ? <Text style={s.h2}>Zahtjevi samo za vas ({direct.data.length})</Text> : null}
           {direct.data?.map(j => <View key={j.id}>{card(j)}</View>)}
           {direct.data?.length ? <Text style={[s.h2, { marginTop: 10 }]}>Svi poslovi</Text> : null}
-          <Segments items={cities.map((c): [City, string] => [c, c])} value={city} onChange={setCity} />
+          <Picker title="Grad" icon="pin" items={cities.map((c): [City, string] => [c, c])} value={city} onChange={setCity} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             <Chip title="Sve usluge" on={categoryId === null} onPress={() => setCategoryId(null)} />
             {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
