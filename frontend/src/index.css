@@ -250,7 +250,7 @@ button, input, select, textarea { font: inherit; }
 .auth-form .btn.primary { height: 50px; }
 .auth-form .field input { height: 50px; font-size: 16px; }
 .auth-link { font-size: 15px; font-weight: 600; text-decoration: none; }
-.auth-link.forgot { align-self: flex-end; margin-top: -8px; }
+.auth-link.forgot { align-self: center; }
 .auth-link:hover { text-decoration: underline; }
 .steps { display: flex; gap: 6px; flex: 1; }
 .steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--border-strong); }
