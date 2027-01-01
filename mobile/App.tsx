@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar'
-import { Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator, type BottomTabNavigationOptions } from '@react-navigation/bottom-tabs'
@@ -34,10 +34,11 @@ const Tabs = createBottomTabNavigator()
 
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.bg, primary: colors.accent } }
 
-function SettingsButton() {
+/** inset: razmak od ruba; iPhone ga u zaglavlju zaslona sa strelicom dodaje sam. */
+function SettingsButton({ inset = 16 }: { inset?: number }) {
   const nav = useRootNavigation()
   return (
-    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => nav.navigate('Account')} style={{ paddingHorizontal: 16 }}>
+    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => nav.navigate('Account')} style={{ paddingHorizontal: inset }}>
       <Text style={{ fontSize: 16, color: colors.accent, fontWeight: '600' }}>Postavke</Text>
     </Pressable>
   )
@@ -68,6 +69,17 @@ function ClientHeader() {
         <Avatar name={`${user?.firstName} ${user?.lastName}`} photoId={user?.photoId} size={38} />
       </Pressable>
     </View>
+  )
+}
+
+/** Slika majstora u zaglavlju svake kartice otvara njegov profil. */
+function ContractorHeader() {
+  const { user } = useAuth()
+  const nav = useRootNavigation()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Moj profil" hitSlop={6} onPress={() => nav.navigate('MyProfile')} style={{ marginRight: 16 }}>
+      <Avatar name={`${user?.firstName} ${user?.lastName}`} photoId={user?.photoId} size={38} />
+    </Pressable>
   )
 }
 
@@ -112,12 +124,11 @@ function ContractorTabs() {
   const tabOptions = useTabOptions()
   const messages = useMessagesOptions()
   return (
-    <Tabs.Navigator screenOptions={tabOptions}>
+    <Tabs.Navigator screenOptions={{ ...tabOptions, headerRight: () => <ContractorHeader /> }}>
       <Tabs.Screen name="BrowseJobs" component={BrowseJobsScreen} options={{ title: 'Poslovi', tabBarIcon: icon('search') }} />
       <Tabs.Screen name="MyOffers" component={MyOffersScreen} options={{ title: 'Moje ponude', tabBarLabel: 'Ponude', tabBarIcon: icon('euro') }} />
       <Tabs.Screen name="Visits" component={VisitsScreen} options={{ title: 'Moji termini', tabBarLabel: 'Termini', tabBarIcon: icon('calendar') }} />
       <Tabs.Screen name="Messages" component={ConversationsScreen} options={messages} />
-      <Tabs.Screen name="MyProfile" component={MyProfileScreen} options={{ title: 'Moj profil', tabBarLabel: 'Profil', tabBarIcon: icon('person'), headerRight: () => <SettingsButton /> }} />
     </Tabs.Navigator>
   )
 }
@@ -162,6 +173,7 @@ function Root() {
           <Stack.Screen name="Tabs" component={tabsFor[user.role]} options={{ headerShown: false }} />
           <Stack.Screen name="City" component={CityScreen} options={{ title: 'Promjena grada' }} />
           <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Postavke' }} />
+          {user.role === 'Contractor' && <Stack.Screen name="MyProfile" component={MyProfileScreen} options={{ title: 'Moj profil', headerRight: () => <SettingsButton inset={Platform.OS === 'ios' ? 8 : 16} /> }} />}
           {user.role === 'Contractor' && <Stack.Screen name="EditProfile" component={EditProfileScreen} options={({ route }) => ({ title: route.params ? sectionTitle[route.params.section] : 'Uređivanje profila' })} />}
           {user.role === 'Contractor' && <Stack.Screen name="Job" component={JobScreen} options={{ title: 'Posao' }} />}
           {user.role === 'Contractor' && <Stack.Screen name="Verification" component={VerificationScreen} options={{ title: 'Provjera profila' }} />}

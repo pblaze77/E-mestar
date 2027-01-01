@@ -93,6 +93,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Profil majstora otvara se dodirom na sliku gore desno, sa svake kartice, pa donja traka ima četiri kartice umjesto pet. Profil ima strelicu za povratak, a „Postavke” su na njemu gore desno.
 - „Poslovi” su popis jednako visokih redaka s malom fotografijom. „Pošalji ponudu” otvara obrazac preko popisa (`OfferSheet.tsx`), a dodir na redak cijeli posao (`JobScreen.tsx`).
 - Fotografije se preko cijelog zaslona listaju povlačenjem, i kod klijenta i u razgovoru.
 - Grad se na popisima poslova (majstor) i majstora (administrator), u novom zahtjevu, registraciji i postavkama bira iz popisa koji se otvara s dna zaslona, pa ostaje pregledan i kad gradova bude više. Gradovi su u `src/city.ts`, a na webu u `frontend/src/city.ts`.
@@ -117,7 +118,7 @@ fotografija. Svi testovi prolaze.
 - Novi izgled: donja traka ima ikone, broj nepročitanih poruka stoji na ikoni, a „Novi zahtjev” je istaknut.
 - Svaka vrsta usluge ima svoju ikonu i boju (`src/icons.tsx`). Plava boja označava ono što se može dodirnuti, a ne vrstu usluge ili status.
 - Broj ponuda na popisu zahtjeva i cijena ponude su uočljiviji. „Otkaži zahtjev” premješten je na dno zaslona.
-- Klijent odjavu ima na zaslonu „Moj račun”, a majstor na kartici „Profil”.
+- Klijent odjavu ima na zaslonu „Moj račun”, a majstor u „Postavkama” na svom profilu.
 - Razgovor prikazuje datume, a popis razgovora je bez kartica.
 - Prihvaćanje i slanje ponude potvrđuje kratka vibracija (paket `expo-haptics`).
 - Polje za lozinku pri prijavi ima ikonu oka kao i web. Ikona je crtana paketom `react-native-svg`.

@@ -16,6 +16,8 @@ export type RootStackParamList = {
   Account: undefined
   /** section: cjelina koja se uređuje, a bez nje popis svih */
   EditProfile: { section: ProfileSection } | undefined
+  /** vlastiti profil majstora, sa slike u zaglavlju kartica */
+  MyProfile: undefined
   Verification: undefined
   /** posao iz popisa prikazuje se odmah, a svježi podaci stižu u pozadini; iz obavijesti je poznat samo broj */
   Job: { jobId: number; job?: Job }
@@ -32,7 +34,7 @@ export const useRootNavigation = () => useNavigation<NativeStackNavigationProp<R
 export const navigationRef = createNavigationContainerRef<RootStackParamList>()
 
 /** Zaslon na koji se obavijest odnosi, a null ako nema što otvoriti. */
-type Target = { [K in 'Tabs' | 'Job' | 'JobOffers' | 'Chat']: { name: K; params: NonNullable<RootStackParamList[K]> } }['Tabs' | 'Job' | 'JobOffers' | 'Chat']
+type Target = { [K in 'Tabs' | 'Job' | 'JobOffers' | 'Chat']: { name: K; params: NonNullable<RootStackParamList[K]> } }['Tabs' | 'Job' | 'JobOffers' | 'Chat'] | { name: 'MyProfile'; params?: undefined }
 
 export function targetFor(n: Notification, role: string | undefined): Target | null {
   const tab = (screen: string): Target => ({ name: 'Tabs', params: { screen } })
@@ -44,19 +46,20 @@ export function targetFor(n: Notification, role: string | undefined): Target | n
   if (n.type === 'JobPosted' && n.jobId) return { name: 'Job', params: { jobId: n.jobId } }
   if (n.type.startsWith('Visit') || n.type === 'AddressChanged') return tab('Visits')
   if (n.type.startsWith('Offer') || n.type.startsWith('Job')) return tab('MyOffers')
-  if (n.type.startsWith('Verification') || n.type === 'ReviewReceived') return tab('MyProfile')
+  if (n.type.startsWith('Verification') || n.type === 'ReviewReceived') return { name: 'MyProfile' }
   return null
 }
 
-/** Je li taj zahtjev ili razgovor već na zaslonu. */
+/** Je li taj zahtjev, razgovor ili profil već na zaslonu. */
 export function isOpen(t: Target) {
   const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined
   if (!route || route.name !== t.name || t.name === 'Tabs') return false
+  if (t.name === 'MyProfile') return true
   const open = route.params as { jobId?: number; userId?: number } | undefined
   return open?.jobId === t.params.jobId && (t.name !== 'Chat' || open.userId === t.params.userId)
 }
 
-/** Zahtjev i razgovor otvaraju se preko trenutnog zaslona, da upisano na njemu ostane i da „Natrag” vrati na njega. */
+/** Zahtjev, razgovor i profil otvaraju se preko trenutnog zaslona, da upisano na njemu ostane i da „Natrag” vrati na njega. */
 export function openTarget(t: Target) {
   // Dok korisnik bira grad ili potvrđuje e-mail, ti zasloni još ne postoje.
   if (!navigationRef.isReady() || !navigationRef.getRootState()?.routeNames.includes(t.name) || isOpen(t)) return
