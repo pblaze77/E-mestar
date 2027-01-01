@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { post } from '../api'
-import { BrandMark } from '../App'
+import { AuthFrame } from '../AuthFrame'
 import { PasswordField } from '../PasswordField'
 import { useAuth } from '../useAuth'
 
@@ -42,9 +42,8 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="auth-wrap">
-      <form className="auth-card" onSubmit={submit}>
-        <div className="brand"><BrandMark />E Meštar</div>
+    <AuthFrame>
+      <form className="auth-form" onSubmit={submit}>
         <h1>{sent ? 'Nova lozinka' : 'Zaboravljena lozinka'}</h1>
         {sent
           ? <p>Ako postoji račun s adresom <b style={{ overflowWrap: 'anywhere' }}>{email}</b>, poslali smo kod od osam znamenki. Provjerite i neželjenu poštu.</p>
@@ -68,8 +67,8 @@ export default function ForgotPasswordPage() {
             <button className="btn primary" disabled={busy}>{busy ? 'Slanje…' : 'Pošalji kod'}</button>
           </>
         )}
-        <p style={{ textAlign: 'center' }}><Link to="/prijava">Natrag na prijavu</Link></p>
+        <p style={{ textAlign: 'center' }}><Link className="auth-link" to="/prijava">Natrag na prijavu</Link></p>
       </form>
-    </div>
+    </AuthFrame>
   )
 }

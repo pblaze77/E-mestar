@@ -35,6 +35,8 @@ fotografija. Svi testovi prolaze.
 
 ## Web aplikacija
 
+- Prijava, registracija i novi zahtjev imaju isti izgled i korake kao mobilna aplikacija. Tipka za natrag u pregledniku vraća jedan korak, a upisano ostaje.
+- Web i mobilna aplikacija imaju vlastitu ikonu: slovo M od zidarskog metra.
 - Uz uslugu „Ostalo” klijent i majstor upisuju o kojoj je usluzi riječ, a druga strana to vidi (web i mobilna aplikacija).
 - Klijent uz zahtjev upisuje adresu, a majstor uz ponudu dan i sat dolaska (web i mobilna aplikacija). Adresu vidi samo majstor čija je ponuda prihvaćena. Obje strane mogu predložiti drugi termin, koji vrijedi kad ga druga strana prihvati.
 - Majstor dobiva obavijest i e-mail kad se objavi posao za njegovu uslugu u njegovu gradu. E-mail može isključiti u postavkama.

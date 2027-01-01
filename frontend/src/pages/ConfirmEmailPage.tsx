@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router-dom'
-import { BrandMark } from '../App'
+import { AuthFrame } from '../AuthFrame'
 import { ConfirmEmail } from '../ConfirmEmail'
 import { useAuth } from '../useAuth'
 
@@ -10,9 +10,8 @@ export default function ConfirmEmailPage() {
   if (!user) return <Navigate to="/prijava" replace />
   if (user.emailConfirmed) return <Navigate to={user.role === 'Contractor' ? '/moj-profil' : '/'} replace />
   return (
-    <div className="auth-wrap">
-      <div className="auth-card">
-        <div className="brand"><BrandMark />E Meštar</div>
+    <AuthFrame>
+      <div className="auth-form">
         <h1>Potvrdite e-mail</h1>
         <ConfirmEmail />
         <div className="chips" style={{ justifyContent: 'center', gap: 20 }}>
@@ -20,6 +19,6 @@ export default function ConfirmEmailPage() {
           <button type="button" className="link" onClick={() => { void logout() }}>Odjava</button>
         </div>
       </div>
-    </div>
+    </AuthFrame>
   )
 }

@@ -23,7 +23,7 @@ export async function login(page: Page, email: string, password = PASSWORD, city
   await page.goto('/prijava')
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Lozinka').fill(password)
-  await page.getByRole('button', { name: 'Prijava', exact: true }).click()
+  await page.getByRole('button', { name: 'Prijavi se', exact: true }).click()
   const question = page.getByRole('heading', { name: 'U kojem ste gradu' })
   const nav = page.getByRole('navigation', { name: 'Glavna navigacija' })
   await question.or(nav).waitFor()

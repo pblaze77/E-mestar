@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { BrandMark } from '../App'
+import { AuthFrame } from '../AuthFrame'
 import { cities, inCity, type City } from '../city'
 import { useAuth } from '../useAuth'
 
@@ -32,9 +32,8 @@ export default function CityPage() {
   }
 
   return (
-    <div className="auth-wrap">
-      <div className="auth-card" style={{ maxWidth: 520 }}>
-        <div className="brand"><BrandMark />E Meštar</div>
+    <AuthFrame>
+      <div className="auth-form">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h1>U kojem ste gradu, {user.firstName}?</h1>
           <p>Prikazat ćemo vam majstore iz tog grada. Grad možete promijeniti u bilo kojem trenutku.</p>
@@ -50,6 +49,6 @@ export default function CityPage() {
           ))}
         </div>
       </div>
-    </div>
+    </AuthFrame>
   )
 }
