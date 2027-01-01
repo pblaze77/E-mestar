@@ -68,6 +68,8 @@ fotografija. Svi testovi prolaze.
 - Na širokom zaslonu popis poruka i otvoreni razgovor stoje jedan do drugoga. „Moji termini” su raspored u redovima: dan je lijevo, a sat, usluga i adresa uz svaki posao, pa se datum više ne ponavlja.
 - „Moj profil” ima kartice „Uređivanje” i „Pregled i recenzije”, obrazac podijeljen u cjeline i popis „Dovršite profil” kao na mobitelu. Majstor bez usluga na „Poslovima” dobiva uputu da ih odabere.
 - Kad je ponuda prihvaćena, klijent na vrhu stranice zahtjeva vidi majstora, cijenu, termin i „Označi kao završeno”.
+- Ispod 1024 px izbornik je traka s ikonama na dnu, kao u mobilnoj aplikaciji, a na širem zaslonu uvijek je u jednom redu (broj poruka piše se najviše kao „99+”).
+- Kartice zahtjeva, poslova i ponuda imaju ikonu usluge, a zahtjevi i poslovi istaknutu oznaku „Hitno”. Kartica majstora pokazuje cijenu „od” i ocjenu u zvjezdicama.
 
 ## Mobilna aplikacija
 

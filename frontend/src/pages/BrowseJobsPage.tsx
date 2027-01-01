@@ -6,7 +6,7 @@ import { useAuth } from '../useAuth'
 import { Pagination } from '../Pagination'
 import { usePages } from '../paging'
 import { PhotoStrip } from '../PhotoStrip'
-import { PriceRangeBox } from '../components'
+import { JobHead, PriceRangeBox } from '../components'
 import { usePriceRange } from '../prices'
 import { VisitInput } from '../VisitBox'
 
@@ -63,15 +63,14 @@ export default function BrowseJobsPage() {
 
   const card = (j: Job) => (
     <article key={j.id} className="card">
-      <div className="row">
-        <span className="tag">{j.serviceCategory}</span>
-        {j.isDirect ? <span className="tag ok">Samo vama</span> : <span className="meta">{timeAgo(j.createdAt)}</span>}
-      </div>
-      <h3>{j.title}</h3>
+      <JobHead service={j.serviceCategory} title={j.title} when={timeAgo(j.createdAt)}>
+        {j.isDirect && <span className="tag ok">Samo vama</span>}
+        {j.urgency === 'Urgent' && <span className="tag warn">Hitno</span>}
+      </JobHead>
       <p className="desc">{j.description}</p>
       <PhotoStrip ids={j.photoIds} />
-      <span className="meta" style={j.urgency === 'Urgent' ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>
-        {j.city} · {urgencyLabel[j.urgency]} · {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
+      <span className="meta">
+        {j.city}{j.urgency !== 'Urgent' && `, ${urgencyLabel[j.urgency].toLowerCase()}`}, {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
       </span>
       <span className="meta">{paymentText(j.paymentMethod)}</span>
       {openId === j.id ? (

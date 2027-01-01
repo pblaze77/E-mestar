@@ -28,18 +28,46 @@ import { useUnreadCount } from './conversations'
 import { useRealtimeConnected } from './useRealtimeConnected'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Verification } from './api'
+import { Icon, type IconName } from './icons'
 
-const roleLabel: Record<Role, string> = { Client: 'klijent', Contractor: 'majstor', Admin: 'administrator' }
 const homeFor: Record<Role, string> = { Client: '/zahtjevi', Contractor: '/poslovi', Admin: '/admin/provjere' }
+
+/** Velik broj ne smije raširiti izbornik. */
+const capped = (n: number) => n > 99 ? '99+' : n
+
+interface MenuItem { to: string; icon: IconName; label: string; short?: string; end?: boolean; badge?: ReactNode }
+
+/** Na širokom zaslonu izbornik je u zaglavlju, a na uskom traka s ikonama na dnu, kao u mobilnoj aplikaciji. */
+const menuFor: Record<Role, MenuItem[]> = {
+  Client: [
+    { to: '/zahtjevi', icon: 'wrench', label: 'Moji zahtjevi', short: 'Zahtjevi', end: true },
+    { to: '/zahtjevi/novi', icon: 'plus', label: 'Novi zahtjev' },
+    { to: '/poruke', icon: 'chat', label: 'Poruke', badge: <UnreadBadge /> },
+    { to: '/majstori', icon: 'person', label: 'Majstori' },
+  ],
+  Contractor: [
+    { to: '/poslovi', icon: 'search', label: 'Poslovi' },
+    { to: '/moje-ponude', icon: 'euro', label: 'Ponude' },
+    { to: '/moji-termini', icon: 'calendar', label: 'Termini' },
+    { to: '/poruke', icon: 'chat', label: 'Poruke', badge: <UnreadBadge /> },
+    { to: '/moj-profil', icon: 'person', label: 'Profil' },
+  ],
+  Admin: [
+    { to: '/admin/provjere', icon: 'check', label: 'Provjere majstora', short: 'Provjere', badge: <PendingBadge /> },
+    { to: '/admin/recenzije', icon: 'star', label: 'Recenzije' },
+    { to: '/admin/statistika', icon: 'chart', label: 'Statistika' },
+    { to: '/majstori', icon: 'person', label: 'Majstori' },
+  ],
+}
 
 function PendingBadge() {
   const { data } = useQuery({ queryKey: ['admin', 'verifications', 'Pending'], queryFn: () => api<Verification[]>('/admin/verifications?status=Pending') })
-  return data?.length ? <span className="badge" aria-label={`${data.length} na čekanju`}>{data.length}</span> : null
+  return data?.length ? <span className="badge" aria-label={`${data.length} na čekanju`}>{capped(data.length)}</span> : null
 }
 
 function UnreadBadge() {
   const count = useUnreadCount().data
-  return count ? <span className="badge" aria-label={`Nepročitano: ${count}`}>{count}</span> : null
+  return count ? <span className="badge" aria-label={`Nepročitano: ${count}`}>{capped(count)}</span> : null
 }
 
 function Guard({ role, children }: { role?: Role; children: ReactNode }) {
@@ -83,38 +111,20 @@ function Shell({ children }: { children: ReactNode }) {
   const live = useRealtimeConnected()
   const [cityError, setCityError] = useState('')
   const changeCity = (c: City) => { setCityError(''); chooseCity(c).catch((err: Error) => setCityError(`Grad nije promijenjen. ${err.message}`)) }
-  const isContractor = user?.role === 'Contractor'
   return (
     <>
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand"><BrandMark />E Meštar</Link>
           <nav className="nav" aria-label="Glavna navigacija">
-            {user?.role === 'Admin' ? (
-              <>
-                <NavLink to="/admin/provjere">Provjere majstora<PendingBadge /></NavLink>
-                <NavLink to="/admin/recenzije">Recenzije</NavLink>
-                <NavLink to="/admin/statistika">Statistika</NavLink>
-                <NavLink to="/majstori">Majstori</NavLink>
-              </>
-            ) : isContractor ? (
-              <>
-                <NavLink to="/poslovi">Poslovi</NavLink>
-                <NavLink to="/moje-ponude">Ponude</NavLink>
-                <NavLink to="/moji-termini">Termini</NavLink>
-                <NavLink to="/poruke">Poruke<UnreadBadge /></NavLink>
-                <NavLink to="/moj-profil">Profil</NavLink>
-                <NavLink to="/postavke">Postavke</NavLink>
-              </>
-            ) : (
-              <>
-                <NavLink to="/zahtjevi" end>Moji zahtjevi</NavLink>
-                <NavLink to="/zahtjevi/novi">Novi zahtjev</NavLink>
-                <NavLink to="/poruke">Poruke<UnreadBadge /></NavLink>
-                <NavLink to="/majstori">Majstori</NavLink>
-                <NavLink to="/postavke">Postavke</NavLink>
-              </>
-            )}
+            {user && menuFor[user.role].map(m => (
+              <NavLink key={m.to} to={m.to} end={m.end}>
+                <Icon name={m.icon} size={23} />
+                {m.short ? <><span className="wide">{m.label}</span><span className="narrow">{m.short}</span></> : m.label}
+                {m.badge}
+              </NavLink>
+            ))}
+            {user && user.role !== 'Admin' && <NavLink to="/postavke" className={({ isActive }) => `wide ${isActive ? 'active' : ''}`}>Postavke</NavLink>}
           </nav>
           <div className="userbox">
             {user?.role === 'Client' && city && (
@@ -123,7 +133,8 @@ function Shell({ children }: { children: ReactNode }) {
               </select>
             )}
             <span className={`live-dot ${live ? 'on' : ''}`} title={live ? 'Obavijesti uživo su uključene' : 'Povezivanje za obavijesti…'} />
-            <span>{user?.firstName} {user?.lastName} · {user ? roleLabel[user.role] : ''}</span>
+            <span className="username">{user?.firstName} {user?.lastName}</span>
+            {user?.role !== 'Admin' && <NavLink to="/postavke" className="gear" aria-label="Postavke"><Icon name="settings" size={23} /></NavLink>}
             <button className="btn small" onClick={logout}>Odjava</button>
           </div>
         </div>

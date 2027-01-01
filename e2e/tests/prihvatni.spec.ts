@@ -773,6 +773,50 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(page.locator('article.card')).toContainText('Marko Kovač')
   })
 
+  test('PT-48 izbornik je u jednom redu, a na uskom zaslonu traka na dnu', async ({ page }) => {
+    await page.route('**/api/messages/unread', r => r.fulfill({ json: { count: 120 } }))
+    await login(page, users.ana)
+    const nav = page.getByRole('navigation', { name: 'Glavna navigacija' })
+    await expect(nav.getByLabel('Nepročitano: 120')).toHaveText('99+')
+    const rows = () => nav.getByRole('link').evaluateAll(links => new Set(links.map(l => Math.round(l.getBoundingClientRect().top))).size)
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    for (const width of [1280, 1024, 1023, 390, 360]) {
+      await page.setViewportSize({ width, height: 780 })
+      expect(await rows(), `širina ${width}`).toBe(1)
+      expect(await overflow(), `širina ${width}`).toBeLessThanOrEqual(0)
+    }
+    const bar = (await nav.boundingBox())!
+    expect(Math.round(bar.y + bar.height)).toBe(780)
+    await nav.getByRole('link', { name: 'Majstori' }).click()
+    await expect(page).toHaveURL(/\/majstori/)
+    await nav.getByRole('link', { name: 'Zahtjevi', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible()
+    await page.getByRole('link', { name: 'Postavke' }).click()
+    // traka ne prekriva kraj stranice
+    await page.getByRole('button', { name: 'Izbriši račun' }).scrollIntoViewIfNeeded()
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const last = (await page.getByRole('button', { name: 'Izbriši račun' }).boundingBox())!
+    expect(last.y + last.height).toBeLessThan(bar.y)
+  })
+
+  test('PT-49 kartice ističu hitan zahtjev i cijenu majstora za odabranu uslugu', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const urgent = await createJob(ana, { title: unique('Hitan kvar'), urgency: 'Urgent' })
+    const calm = await createJob(ana, { title: unique('Običan kvar'), urgency: 'Flexible' })
+    await login(page, users.ana)
+    const card = (title: string) => page.locator('article.card', { hasText: title })
+    await expect(card(urgent.title).getByText('Hitno', { exact: true })).toBeVisible()
+    await expect(card(calm.title)).toContainText('po dogovoru')
+    await expect(card(calm.title).getByText('Hitno', { exact: true })).toHaveCount(0)
+
+    await page.goto('/majstori')
+    const ivan = page.locator('a.card', { hasText: 'Ivan Babić' })
+    await expect(ivan).toContainText('od 40 €') // najniža od svih usluga
+    await expect(ivan.getByLabel(/^Ocjena 4\.\d od 5/)).toBeVisible()
+    await page.getByLabel('Vrsta usluge').selectOption({ label: 'Električar' })
+    await expect(ivan).toContainText('od 45 €')
+  })
+
   test('PT-42 uz „Ostalo” majstor i klijent upisuju uslugu, a druga strana je vidi', async ({ page, browser }) => {
     const contractor = await apiRegister('Contractor', 'Split')
     await login(page, contractor)

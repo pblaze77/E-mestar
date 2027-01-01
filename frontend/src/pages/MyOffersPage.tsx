@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
+import { JobHead } from '../components'
 import { visitText } from '../visit'
 import { PhotoStrip } from '../PhotoStrip'
 
@@ -45,12 +46,8 @@ export default function MyOffersPage() {
       <div className="grid">
         {shown.map(o => (
           <article key={o.id} className="card">
-            <div className="row">
-              <span className="tag">{o.serviceCategory}</span>
-              <span className="meta">{timeAgo(o.createdAt)}</span>
-            </div>
-            <h3>{o.jobTitle}</h3>
-            <span className="meta">{o.clientName} · {o.city} · zahtjev: {statusLabel[o.jobStatus].toLowerCase()}</span>
+            <JobHead service={o.serviceCategory} title={o.jobTitle} when={timeAgo(o.createdAt)} />
+            <span className="meta">{o.clientName}, {o.city}, zahtjev: {statusLabel[o.jobStatus].toLowerCase()}</span>
             <span className="meta">{paymentText(o.paymentMethod)}</span>
             <p className="desc">{o.jobDescription}</p>
             {o.jobStatus === 'Cancelled' && o.cancelReason && <p className="desc">Razlog otkazivanja: {o.cancelReason}</p>}

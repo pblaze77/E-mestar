@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api, plural, todayIso, type Category, type ContractorProfile } from '../api'
+import { api, eur, plural, todayIso, type Category, type ContractorProfile } from '../api'
 import { Avatar } from '../Avatar'
 import { cities, inCity, type City } from '../city'
-import { AvailabilityTag } from '../components'
+import { AvailabilityTag, Rating, ServiceIcon } from '../components'
 import { Pagination } from '../Pagination'
 import { pageFrom, useDebounced, usePages } from '../paging'
 import { useAuth } from '../useAuth'
@@ -41,6 +41,12 @@ export default function ContractorsPage() {
     if (search.toString() !== address) setSearch(address, { replace: true })
   }, [address, search, setSearch])
 
+  /** Cijena je za odabranu uslugu, a bez odabira najniža od svih. */
+  const priceFrom = (p: ContractorProfile) => {
+    const prices = p.services.filter(s => !categoryId || s.categoryId === Number(categoryId)).flatMap(s => s.priceFrom ?? [])
+    return prices.length ? eur(Math.min(...prices)) : null
+  }
+
   return (
     <>
       <div className="page-head"><h1>Majstori{city ? ` ${inCity[city]}` : ''}</h1>{total > 0 && <span className="eyebrow">{total} {plural(total, 'majstor', 'majstora', 'majstora')}{pages > 1 && `, stranica ${page} od ${pages}`}</span>}</div>
@@ -72,13 +78,15 @@ export default function ContractorsPage() {
           <Link key={p.id} to={`/majstori/${p.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
             <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
               <Avatar name={p.fullName} photoId={p.photoId} />
-              <div>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <h3>{p.fullName}</h3>
-                <span className="meta">{p.averageRating ? `★ ${p.averageRating.toFixed(1)} (${p.reviewCount})` : 'Novi majstor'} · {p.serviceArea}</span>
+                {p.averageRating ? <Rating value={p.averageRating} count={p.reviewCount} /> : <span className="meta">Novi majstor</span>}
               </div>
+              <span className="from">{priceFrom(p) ? <>od <b>{priceFrom(p)}</b></> : 'po dogovoru'}</span>
             </div>
-            <div className="chips">{p.services.map(s => <span key={s.categoryId} className="tag">{s.category}</span>)}</div>
-            <div className="chips">
+            <div className="offers">{p.services.map(s => <span key={s.categoryId}><ServiceIcon name={s.category} size={26} />{s.category}</span>)}</div>
+            {p.serviceArea && <span className="meta">{p.serviceArea}</span>}
+            <div className="chips card-end">
               {p.isVerified && <span className="tag ok">Provjeren profil</span>}
               <AvailabilityTag p={p} />
               {p.acceptsUrgent && <span className="tag warn">Hitne intervencije</span>}
