@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, timeAgo, type MyOffer, type OfferStatus } from '../api'
-import { JobHead } from '../components'
+import { EmptyPage, JobHead, Skeleton } from '../components'
 import { visitText } from '../visit'
 import { PhotoStrip } from '../PhotoStrip'
 
@@ -36,13 +36,15 @@ export default function MyOffersPage() {
     <>
       <div className="page-head"><h1>Moje ponude</h1></div>
       <div className="chips" style={{ marginBottom: 18 }}>
-        <button className={`chip ${tab === 'active' ? 'on' : ''}`} onClick={() => setTab('active')}>Aktivne ({all.filter(isActive).length})</button>
-        <button className={`chip ${tab === 'closed' ? 'on' : ''}`} onClick={() => setTab('closed')}>Zatvorene ({all.filter(o => !isActive(o)).length})</button>
+        <button className={`chip ${tab === 'active' ? 'on' : ''}`} onClick={() => setTab('active')}>Aktivne{offers.data && ` (${all.filter(isActive).length})`}</button>
+        <button className={`chip ${tab === 'closed' ? 'on' : ''}`} onClick={() => setTab('closed')}>Zatvorene{offers.data && ` (${all.filter(o => !isActive(o)).length})`}</button>
       </div>
       {msg && <div className={msg.ok ? 'success' : 'error'} role="status" style={{ marginBottom: 16 }}>{msg.text}</div>}
-      {offers.isLoading && <p>Učitavanje…</p>}
+      {offers.isLoading && <Skeleton kind="cards" />}
       {offers.error && <div className="error" role="alert">{(offers.error as Error).message}</div>}
-      {offers.data && shown.length === 0 && <div className="empty">Ovdje nema ponuda.</div>}
+      {offers.data && shown.length === 0 && (tab === 'active'
+        ? <EmptyPage scene="wall" title="Nemate aktivnih ponuda" text="Pronađite posao u svojem gradu i pošaljite ponudu."><Link to="/poslovi" className="btn primary">Pogledaj poslove</Link></EmptyPage>
+        : <EmptyPage scene="door" title="Još nema zatvorenih ponuda" text="Ovdje će biti završeni poslovi te odbijene i povučene ponude." />)}
       <div className="grid">
         {shown.map(o => (
           <article key={o.id} className="card">

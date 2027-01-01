@@ -2,13 +2,16 @@ import { useEffect, useRef } from 'react'
 import { Link, Outlet, useParams, useSearchParams } from 'react-router-dom'
 import { plural, timeAgo } from '../api'
 import { Avatar } from '../Avatar'
+import { EmptyPage, Skeleton } from '../components'
 import { useConversations } from '../conversations'
 import { Pagination } from '../Pagination'
 import { pageFrom } from '../paging'
+import { useAuth } from '../useAuth'
 
 /** Svi razgovori korisnika; nepročitani su istaknuti. Na širokom zaslonu otvoreni razgovor stoji desno od popisa. */
 export default function ConversationsPage() {
   const { jobId, userId } = useParams()
+  const { user } = useAuth()
   const [search, setSearch] = useSearchParams()
   const { list, page, pages, total, setPage } = useConversations(pageFrom(search))
   const shown = list.data?.items
@@ -21,11 +24,20 @@ export default function ConversationsPage() {
   }, [jobId, address, search, setSearch])
   useEffect(() => { scroller.current?.scrollTo(0, 0) }, [page])
 
+  if (!jobId && shown?.length === 0) return (
+    <>
+      <div className="page-head"><h1>Poruke</h1></div>
+      {user?.role === 'Contractor'
+        ? <EmptyPage scene="wardrobe" title="Još nemate poruka" text="Klijenta možete pitati za detalje i prije nego što pošaljete ponudu."><Link to="/poslovi" className="btn primary">Pogledaj poslove</Link></EmptyPage>
+        : <EmptyPage scene="tap" title="Još nemate poruka" text="Razgovor počinje kad vam se majstor javi ili pošalje ponudu na vaš zahtjev."><Link to="/zahtjevi/novi" className="btn primary">Objavi zahtjev</Link></EmptyPage>}
+    </>
+  )
+
   return (
     <div className={`messages ${jobId ? 'open' : ''}`}>
       <div className="messages-list" ref={scroller}>
         <div className="page-head"><h1>Poruke</h1>{total > 0 && <span className="eyebrow">{total} {plural(total, 'razgovor', 'razgovora', 'razgovora')}{pages > 1 && `, stranica ${page} od ${pages}`}</span>}</div>
-        {list.isLoading && <p>Učitavanje…</p>}
+        {list.isLoading && <Skeleton kind="rows" />}
         {list.error && <div className="error" role="alert">{(list.error as Error).message}</div>}
         {shown?.length === 0 && <div className="empty">Još nemate poruka.</div>}
         <div className="conversations">

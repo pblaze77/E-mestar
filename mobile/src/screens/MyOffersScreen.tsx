@@ -7,7 +7,7 @@ import { ServiceIcon } from '../icons'
 import { PhotoStrip } from '../photos'
 import { visitText } from '../visit'
 import { LinkButton } from '../VisitBox'
-import { Button, Card, EmptyScreen, Loading, Meta, Notice, s, Segments, Tag } from '../ui'
+import { Button, Card, EmptyScreen, Meta, Notice, s, Skeleton, Segments, Tag } from '../ui'
 import { usePullToRefresh } from '../refresh'
 
 const offerLabel: Record<OfferStatus, string> = { Pending: 'Čeka odluku', Accepted: 'Prihvaćena', Rejected: 'Nije odabrana', Withdrawn: 'Povučena' }
@@ -54,10 +54,10 @@ export default function MyOffersScreen() {
       {...pull}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
-          <Segments value={tab} onChange={setTab} items={[['active', `Aktivne (${active.length})`], ['closed', `Zatvorene (${closed.length})`]]} />
+          <Segments value={tab} onChange={setTab} items={[['active', offers.data ? `Aktivne (${active.length})` : 'Aktivne'], ['closed', offers.data ? `Zatvorene (${closed.length})` : 'Zatvorene']]} />
           {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
           {offers.error ? <Notice text={(offers.error as Error).message} /> : null}
-          {offers.isLoading ? <Loading /> : null}
+          {offers.isLoading ? <Skeleton kind="cards" /> : null}
         </View>
       }
       ListEmptyComponent={offers.data ? tab === 'active'

@@ -17,7 +17,7 @@ import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, uploadPhoto } from '../photos'
 import {
   Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice, positionLabel, pricePosition,
-  PriceRangeBox, s, Segments, Tag, usePriceRange,
+  PriceRangeBox, s, Skeleton, Segments, Tag, usePriceRange,
 } from '../ui'
 import { ReplyText } from '../ReviewReply'
 import { visitText } from '../visit'
@@ -48,9 +48,9 @@ export function MyJobsScreen() {
       {...pull}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
-          <Segments value={tab} onChange={setTab} items={[['active', `Aktivni (${active.length})`], ['done', `Završeni (${done.length})`]]} />
+          <Segments value={tab} onChange={setTab} items={[['active', jobs.data ? `Aktivni (${active.length})` : 'Aktivni'], ['done', jobs.data ? `Završeni (${done.length})` : 'Završeni']]} />
           {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
-          {jobs.isLoading ? <Loading /> : null}
+          {jobs.isLoading ? <Skeleton kind="cards" /> : null}
         </View>
       }
       ListEmptyComponent={jobs.data ? tab === 'active'

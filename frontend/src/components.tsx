@@ -1,7 +1,30 @@
 import type { ReactNode } from 'react'
+import { Scene, type SceneName } from './House'
 import { Icon } from './icons'
 import { serviceStyle } from './services'
 import { dateHr, eur, todayIso, type ContractorProfile, type PriceRange } from './api'
+
+/** Prazna stranica: što će se ovdje pojaviti i, ako postoji, sljedeći korak. */
+export function EmptyPage({ scene, title, text, children }: { scene: SceneName; title: string; text: string; children?: ReactNode }) {
+  return <div className="empty-page"><Scene name={scene} /><h2>{title}</h2><p>{text}</p>{children}</div>
+}
+
+/** Obrisi sadržaja koji se učitava, istog rasporeda kao gotova stranica. */
+export function Skeleton({ kind }: { kind: 'cards' | 'people' | 'rows' | 'visits' | 'page' }) {
+  const head = <div className="sk-head"><i className={kind === 'people' || kind === 'rows' ? 'sk-round' : 'sk-icon'} /><div><i style={{ width: '70%' }} /><i className="thin" style={{ width: '45%' }} /></div></div>
+  return (
+    <div className={`skeleton sk-${kind}`} role="status">
+      <span className="sr-only">Učitavanje…</span>
+      {Array.from({ length: kind === 'page' ? 2 : kind === 'visits' ? 3 : 6 }, (_, n) => (
+        <div key={n} className="card" aria-hidden="true">
+          {head}
+          {kind !== 'rows' && <><i className="thin" style={{ width: '60%' }} /><i className="thin" style={{ width: '40%' }} /></>}
+          {kind !== 'rows' && <div className="sk-foot"><i style={{ width: 90 }} /><i style={{ width: 70 }} /></div>}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function ServiceIcon({ name, size = 46 }: { name: string; size?: number }) {
   const [icon, background, color] = serviceStyle(name)

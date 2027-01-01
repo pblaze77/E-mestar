@@ -5,6 +5,7 @@ import {
   api, businessTypeLabel, dateHr, days, getOptional, OTHER_MAX, OTHER_SERVICE, post, put, todayIso, unitLabel,
   type BusinessType, type Category, type ContractorProfile, type PriceUnit, type Verification,
 } from '../api'
+import { Skeleton } from '../components'
 import { Icon } from '../icons'
 import { ProfileSetup } from '../ProfileSetup'
 import { serviceStyle } from '../services'
@@ -19,7 +20,7 @@ export default function EditProfilePage() {
       <div className="page-head"><h1>Moj profil</h1></div>
       {mine.data
         ? <ProfileForm profile={mine.data} />
-        : mine.error ? <div className="error">{(mine.error as Error).message}</div> : <p>Učitavanje…</p>}
+        : mine.error ? <div className="error">{(mine.error as Error).message}</div> : <Skeleton kind="page" />}
     </>
   )
 }

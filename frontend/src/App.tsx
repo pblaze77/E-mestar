@@ -133,9 +133,9 @@ function Shell({ children }: { children: ReactNode }) {
                 {cities.map(c => <option key={c}>{c}</option>)}
               </select>
             )}
-            {user && <Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} />}
+            {user && <span className={user.role === 'Admin' ? '' : 'wide'}><Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} /></span>}
             <span className="username">{user?.firstName} {user?.lastName}</span>
-            {user?.role !== 'Admin' && <NavLink to="/postavke" className="gear" aria-label="Postavke"><Icon name="settings" size={23} /></NavLink>}
+            {user && user.role !== 'Admin' && <NavLink to="/postavke" className="me" aria-label="Postavke" title="Postavke"><Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} /></NavLink>}
             <button className="btn small" onClick={logout}>Odjava</button>
           </div>
         </div>

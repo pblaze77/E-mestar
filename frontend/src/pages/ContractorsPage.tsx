@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, eur, plural, todayIso, type Category, type ContractorProfile } from '../api'
 import { Avatar } from '../Avatar'
 import { cities, inCity, type City } from '../city'
-import { AvailabilityTag, Rating, ServiceIcon } from '../components'
+import { AvailabilityTag, Rating, ServiceIcon, EmptyPage, Skeleton } from '../components'
 import { Pagination } from '../Pagination'
 import { pageFrom, useDebounced, usePages } from '../paging'
 import { useAuth } from '../useAuth'
@@ -72,7 +72,12 @@ export default function ContractorsPage() {
         <button className={`chip ${verifiedOnly ? 'on' : ''}`} aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly(v => !v)}>Samo provjereni</button>
       </div>
       {list.error && <div className="error" role="alert">{(list.error as Error).message}</div>}
-      {shown?.length === 0 && <div className="empty">{name ? `Nema majstora s imenom „${name}” za odabrane filtre.` : 'Nema majstora za odabrane filtre.'}</div>}
+      {list.isLoading && <Skeleton kind="people" />}
+      {shown?.length === 0 && (
+        <EmptyPage scene="door" title="Nema takvih majstora" text={`Nema majstora ${name ? `s imenom „${name}” ` : ''}${city ? `${inCity[city]} ` : ''}za odabrane filtre.`}>
+          {(nameInput || categoryId || filter || day || urgent || verifiedOnly) && <button className="btn primary" onClick={() => { setNameInput(''); setCategoryId(''); setFilter(''); setDay(''); setUrgent(false); setVerifiedOnly(false) }}>Ukloni filtre</button>}
+        </EmptyPage>
+      )}
       <div className="grid">
         {shown?.map(p => (
           <Link key={p.id} to={`/majstori/${p.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>

@@ -18,7 +18,7 @@ import { PhotoStrip } from '../photos'
 import { ReviewReply } from '../ReviewReply'
 import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice,
-  PriceRangeBox, s, SearchField, Segments, Tag, usePriceRange,
+  PriceRangeBox, s, Skeleton, SearchField, Segments, Tag, usePriceRange,
 } from '../ui'
 import { VisitPicker } from '../VisitBox'
 import { isSetupDone, ProfileSetup, useSetupHidden } from '../ProfileSetup'
@@ -74,7 +74,7 @@ export function ContractorsScreen() {
             {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
           </ScrollView>
           {list.error ? <Notice text={(list.error as Error).message} /> : null}
-          {list.isLoading ? <Loading /> : null}
+          {list.isLoading ? <Skeleton kind="people" /> : null}
           {total > 0 && <Meta>{total} {plural(total, 'majstor', 'majstora', 'majstora')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta>}
         </View>
       }
@@ -303,7 +303,7 @@ export function BrowseJobsScreen() {
             {categories.data?.map(c => <Chip key={c.id} title={c.name} on={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}
           </ScrollView>
           {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
-          {jobs.isLoading ? <Loading /> : null}
+          {jobs.isLoading ? <Skeleton kind="cards" /> : null}
           {noServices && (total > 0 || categoryId) ? (
             <Card>
               <Text style={s.h3}>Odaberite usluge</Text>

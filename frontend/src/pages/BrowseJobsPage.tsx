@@ -6,7 +6,7 @@ import { useAuth } from '../useAuth'
 import { Pagination } from '../Pagination'
 import { usePages } from '../paging'
 import { PhotoStrip } from '../PhotoStrip'
-import { JobHead, PriceRangeBox } from '../components'
+import { JobHead, PriceRangeBox, EmptyPage, Skeleton } from '../components'
 import { usePriceRange } from '../prices'
 import { VisitInput } from '../VisitBox'
 
@@ -127,7 +127,10 @@ export default function BrowseJobsPage() {
         <input aria-label="Lokacija" placeholder="Lokacija" value={city} onChange={e => setCity(e.target.value)} style={{ flex: '0 1 200px' }} />
       </div>
       {jobs.error && <div className="error" role="alert">{(jobs.error as Error).message}</div>}
-      {shown?.length === 0 && <div className="empty">Nema otvorenih poslova za odabrane filtre.</div>}
+      {jobs.isLoading && <Skeleton kind="cards" />}
+      {shown?.length === 0 && (q || categoryId
+        ? <EmptyPage scene="wall" title="Nema takvih poslova" text="Nema otvorenih poslova za odabrane filtre."><button className="btn primary" onClick={() => { setQ(''); setCategoryId('') }}>Ukloni filtre</button></EmptyPage>
+        : <EmptyPage scene="wall" title="Trenutačno nema poslova" text="Javit ćemo vam kad klijent u vašem gradu objavi posao za usluge koje nudite." />)}
       <div className="grid">
         {shown?.map(card)}
       </div>

@@ -215,7 +215,7 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await expect(page.getByLabel('Prezime')).toHaveValue(surname)
     await expect(page.getByLabel('Grad')).toHaveValue('Split')
     await expect(page.locator('.profile-photo .avatar img')).toBeVisible()
-    await expect(page.locator('.userbox .avatar img')).toBeVisible() // ista slika stoji i uz ime u zaglavlju
+    await expect(page.locator('.userbox .avatar img:visible')).toHaveCount(1) // ista slika stoji i uz ime u zaglavlju
 
     // klijent u Splitu vidi novo ime i učitanu, kvadratnu sliku
     const client = await openAs(browser, users.petra)
@@ -818,6 +818,58 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(ivan).toContainText('od 45 €')
   })
 
+  test('PT-50 prazne stranice nude sljedeći korak, a dok se popis učitava vide se obrisi', async ({ page, browser }) => {
+    await login(page, await apiRegister('Client', 'Split'))
+    await expect(page.getByRole('heading', { name: 'Nemate aktivnih zahtjeva' })).toBeVisible()
+    await page.getByRole('button', { name: 'Završeni (0)' }).click()
+    await expect(page.getByRole('heading', { name: 'Još nema završenih zahtjeva' })).toBeVisible()
+
+    // dok odgovor ne stigne, broj se ne prikazuje kao nula
+    let answer = () => {}
+    const held = new Promise<void>(done => { answer = done })
+    await page.route('**/api/jobs/mine', async r => { await held; await r.continue() })
+    await page.reload()
+    await expect(page.locator('.skeleton .card').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Aktivni', exact: true })).toBeVisible()
+    answer()
+    await expect(page.getByRole('button', { name: 'Aktivni (0)' })).toBeVisible()
+    await expect(page.locator('.skeleton')).toHaveCount(0)
+
+    await page.getByRole('link', { name: 'Poruke' }).click()
+    await expect(page.getByRole('heading', { name: 'Još nemate poruka' })).toBeVisible()
+    await page.getByRole('link', { name: 'Objavi zahtjev' }).click()
+    await expect(page).toHaveURL(/\/zahtjevi\/novi/)
+
+    await page.goto('/majstori?ime=Nepostojeći&hitno=1')
+    await expect(page.getByRole('heading', { name: 'Nema takvih majstora' })).toBeVisible()
+    await page.getByRole('button', { name: 'Ukloni filtre' }).click()
+    await expect(page.locator('a.card', { hasText: 'Ivan Babić' })).toBeVisible()
+    await expect(page).toHaveURL(/\/majstori$/)
+
+    const contractor = await openAs(browser, await apiRegister('Contractor', 'Split'))
+    await contractor.page.getByRole('link', { name: 'Termini' }).click()
+    await expect(contractor.page.getByRole('heading', { name: 'Nemate dogovorenih termina' })).toBeVisible()
+    await contractor.page.getByRole('link', { name: 'Pogledaj ponude' }).click()
+    await contractor.page.getByRole('link', { name: 'Pogledaj poslove' }).click()
+    await expect(contractor.page).toHaveURL(/\/poslovi/)
+    await contractor.context.close()
+  })
+
+  test('PT-51 na uskom zaslonu slika u zaglavlju vodi u Postavke', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await login(page, await apiRegister('Client', 'Split'))
+    const me = page.getByRole('link', { name: 'Postavke' })
+    await expect(me.locator('.avatar')).toBeVisible()
+    await expect(page.locator('.userbox .avatar:visible')).toHaveCount(1)
+    await me.click()
+    await expect(page.getByRole('heading', { name: 'Postavke' })).toBeVisible()
+    await page.locator('.photo-input input').setInputFiles({ name: 'ja.jpg', mimeType: 'image/jpeg', buffer: await drawPhoto(page) })
+    await expect(me.locator('.avatar img')).toBeVisible() // nova slika odmah je i u zaglavlju
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await page.setViewportSize({ width: 1280, height: 780 })
+    await expect(page.locator('.userbox .avatar:visible')).toHaveCount(1)
+  })
+
   test('PT-42 uz „Ostalo” majstor i klijent upisuju uslugu, a druga strana je vidi', async ({ page, browser }) => {
     const contractor = await apiRegister('Contractor', 'Split')
     await login(page, contractor)
@@ -1147,7 +1199,7 @@ test.describe('Z6 Pretraga izvođača prema dostupnosti i provjerenosti', () => 
 
     // Hrvoje radi u Zagrebu, a klijent je odabrao Split
     await page.getByLabel('Ime majstora').fill('Hrvoje')
-    await expect(page.getByText('Nema majstora s imenom „Hrvoje” za odabrane filtre.')).toBeVisible()
+    await expect(page.getByText('Nema majstora s imenom „Hrvoje” u Splitu za odabrane filtre.')).toBeVisible()
     await page.getByLabel('Grad').selectOption('Zagreb')
     await expect(cards).toContainText('Hrvoje Novak')
     await page.getByLabel('Ime majstora').fill('')
@@ -1267,7 +1319,7 @@ test.describe('Z7 Sigurnost', () => {
     await page.route('**/api/jobs?*', r => r.fulfill({ status: 500, body: '' }))
     await page.goto('/poslovi')
     await expect(page.getByText('Došlo je do pogreške.')).toBeVisible()
-    await expect(page.getByText('Nema otvorenih poslova')).toHaveCount(0)
+    await expect(page.getByText('Trenutačno nema poslova')).toHaveCount(0)
   })
 
   test('PT-34 klijent briše račun i može se ponovno registrirati', async ({ page, request }) => {

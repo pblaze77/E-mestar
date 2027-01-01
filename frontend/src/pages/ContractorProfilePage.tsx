@@ -5,7 +5,7 @@ import { api, dateHr, eur, plural, unitLabel, workDaysText, type ContractorProfi
 import { Avatar } from '../Avatar'
 import { ReviewReply } from '../ReviewReply'
 import { useAuth } from '../useAuth'
-import { AvailabilityTag } from '../components'
+import { AvailabilityTag, Skeleton } from '../components'
 
 export function ProfileView({ p, own = false, children }: { p: ContractorProfile; own?: boolean; children?: ReactNode }) {
   const groups = p.services.map(s => ({ ...s, items: p.priceList.filter(i => i.categoryId === s.categoryId) }))
@@ -93,7 +93,7 @@ export default function ContractorProfilePage() {
   const { id } = useParams()
   const { user } = useAuth()
   const { data, isLoading } = useQuery({ queryKey: ['contractor', id], queryFn: () => api<ContractorProfile>(`/contractors/${id}`) })
-  if (isLoading) return <p>Učitavanje…</p>
+  if (isLoading) return <Skeleton kind="page" />
   if (!data) return <div className="error">Profil nije pronađen.</div>
   // Vrsta usluge unaprijed se odabire samo kad majstor nudi jednu; inače bira klijent.
   const only = data.services.length === 1 ? `?usluga=${data.services[0].categoryId}` : ''

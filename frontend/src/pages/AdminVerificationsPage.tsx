@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, businessTypeLabel, post, timeAgo, type Verification, type VerificationStatus } from '../api'
+import { Skeleton } from '../components'
 
 const tabs: { status: VerificationStatus; label: string }[] = [
   { status: 'Pending', label: 'Čekaju obradu' },
@@ -45,7 +46,7 @@ export default function AdminVerificationsPage() {
         {tabs.map(t => <button key={t.status} className={`chip ${status === t.status ? 'on' : ''}`} onClick={() => setStatus(t.status)}>{t.label}</button>)}
       </div>
       {msg && <div className={msg.ok ? 'success' : 'error'} role="status" style={{ marginBottom: 16 }}>{msg.text}</div>}
-      {list.isLoading && <p>Učitavanje…</p>}
+      {list.isLoading && <Skeleton kind="cards" />}
       {list.error && <div className="error" role="alert">{(list.error as Error).message}</div>}
       {list.data?.length === 0 && <div className="empty">Nema zahtjeva u ovoj skupini.</div>}
       <div className="grid">

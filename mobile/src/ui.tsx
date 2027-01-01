@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, Animated, Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useQuery } from '@tanstack/react-query'
 import { API_URL, eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
@@ -144,6 +144,35 @@ export function Notice({ text, ok }: { text: string; ok?: boolean }) {
 
 export function Loading() {
   return <View style={{ padding: 32 }}><ActivityIndicator color={colors.accent} /></View>
+}
+
+/** Obrisi sadržaja koji se učitava, istog rasporeda kao gotov popis. Pojave se tek nakon kratke stanke, da brz odgovor ne zatreperi. */
+export function Skeleton({ kind }: { kind: 'cards' | 'people' | 'rows' }) {
+  const opacity = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    const to = (toValue: number, duration: number) => Animated.timing(opacity, { toValue, duration, useNativeDriver: Platform.OS !== 'web' })
+    const pulse = Animated.loop(Animated.sequence([to(0.5, 800), to(1, 800)]))
+    let stopped = false
+    const timer = setTimeout(() => to(1, 200).start(async () => {
+      if (!await AccessibilityInfo.isReduceMotionEnabled() && !stopped) pulse.start()
+    }), 150)
+    return () => { stopped = true; clearTimeout(timer); pulse.stop() }
+  }, [opacity])
+  const bar = (width: `${number}%`, height = 14) => <View style={{ width, height, borderRadius: 6, backgroundColor: '#e3e7ed' }} />
+  const picture = kind === 'cards' ? { size: 50, radius: 14 } : { size: kind === 'rows' ? 52 : 56, radius: 28 }
+  const line = (
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <View style={{ width: picture.size, height: picture.size, borderRadius: picture.radius, backgroundColor: '#e3e7ed' }} />
+      <View style={{ flex: 1, gap: 9 }}>{bar('70%', 16)}{bar('50%', 12)}{kind === 'rows' ? null : bar('36%', 12)}</View>
+    </View>
+  )
+  return (
+    <Animated.View accessible accessibilityRole="progressbar" accessibilityLabel="Učitavanje" style={{ opacity, gap: kind === 'rows' ? 0 : 12 }}>
+      {Array.from({ length: kind === 'rows' ? 7 : 5 }, (_, n) => kind === 'rows'
+        ? <View key={n} style={{ paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>{line}</View>
+        : <Card key={n}>{line}{kind === 'cards' ? <View style={[s.row, { marginTop: 4 }]}>{bar('34%', 12)}{bar('20%', 12)}</View> : null}</Card>)}
+    </Animated.View>
+  )
 }
 
 /** Podnožje popisa koji se učitava u dijelovima. */

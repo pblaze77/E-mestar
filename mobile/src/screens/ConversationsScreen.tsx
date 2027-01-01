@@ -4,7 +4,7 @@ import { useAuth } from '../auth'
 import { useConversations } from '../conversations'
 import { useRootNavigation } from '../navigation'
 import { Pagination } from '../Pagination'
-import { Avatar, colors, EmptyScreen, Loading, Meta, Notice, s } from '../ui'
+import { Avatar, colors, EmptyScreen, Meta, Notice, s, Skeleton } from '../ui'
 import { usePullToRefresh } from '../refresh'
 
 /** Svi razgovori korisnika; nepročitani su istaknuti. */
@@ -25,7 +25,7 @@ export default function ConversationsScreen() {
       {...pull}
       ListHeaderComponent={
         <>
-          {list.error ? <Notice text={(list.error as Error).message} /> : list.isLoading ? <Loading /> : null}
+          {list.error ? <Notice text={(list.error as Error).message} /> : list.isLoading ? <Skeleton kind="rows" /> : null}
           {total > 0 && <View style={{ paddingHorizontal: 16, paddingTop: 12 }}><Meta>{total} {plural(total, 'razgovor', 'razgovora', 'razgovora')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta></View>}
         </>
       }

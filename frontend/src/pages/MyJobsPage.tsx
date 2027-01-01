@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, offersText, paymentText, statusLabel, timeAgo, urgencyLabel, type Job } from '../api'
-import { JobHead } from '../components'
+import { EmptyPage, JobHead, Skeleton } from '../components'
 import { visitText } from '../visit'
 import { useAuth } from '../useAuth'
 
@@ -25,12 +25,14 @@ export default function MyJobsPage() {
         <Link to="/zahtjevi/novi" className="btn primary">+ Novi zahtjev</Link>
       </div>
       <div className="chips" style={{ marginBottom: 18 }}>
-        <button className={`chip ${tab === 'active' ? 'on' : ''}`} onClick={() => setTab('active')}>Aktivni ({active.length})</button>
-        <button className={`chip ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>Završeni ({done.length})</button>
+        <button className={`chip ${tab === 'active' ? 'on' : ''}`} onClick={() => setTab('active')}>Aktivni{!isLoading && ` (${active.length})`}</button>
+        <button className={`chip ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>Završeni{!isLoading && ` (${done.length})`}</button>
       </div>
-      {isLoading && <p>Učitavanje…</p>}
+      {isLoading && <Skeleton kind="cards" />}
       {error && <div className="error">{(error as Error).message}</div>}
-      {!isLoading && !error && shown.length === 0 && <div className="empty">Ovdje još nema zahtjeva.</div>}
+      {!isLoading && !error && shown.length === 0 && (tab === 'active'
+        ? <EmptyPage scene="tap" title="Nemate aktivnih zahtjeva" text="Opišite što treba popraviti, a majstori će vam poslati ponude."><Link to="/zahtjevi/novi" className="btn primary">Objavi zahtjev</Link></EmptyPage>
+        : <EmptyPage scene="door" title="Još nema završenih zahtjeva" text="Ovdje će biti završeni i otkazani zahtjevi." />)}
       <div className="grid">
         {shown.map(j => (
           <article key={j.id} className="card">

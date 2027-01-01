@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, OTHER_MAX, OTHER_SERVICE, post, urgencyLabel, type Category, type ContractorProfile, type Job, type Urgency } from '../api'
 import { cities, type City } from '../city'
-import { PriceRangeBox } from '../components'
+import { PriceRangeBox, Skeleton } from '../components'
 import { Icon } from '../icons'
 import { usePriceRange } from '../prices'
 import { serviceStyle } from '../services'
@@ -91,7 +91,7 @@ export default function NewJobPage() {
     }
   }
 
-  if (targetId && target.isLoading) return <p>Učitavanje…</p>
+  if (targetId && target.isLoading) return <Skeleton kind="page" />
   const service = categories.find(c => c.id === categoryId)?.name ?? ''
   const [serviceIcon, serviceBg, serviceFg] = serviceStyle(service)
   const previews = photos.length > 0 && (

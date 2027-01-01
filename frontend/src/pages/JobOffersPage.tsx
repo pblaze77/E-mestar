@@ -5,7 +5,7 @@ import { api, eur, paymentText, post, statusLabel, urgencyLabel, type Job, type 
 import { Avatar } from '../Avatar'
 import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoStrip } from '../PhotoStrip'
-import { PriceRangeBox } from '../components'
+import { PriceRangeBox, Skeleton } from '../components'
 import { EditJobBox } from '../EditJobBox'
 import { AddressBox } from '../AddressBox'
 import { VisitBox } from '../VisitBox'
@@ -83,7 +83,7 @@ export default function JobOffersPage() {
     for (const file of files.slice(0, free)) await uploadPhoto(Number(id), await preparePhoto(file))
   }
 
-  if (job.isLoading) return <p>Učitavanje…</p>
+  if (job.isLoading) return <Skeleton kind="page" />
   if (!job.data) return <div className="error">{(job.error as Error | null)?.message ?? 'Zahtjev nije pronađen.'}</div>
   const j = job.data
 

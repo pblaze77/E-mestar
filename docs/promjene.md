@@ -70,6 +70,8 @@ fotografija. Svi testovi prolaze.
 - Kad je ponuda prihvaćena, klijent na vrhu stranice zahtjeva vidi majstora, cijenu, termin i „Označi kao završeno”.
 - Ispod 1024 px izbornik je traka s ikonama na dnu, kao u mobilnoj aplikaciji, a na širem zaslonu uvijek je u jednom redu (broj poruka piše se najviše kao „99+”).
 - Kartice zahtjeva, poslova i ponuda imaju ikonu usluge, a zahtjevi i poslovi istaknutu oznaku „Hitno”. Kartica majstora pokazuje cijenu „od” i ocjenu u zvjezdicama.
+- Uz ime u zaglavlju stoji profilna slika umjesto zelene točkice; na uskom zaslonu slika vodi u Postavke.
+- Prazne stranice imaju crtež, objašnjenje i gumb za sljedeći korak, kao na mobitelu. Dok se sadržaj učitava, na webu i na popisima u mobilnoj aplikaciji vide se sivi obrisi umjesto teksta ili kružića.
 
 ## Mobilna aplikacija
 

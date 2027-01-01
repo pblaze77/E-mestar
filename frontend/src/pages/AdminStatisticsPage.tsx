@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, dateHr, eur, type Statistics } from '../api'
+import { Skeleton } from '../components'
 
 const periods = [7, 14, 30]
 const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}. ${Number(iso.slice(5, 7))}.`
@@ -62,7 +63,7 @@ export default function AdminStatisticsPage() {
         </div>
       </div>
       {stats.error && <div className="error" role="alert">{(stats.error as Error).message}</div>}
-      {stats.isLoading && <p>Učitavanje…</p>}
+      {stats.isLoading && <Skeleton kind="visits" />}
       {s && (
         <>
           <p className="eyebrow" style={{ marginBottom: 14 }}>

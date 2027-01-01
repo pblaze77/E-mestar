@@ -32,6 +32,8 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | | PT-47 | Klijent je prihvatio jednu od dvije ponude | otvori zahtjev | majstor, cijena, termin i „Označi kao završeno” su na vrhu, a odbijena ponuda je pod „Ostale ponude” |
 | | PT-48 | Klijent ima 120 nepročitanih poruka | otvara web na širinama od 1280 do 360 px | izbornik je uvijek u jednom redu i piše „99+”; na uskom zaslonu je traka na dnu i ne prekriva sadržaj |
 | | PT-49 | Klijent ima hitan i običan zahtjev | pogleda svoje zahtjeve, pa majstore, i odabere uslugu | samo hitan zahtjev ima oznaku „Hitno”; kartica majstora pokazuje najnižu cijenu, a uz odabranu uslugu cijenu za nju |
+| | PT-50 | Novi klijent i novi majstor nemaju ničega | otvore svoje stranice, a klijent potraži majstora kojeg nema | vide objašnjenje i gumb za sljedeći korak, „Ukloni filtre” vraća popis; dok se popis učitava vide se obrisi, a ne „(0)” |
+| | PT-51 | Klijent je na uskom zaslonu | dodirne sliku u zaglavlju i doda profilnu sliku | otvaraju se Postavke, a nova slika odmah je i u zaglavlju |
 | Z5 Ocjenjivanje i recenzije | PT-09 | Posao je završen | klijent ostavi ocjenu i komentar | recenzija je na profilu majstora, a obrazac se više ne nudi |
 | | PT-40 | Klijent je ocijenio majstora | majstor otvori obavijest i odgovori na recenziju, a poslije odgovor izbriše | klijent vidi odgovor na svojem zahtjevu i na profilu majstora dok nije izbrisan |
 | Z6 Dostupnost i provjera izvođača | PT-10 | Majstori imaju različite radne dane | klijent filtrira po danu, hitnosti i provjeri | vidi samo majstore koji odgovaraju |
@@ -80,7 +82,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-1. siječnja 2027., lokalno u Dockeru: prolaze svih 49 scenarija.
+1. siječnja 2027., lokalno u Dockeru: prolazi svih 51 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

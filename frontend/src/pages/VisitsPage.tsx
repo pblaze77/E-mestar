@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, eur, type MyOffer } from '../api'
+import { EmptyPage, Skeleton } from '../components'
 import { Icon } from '../icons'
 import { serviceStyle } from '../services'
 import { groupVisits, mapUrl, visitTime } from '../visit'
@@ -13,9 +14,9 @@ export default function VisitsPage() {
   return (
     <>
       <div className="page-head"><h1>Moji termini</h1></div>
-      {offers.isLoading && <p>Učitavanje…</p>}
+      {offers.isLoading && <Skeleton kind="visits" />}
       {offers.error && <div className="error" role="alert">{(offers.error as Error).message}</div>}
-      {offers.data && groups.length === 0 && <div className="empty">Ovdje će biti poslovi za koje je klijent prihvatio vašu ponudu.</div>}
+      {offers.data && groups.length === 0 && <EmptyPage scene="door" title="Nemate dogovorenih termina" text="Ovdje će biti poslovi za koje je klijent prihvatio vašu ponudu."><Link to="/moje-ponude" className="btn primary">Pogledaj ponude</Link></EmptyPage>}
       {groups.map(g => (
         <section key={g.title} className="day">
           <h2>{g.title}</h2>
