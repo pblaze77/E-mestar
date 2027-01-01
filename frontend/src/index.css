@@ -163,8 +163,6 @@ button, input, select, textarea { font: inherit; }
 .toast-actions { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
 .toast a { color: #b9cbf5; font-weight: 600; }
 .toast .link-btn { color: #fff; font-size: 18px; line-height: 1; }
-.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #c2c7d0; display: inline-block; }
-.live-dot.on { background: var(--ok); }
 
 @media (max-width: 640px) {
   .pricelist-row { grid-template-columns: 1fr 1fr 44px; grid-template-areas: "name name remove" "service service service" "unit price price"; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
@@ -428,13 +426,13 @@ a.setup-step:hover { background: var(--accent-soft); color: var(--text); }
 .nav svg, .narrow, .gear { display: none; }
 .username { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .userbox { white-space: nowrap; }
+.userbox .avatar { width: 34px; height: 34px; font-size: 13px; }
 @media (max-width: 1100px) { .username { display: none; } .topbar-inner { gap: 14px; } }
-@media (max-width: 480px) { .topbar .brand { font-size: 17px; gap: 8px; } .userbox .btn { padding: 0 10px; } }
+@media (max-width: 480px) { .userbox .avatar { display: none; } .topbar .brand { font-size: 17px; gap: 8px; } .userbox .btn { padding: 0 10px; } }
 @media (max-width: 379px) { .topbar .brand { font-size: 0; gap: 0; } }
 @media (max-width: 1023px) {
   .topbar-inner { height: 60px; padding: 0 16px; gap: 10px; }
   .userbox { margin-left: auto; gap: 6px; }
-  .live-dot { display: none; }
   .gear { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
   .gear.active { background: var(--accent-soft); color: var(--accent); }
   .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }

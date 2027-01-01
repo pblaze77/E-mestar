@@ -215,6 +215,7 @@ test.describe('Z1 Registracija i autentikacija', () => {
     await expect(page.getByLabel('Prezime')).toHaveValue(surname)
     await expect(page.getByLabel('Grad')).toHaveValue('Split')
     await expect(page.locator('.profile-photo .avatar img')).toBeVisible()
+    await expect(page.locator('.userbox .avatar img')).toBeVisible() // ista slika stoji i uz ime u zaglavlju
 
     // klijent u Splitu vidi novo ime i učitanu, kvadratnu sliku
     const client = await openAs(browser, users.petra)
@@ -552,7 +553,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     const title = unique('Zahtjev samo za Ivana')
     const ivan = await openAs(browser, users.ivan)
     await ivan.page.goto('/poslovi')
-    await expect(ivan.page.locator('.live-dot.on')).toBeVisible()
+    await expect(ivan.page.locator('.userbox')).toHaveAttribute('data-live', 'true')
 
     const profileId = (await (await (await apiAs(users.ivan)).api.get('/api/contractors/me')).json()).id as number
     await login(page, users.ana)
@@ -629,7 +630,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await sendOffer(await apiAs(users.ivan), job.id, 60)
     const ivan = await openAs(browser, users.ivan)
     await ivan.page.goto('/moje-ponude')
-    await expect(ivan.page.locator('.live-dot.on')).toBeVisible()
+    await expect(ivan.page.locator('.userbox')).toHaveAttribute('data-live', 'true')
 
     await login(page, users.ana)
     await page.goto('/zahtjevi')
@@ -660,7 +661,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
 
     await login(page, users.ivan)
     await page.goto(`/poruke/${job.id}/${ana.id}`)
-    await expect(page.locator('.live-dot.on')).toBeVisible()
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
 
     const client = await openAs(browser, users.ana)
     await client.page.goto(`/poruke/${job.id}/${ivan.id}`)
@@ -1076,7 +1077,7 @@ test.describe('Z5 Ocjenjivanje i recenzije', () => {
     const [comment, answer] = [unique('Malo je kasnio'), unique('Hvala, isprike na kašnjenju')]
 
     await login(page, users.ivan)
-    await expect(page.locator('.live-dot.on')).toBeVisible()
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
     expect((await ana.api.post('/api/contractors/reviews', { data: { jobRequestId: job.id, rating: 4, comment } })).ok()).toBeTruthy()
     await page.locator('.toast', { hasText: 'Nova recenzija' }).getByRole('link').click() // obavijest vodi na recenzije
     const review = page.locator('.card', { hasText: comment }).last()

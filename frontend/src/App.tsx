@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { useAuth } from './useAuth'
 import type { Role } from './api'
 import { cities, type City } from './city'
+import { Avatar } from './Avatar'
 import { ConfirmEmail } from './ConfirmEmail'
 import CityPage from './pages/CityPage'
 import ConfirmEmailPage from './pages/ConfirmEmailPage'
@@ -126,13 +127,13 @@ function Shell({ children }: { children: ReactNode }) {
             ))}
             {user && user.role !== 'Admin' && <NavLink to="/postavke" className={({ isActive }) => `wide ${isActive ? 'active' : ''}`}>Postavke</NavLink>}
           </nav>
-          <div className="userbox">
+          <div className="userbox" data-live={live}>
             {user?.role === 'Client' && city && (
               <select className="city-select" aria-label="Grad" value={city} onChange={e => changeCity(e.target.value as City)}>
                 {cities.map(c => <option key={c}>{c}</option>)}
               </select>
             )}
-            <span className={`live-dot ${live ? 'on' : ''}`} title={live ? 'Obavijesti uživo su uključene' : 'Povezivanje za obavijesti…'} />
+            {user && <Avatar name={`${user.firstName} ${user.lastName}`} photoId={user.photoId} />}
             <span className="username">{user?.firstName} {user?.lastName}</span>
             {user?.role !== 'Admin' && <NavLink to="/postavke" className="gear" aria-label="Postavke"><Icon name="settings" size={23} /></NavLink>}
             <button className="btn small" onClick={logout}>Odjava</button>
