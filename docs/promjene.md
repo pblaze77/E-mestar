@@ -33,8 +33,17 @@ fotografija. Svi testovi prolaze.
 - Popis poslova, popis majstora, popis razgovora i poruke u razgovoru vraćaju se po 20 stavki. Odgovor tih ruta više nije obična lista, nego `{ items, hasMore }`, pa stariju mobilnu aplikaciju treba ponovno učitati.
 - Nova ruta `GET /api/messages/unread` vraća ukupan broj nepročitanih poruka, i za razgovore koji još nisu učitani.
 
+- Od dviju istodobnih radnji nad istim zahtjevom ili ponudom prolazi jedna, a druga dobiva 409 s objašnjenjem. Status zahtjeva i ponude je zato oznaka istodobnosti (bez migracije).
+- Izgubljen odgovor pri obnovi sesije više ne odjavljuje korisnika; pravila su u README-u.
+- Majstor kojem je zahtjev upućen dobiva obavijest i kad ga klijent otkaže, objavi svima ili izbriše račun.
+- Prošli datum nedostupnosti više se ne vraća, pa ne stoji na profilu i ne sprječava spremanje.
+
 ## Web aplikacija
 
+- Kad poslužitelj ne odgovara, prikazuje se „Nema veze s poslužiteljem” umjesto prijave, a stranica se sama otvori kad se veza vrati. Obavijesti uživo spajaju se dok ne uspiju.
+- Prijava drugog računa u drugoj kartici vidi se i u prvoj, a započeta radnja prijašnjeg korisnika ne izvršava se pod novim računom.
+- Upisano u jedan zahtjev ili ponudu ne prelazi na drugi, a dvostruki Enter šalje jednu poruku.
+- Potvrda o poslanoj ponudi stoji na kartici tog posla (web i mobilna aplikacija).
 - Prijava, registracija i novi zahtjev imaju isti izgled i korake kao mobilna aplikacija. Tipka za natrag u pregledniku vraća jedan korak, a upisano ostaje.
 - Web i mobilna aplikacija imaju vlastitu ikonu: slovo M od zidarskog metra.
 - Uz uslugu „Ostalo” klijent i majstor upisuju o kojoj je usluzi riječ, a druga strana to vidi (web i mobilna aplikacija).
@@ -76,6 +85,9 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Dvostruki dodir na „Dalje” više ne objavljuje zahtjev bez provjere.
+- Otvaranje bez veze čuva prijavu i samo nastavlja kad se veza vrati. Obavijest nestaje s odjavom.
+- „Poslovi” prate grad iz postavki, a „Ponude” se osvježe odmah nakon slanja. Cijena s više od dvije decimale (npr. „1.200”) se ne prihvaća.
 - Kad je ponuda prihvaćena, klijent na vrhu zaslona vidi majstora, cijenu, termin i „Označi kao završeno”, kao na webu.
 - Uređivanje profila majstora podijeljeno je na cjeline: O meni, Usluge, Dostupnost i Cjenik. Popis pokazuje što je upisano, a svaka se cjelina uređuje i sprema na svojem zaslonu. „Dovršite profil” i „Poslovi” otvaraju odmah pravu cjelinu.
 - Novi majstor na profilu ima popis „Dovršite profil” (usluge, cjenik, slika, provjera) s oznakom što je gotovo. Dodir otvara mjesto gdje se stavka ispunjava. Dok ne odabere usluge, na to ga upućuju i „Poslovi”.

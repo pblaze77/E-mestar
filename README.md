@@ -155,7 +155,7 @@ Korisnik u postavkama mijenja lozinku uz trenutačnu, a zaboravljenu postavlja k
 
 ## Sigurnost prijave
 
-- Pristupni JWT vrijedi 15 minuta (`Jwt:AccessTokenMinutes`). Refresh token vrijedi 14 dana i mijenja se pri svakoj obnovi (rotacija). U bazi se čuva samo njegov SHA-256 sažetak. Ako netko ponovno upotrijebi već zamijenjeni token, opozivaju se sve sesije tog korisnika.
+- Pristupni JWT vrijedi 15 minuta (`Jwt:AccessTokenMinutes`). Refresh token vrijedi 14 dana i mijenja se pri svakoj obnovi (rotacija). U bazi se čuva samo njegov SHA-256 sažetak. Ako netko ponovno upotrijebi već zamijenjeni token, a njegova je zamjena već iskorištena, opozivaju se sve sesije tog korisnika. Ako zamjena još nije iskorištena, odgovor vjerojatno nije stigao zbog prekida veze, pa se izdaje nova, a stara prestaje vrijediti. Javi li se poslije netko i s njom, opozivaju se sve sesije.
 - Web aplikacija refresh token dobiva u HttpOnly kolačiću `erez_refresh` (SameSite=Strict, putanja `/api/auth`), a pristupni token drži samo u memoriji. Mobilna aplikacija šalje zaglavlje `X-Client: mobile`, token dobiva u tijelu odgovora i sprema ga u SecureStore.
 - Pogrešne lozinke ne zaključavaju račun. Protiv programa koji pogađaju lozinke prijava i registracija ograničene su na 100 zahtjeva u minuti po IP adresi (`RateLimiting:AuthPerMinute`).
 - `POST /api/auth/logout` opoziva trenutnu sesiju, a `POST /api/auth/logout-all` sve sesije korisnika.

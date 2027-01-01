@@ -383,8 +383,74 @@ public class ApiIntegrationTests : IClassFixture<ApiFactory>
 
         var refreshed = await phone.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = login.RefreshToken });
         Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
+        var renewed = (await refreshed.Content.ReadFromJsonAsync<AuthResponse>(Json))!;
+        Assert.Equal(HttpStatusCode.OK, (await phone.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = renewed.RefreshToken })).StatusCode);
         var again = await phone.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = login.RefreshToken });
-        Assert.Equal(HttpStatusCode.Unauthorized, again.StatusCode); // stari token je rotiran
+        Assert.Equal(HttpStatusCode.Unauthorized, again.StatusCode); // zamjena je iskorištena, pa stari token više ne vrijedi
+    }
+
+    [Fact]
+    public async Task Web_LateRefresh_DoesNotDeleteNewCookie()
+    {
+        var web = _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        static string Cookie(HttpResponseMessage r) => r.Headers.GetValues("Set-Cookie").First(c => c.StartsWith("erez_refresh=")).Split(';')[0];
+        Task<HttpResponseMessage> Refresh(string cookie)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
+            req.Headers.Add("Cookie", cookie);
+            return web.SendAsync(req);
+        }
+        var old = Cookie(await web.PostAsJsonAsync("/api/auth/login", new { email = "petra.maric@primjer.hr", password = "Lozinka123!" }));
+        var next = Cookie(await Refresh(old));
+        Assert.Equal(HttpStatusCode.OK, (await Refresh(next)).StatusCode);
+        var late = await Refresh(old);
+        Assert.Equal(HttpStatusCode.Unauthorized, late.StatusCode);
+        Assert.False(late.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task PastUnavailability_IsNotShown()
+    {
+        var ivan = await LoginAs("ivan.babic@primjer.hr");
+        var id = (await ivan.GetFromJsonAsync<ContractorProfileDto>("/api/contractors/me", Json))!.Id;
+        async Task<DateOnly?> Shown(int daysFromToday)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var until = Availability.Today().AddDays(daysFromToday);
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().ContractorProfiles.Where(p => p.Id == id)
+                .ExecuteUpdateAsync(u => u.SetProperty(p => p.UnavailableUntil, (DateOnly?)until));
+            return (await ivan.GetFromJsonAsync<ContractorProfileDto>($"/api/contractors/{id}", Json))!.UnavailableUntil;
+        }
+        Assert.Equal(Availability.Today().AddDays(1), await Shown(1));
+        Assert.Null(await Shown(-1));
+    }
+
+    [Fact]
+    public async Task SimultaneousActions_OnlyOneSucceeds()
+    {
+        var (ana, marko, ivan) = (await LoginAs("ana.horvat@primjer.hr"), await LoginAs("marko.kovac@primjer.hr"), await LoginAs("ivan.babic@primjer.hr"));
+        async Task<int> NewJob() => (await (await ana.PostAsJsonAsync("/api/jobs", new { serviceCategoryId = 1, title = "Istodobno", description = "Opis", city = "Split", urgency = "Flexible" }))
+            .Content.ReadFromJsonAsync<JobDto>(Json))!.Id;
+        async Task<int> NewOffer(HttpClient c, int job) => (await (await c.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 50, note = "" })).Content.ReadFromJsonAsync<OfferDto>(Json))!.Id;
+        static async Task OneWins(HttpStatusCode won, params Task<HttpResponseMessage>[] calls) =>
+            Assert.Equal(new[] { won, HttpStatusCode.Conflict }, (await Task.WhenAll(calls)).Select(r => r.StatusCode).Order());
+
+        for (var i = 0; i < 5; i++)
+        {
+            var job = await NewJob();
+            await OneWins(HttpStatusCode.Created, marko.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 50, note = "" }), marko.PostAsJsonAsync($"/api/jobs/{job}/offers", new { price = 50, note = "" }));
+            var first = (await ana.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job}/offers", Json))!.Single().Id;
+            var second = await NewOffer(ivan, job);
+            await OneWins(HttpStatusCode.NoContent, ana.PostAsync($"/api/offers/{first}/accept", null), ana.PostAsync($"/api/offers/{second}/accept", null));
+            Assert.Single((await ana.GetFromJsonAsync<List<OfferDto>>($"/api/jobs/{job}/offers", Json))!, o => o.Status == OfferStatus.Accepted);
+            await ana.PostAsync($"/api/jobs/{job}/complete", null);
+            var review = new { jobRequestId = job, rating = 5, comment = "" };
+            await OneWins(HttpStatusCode.Created, ana.PostAsJsonAsync("/api/contractors/reviews", review), ana.PostAsJsonAsync("/api/contractors/reviews", review));
+
+            var other = await NewJob();
+            var offer = await NewOffer(marko, other);
+            await OneWins(HttpStatusCode.NoContent, ana.PostAsync($"/api/offers/{offer}/accept", null), marko.PostAsync($"/api/offers/{offer}/withdraw", null));
+        }
     }
 
     [Fact]

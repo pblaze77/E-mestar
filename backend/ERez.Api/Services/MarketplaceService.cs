@@ -12,6 +12,12 @@ public class BusinessRuleException : Exception
     public BusinessRuleException(string message, int statusCode = 400) : base(message) => StatusCode = statusCode;
 }
 
+/// <summary>Token je upravo zamijenjen i zamjena se već koristi: kasni samo ovaj zahtjev, a sesija i dalje vrijedi.</summary>
+public class RecentlyRefreshedException : BusinessRuleException
+{
+    public RecentlyRefreshedException() : base("Sesija je istekla, prijavite se ponovno.", 401) { }
+}
+
 public class MarketplaceService
 {
     private readonly AppDbContext _db;
@@ -97,6 +103,8 @@ public class MarketplaceService
             throw new BusinessRuleException("Već ste poslali ponudu za ovaj zahtjev.", 409);
 
         DateTime? visitAt = req.VisitAt is { } at ? CheckVisitTime(at) : null;
+        // Ponuda se sprema samo ako je zahtjev i u trenutku spremanja otvoren (v. IsConcurrencyToken).
+        _db.Entry(job).Property(j => j.Status).IsModified = true;
 
         // Majstor koji je povukao ponudu može poslati novu; zapis se ponovno koristi jer je par (zahtjev, majstor) jedinstven.
         if (existing is not null)
@@ -139,8 +147,8 @@ public class MarketplaceService
         return job;
     }
 
-    /// <summary>Klijent zahtjev upućen jednom majstoru objavljuje svima. Vraća majstora kojem je bio upućen.</summary>
-    public async Task<int?> PublishJobAsync(int clientId, int jobId)
+    /// <summary>Klijent zahtjev upućen jednom majstoru objavljuje svima. Vraća majstora kojem je bio upućen i je li ga još imao na popisu.</summary>
+    public async Task<(JobRequest Job, int? Previous, bool Waiting)> PublishJobAsync(int clientId, int jobId)
     {
         var job = await _db.JobRequests.FindAsync(jobId)
             ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
@@ -148,11 +156,11 @@ public class MarketplaceService
             throw new BusinessRuleException("Zahtjev može objaviti samo njegov autor.", 403);
         if (job.Status != JobStatus.Open || !job.IsDirect)
             throw new BusinessRuleException("Zahtjev je već objavljen svima ili više nije otvoren.", 409);
-        var previous = job.DirectContractorId;
+        var (previous, waiting) = (job.DirectContractorId, !job.DirectDeclined);
         job.IsDirect = job.DirectDeclined = false;
         job.DirectContractorId = null;
         await _db.SaveChangesAsync();
-        return previous;
+        return (job, previous, waiting);
     }
 
     /// <summary>

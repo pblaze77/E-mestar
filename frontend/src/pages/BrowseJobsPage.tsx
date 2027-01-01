@@ -16,6 +16,8 @@ function OfferRangeHint({ job }: { job: Job }) {
   return <PriceRangeBox range={range.isLoading ? undefined : range.data} />
 }
 
+const emptyOffer = { price: '', note: '', visitAt: '' }
+
 export default function BrowseJobsPage() {
   const { user } = useAuth()
   const qc = useQueryClient()
@@ -23,8 +25,10 @@ export default function BrowseJobsPage() {
   const [city, setCity] = useState(user?.city ?? '')
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<number | null>(null)
-  const [offer, setOffer] = useState({ price: '', note: '', visitAt: '' })
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [offer, setOffer] = useState(emptyOffer)
+  const [busy, setBusy] = useState(false)
+  /** Uz jobId poruka stoji na kartici tog posla, a ne na vrhu stranice. */
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; jobId?: number } | null>(null)
 
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
   const params = new URLSearchParams()
@@ -38,15 +42,16 @@ export default function BrowseJobsPage() {
   const me = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
 
   async function send(jobId: number) {
-    setMsg(null)
+    setMsg(null); setBusy(true)
     try {
       await post(`/jobs/${jobId}/offers`, { price: Number(offer.price), note: offer.note, visitAt: new Date(offer.visitAt).toISOString() })
-      setMsg({ ok: true, text: `Ponuda od ${eur(Number(offer.price))} je poslana.` })
-      setOpenId(null); setOffer({ price: '', note: '', visitAt: '' })
-      qc.invalidateQueries({ queryKey: ['jobs'] })
+      setMsg({ ok: true, text: `Ponuda od ${eur(Number(offer.price))} je poslana.`, jobId })
+      setOpenId(null)
     } catch (e) {
-      setMsg({ ok: false, text: (e as Error).message })
+      setMsg({ ok: false, text: (e as Error).message, jobId })
     }
+    await qc.invalidateQueries({ queryKey: ['jobs'] })
+    setBusy(false)
   }
 
   async function decline(j: Job) {
@@ -73,6 +78,7 @@ export default function BrowseJobsPage() {
         {j.city}{j.urgency !== 'Urgent' && `, ${urgencyLabel[j.urgency].toLowerCase()}`}, {j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'}
       </span>
       <span className="meta">{paymentText(j.paymentMethod)}</span>
+      {msg?.jobId === j.id && <div className={msg.ok ? 'success' : 'error'} role="status">{msg.text}</div>}
       {openId === j.id ? (
         <div className="form" style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
           <OfferRangeHint job={j} />
@@ -85,7 +91,7 @@ export default function BrowseJobsPage() {
           </label>
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             <button className="btn small" onClick={() => setOpenId(null)}>Odustani</button>
-            <button className="btn small primary" disabled={!offer.price || !offer.visitAt} onClick={() => send(j.id)}>Pošalji ponudu</button>
+            <button className="btn small primary" disabled={busy || !offer.price || !offer.visitAt} onClick={() => send(j.id)}>Pošalji ponudu</button>
           </div>
         </div>
       ) : (
@@ -93,7 +99,7 @@ export default function BrowseJobsPage() {
           <span style={{ display: 'flex', gap: 16 }}><Link to={`/poruke/${j.id}/${j.clientId}`}>Poruke</Link>{j.isDirect && <button className="link-btn" style={{ color: 'var(--danger)' }} onClick={() => decline(j)}>Odbij</button>}</span>
           {j.hasMyOffer
             ? <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="tag ok" style={{ alignSelf: 'center' }}>Ponuda poslana</span><Link to="/moje-ponude">Moje ponude</Link></span>
-            : <button className="btn small primary" onClick={() => { setOpenId(j.id); setMsg(null) }}>Pošalji ponudu</button>}
+            : <button className="btn small primary" onClick={() => { setOpenId(j.id); setOffer(emptyOffer); setMsg(null) }}>Pošalji ponudu</button>}
         </div>
       )}
     </article>
@@ -111,7 +117,7 @@ export default function BrowseJobsPage() {
       {me.data?.services.length === 0 && (
         <div className="reminder" role="status"><span><b>Odaberite usluge.</b> Tek tada vas klijenti nalaze i dobivate obavijesti o novim poslovima.</span><Link to="/moj-profil#usluge" className="btn small">Odaberi usluge</Link></div>
       )}
-      {msg && <div className={msg.ok ? 'success' : 'error'} style={{ marginBottom: 16 }}>{msg.text}</div>}
+      {msg && (!msg.jobId || ![...(shown ?? []), ...(direct.data ?? [])].some(j => j.id === msg.jobId)) && <div className={msg.ok ? 'success' : 'error'} style={{ marginBottom: 16 }}>{msg.text}</div>}
       {direct.data && direct.data.length > 0 && (
         <section style={{ marginBottom: 26 }}>
           <h2 style={{ fontSize: 20, marginBottom: 12 }}>Zahtjevi samo za vas ({direct.data.length})</h2>

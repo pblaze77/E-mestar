@@ -77,11 +77,50 @@ public class AuthServiceTests
     {
         var first = await _auth.LoginAsync("ana@t.hr", "Lozinka123!");
         var second = await _auth.RefreshAsync(first.RefreshToken);
+        var third = await _auth.RefreshAsync(second.RefreshToken);
 
         _time.Advance(TimeSpan.FromMinutes(5));
         await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.RefreshAsync(first.RefreshToken));
         // i token koji je zakoniti korisnik dobio nakon rotacije više ne vrijedi
-        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.RefreshAsync(second.RefreshToken));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.RefreshAsync(third.RefreshToken));
+    }
+
+    [Fact]
+    public async Task LostRefreshResponse_DoesNotEndSession()
+    {
+        var phone = await _auth.LoginAsync("ana@t.hr", "Lozinka123!");
+        var other = await _auth.LoginAsync("ana@t.hr", "Lozinka123!");
+        await _auth.RefreshAsync(phone.RefreshToken); // odgovor nije stigao do mobitela
+
+        _time.Advance(TimeSpan.FromHours(3));
+        var renewed = await _auth.RefreshAsync(phone.RefreshToken);
+        _time.Advance(TimeSpan.FromHours(3));
+        Assert.Equal(_user.Id, (await _auth.RefreshAsync(renewed.RefreshToken)).User.Id);
+        Assert.Equal(_user.Id, (await _auth.RefreshAsync(other.RefreshToken)).User.Id); // ostali uređaji ostaju prijavljeni
+    }
+
+    [Fact]
+    public async Task StolenOldToken_IsDetected_WhenOwnerReturns()
+    {
+        var first = await _auth.LoginAsync("ana@t.hr", "Lozinka123!");
+        var owner = await _auth.RefreshAsync(first.RefreshToken);
+        _time.Advance(TimeSpan.FromMinutes(5));
+        var thief = await _auth.RefreshAsync(first.RefreshToken);
+
+        _time.Advance(TimeSpan.FromMinutes(5));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.RefreshAsync(owner.RefreshToken));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.RefreshAsync(thief.RefreshToken));
+    }
+
+    [Fact]
+    public async Task OldToken_AfterLogout_IsRejected()
+    {
+        var first = await _auth.LoginAsync("ana@t.hr", "Lozinka123!");
+        var second = await _auth.RefreshAsync(first.RefreshToken);
+        await _auth.LogoutAsync(second.RefreshToken);
+        await Assert.ThrowsAsync<RecentlyRefreshedException>(() => _auth.RefreshAsync(first.RefreshToken));
+        _time.Advance(TimeSpan.FromMinutes(5));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.RefreshAsync(first.RefreshToken));
     }
 
     [Fact]
@@ -91,9 +130,10 @@ public class AuthServiceTests
         var second = await _auth.RefreshAsync(first.RefreshToken);
 
         _time.Advance(TimeSpan.FromSeconds(2));
-        await Assert.ThrowsAsync<BusinessRuleException>(() => _auth.RefreshAsync(first.RefreshToken));
-        var third = await _auth.RefreshAsync(second.RefreshToken);
-        Assert.Equal(_user.Id, third.User.Id);
+        var sameTime = await _auth.RefreshAsync(first.RefreshToken); // druga kartica, isti kolačić
+        Assert.Equal(_user.Id, (await _auth.RefreshAsync(second.RefreshToken)).User.Id);
+        Assert.Equal(_user.Id, (await _auth.RefreshAsync(sameTime.RefreshToken)).User.Id);
+        await Assert.ThrowsAsync<RecentlyRefreshedException>(() => _auth.RefreshAsync(first.RefreshToken));
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, post, put, refreshSession, session, type AuthResponse, type Role, type User } from './api'
 import { isCity, type City } from './city'
@@ -18,6 +18,9 @@ interface RegisterData {
 interface AuthState {
   user: User | null
   loading: boolean
+  /** Pri otvaranju poslužitelj nije odgovorio, pa se još ne zna vrijedi li sesija. */
+  offline: boolean
+  retry: () => Promise<void>
   /** Grad zapamćen uz račun; null dok ga klijent ne odabere nakon registracije. */
   city: City | null
   chooseCity: (city: City) => Promise<void>
@@ -42,12 +45,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [askCode, setAskCode] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [offline, setOffline] = useState(false)
 
   // Pri pokretanju se sesija obnavlja spremljenim refresh tokenom.
+  const retry = useCallback(() => refreshSession()
+    .then(r => { setUser(r?.user ?? null); setOffline(false) }, () => setOffline(true)).finally(() => setLoading(false)), [])
   useEffect(() => {
-    refreshSession().then(r => setUser(r?.user ?? null)).finally(() => setLoading(false))
+    void retry()
     return session.onExpired(() => { setUser(null); qc.clear() })
-  }, [qc])
+  }, [qc, retry])
+  useEffect(() => {
+    if (!offline) return
+    const timer = setInterval(() => { void retry() }, 3000)
+    return () => clearInterval(timer)
+  }, [offline, retry])
 
   const start = async (r: AuthResponse, registered = false) => {
     await session.set(r)
@@ -65,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthState = {
     user,
     loading,
+    offline,
+    retry,
     city: isCity(user?.city) ? user.city : null,
     chooseCity: async city => setUser(await put<User>('/auth/me/city', { city })),
     login: async (email, password) => start(await post<AuthResponse>('/auth/login', { email: email.trim(), password })),

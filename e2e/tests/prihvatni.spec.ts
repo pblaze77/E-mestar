@@ -1424,3 +1424,99 @@ test.describe('Dodatno: administracija', () => {
     await expect(page).not.toHaveURL(/\/admin/)
   })
 })
+
+test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
+  test('PT-53 upisano u jedan zahtjev ne prelazi na drugi otvoren iz obavijesti', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const [first, second] = [await createJob(ana, { title: unique('Prvi zahtjev') }), await createJob(ana, { title: unique('Drugi zahtjev') })]
+    await login(page, users.ana)
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+    await page.goto(`/zahtjevi/${second.id}`)
+    await expect(page.getByRole('heading', { name: second.title })).toBeVisible()
+    await page.getByRole('main').getByRole('link', { name: 'Moji zahtjevi' }).click()
+    await page.getByLabel(`Uredi zahtjev ${first.title}`).click()
+    await page.getByLabel('Naslov').fill('Izmijenjen naslov prvoga')
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+    await sendOffer(await apiAs(users.marko), second.id, 44)
+    await page.locator('.toast', { hasText: second.title }).getByRole('link', { name: 'Otvori' }).click()
+    await expect(page.getByRole('heading', { name: second.title })).toBeVisible()
+    await expect(page.getByLabel('Naslov')).toHaveCount(0)
+  })
+
+  test('PT-54 prekid veze ne odjavljuje korisnika, a obavijesti uživo se vrate same', async ({ page, context }) => {
+    let hubDown = true
+    await context.route('**/hubs/**', r => hubDown ? r.abort() : r.continue())
+    await login(page, users.petra)
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'false')
+    hubDown = false
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true', { timeout: 20_000 })
+
+    let down = true
+    await context.route('**/api/auth/refresh', r => down ? r.fulfill({ status: 502, body: '' }) : r.continue())
+    await page.goto('/zahtjevi')
+    await expect(page.getByRole('heading', { name: 'Nema veze s poslužiteljem' })).toBeVisible()
+    await expect(page).toHaveURL(/\/zahtjevi$/)
+    down = false
+    await expect(page.getByRole('heading', { name: 'Moji zahtjevi' })).toBeVisible({ timeout: 10_000 })
+  })
+
+  test('PT-55 prijava drugog računa u drugoj kartici vidi se i u prvoj', async ({ context }) => {
+    const page = await context.newPage()
+    await page.clock.install()
+    await login(page, users.ana)
+    await expect(page.locator('.username')).toHaveText('Ana Horvat')
+    const other = await context.newPage()
+    await other.goto('/')
+    await other.getByRole('button', { name: 'Odjava' }).click()
+    await login(other, users.ivan)
+    await page.clock.fastForward('16:00') // pristupni token je istekao
+    await page.getByRole('link', { name: 'Majstori' }).first().click()
+    await expect(page.locator('.username')).toHaveText('Ivan Babić')
+    await expect(page.getByRole('link', { name: 'Poslovi' }).first()).toBeVisible()
+  })
+
+  test('PT-56 dvostruki Enter šalje jednu poruku, a poruka o ponudi stoji uz posao', async ({ page, browser }) => {
+    const ana = await apiAs(users.ana)
+    const marko = await apiAs(users.marko)
+    const jobs = [await createJob(ana, { title: unique('Posao jedan') }), await createJob(ana, { title: unique('Posao dva') })]
+    await sendOffer(marko, jobs[0].id, 50)
+    await login(page, users.ana)
+    await page.goto(`/poruke/${jobs[0].id}/${marko.id}`)
+    await page.route('**/messages', async r => { if (r.request().method() === 'POST') await new Promise(done => setTimeout(done, 400)); await r.continue() })
+    const field = page.getByLabel('Poruka', { exact: true })
+    await field.fill('Dobar dan')
+    await field.press('Enter')
+    await field.press('Enter')
+    await field.pressSequentially('Još nešto')
+    await expect(page.locator('.bubble.mine')).toHaveCount(1)
+    await expect(field).toHaveValue('Još nešto')
+
+    const { context, page: contractor } = await openAs(browser, users.tomislav)
+    await contractor.goto('/poslovi')
+    const card = (title: string) => contractor.locator('article', { hasText: title })
+    await card(jobs[1].title).getByRole('button', { name: 'Pošalji ponudu' }).click()
+    await contractor.getByLabel('Cijena (€)').fill('77')
+    await contractor.getByRole('button', { name: 'Odustani' }).click()
+    await card(jobs[0].title).getByRole('button', { name: 'Pošalji ponudu' }).click()
+    await expect(contractor.getByLabel('Cijena (€)')).toHaveValue('')
+    await contractor.getByLabel('Cijena (€)').fill('55')
+    await contractor.getByLabel('Kada možete doći').fill(`${nextMonday()}T10:00`)
+    await card(jobs[0].title).getByRole('button', { name: 'Pošalji ponudu' }).click()
+    await expect(card(jobs[0].title).getByText('Ponuda od 55 € je poslana.')).toBeInViewport()
+    await context.close()
+  })
+
+  test('PT-57 otkazan izravni zahtjev odmah nestaje majstoru s popisa', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const marko = await apiAs(users.marko)
+    const profile = await (await marko.api.get('/api/contractors/me')).json()
+    const title = unique('Samo za vas')
+    const res = await ana.api.post('/api/jobs', { data: { serviceCategoryId: profile.services[0].categoryId, title, description: 'Opis', city: 'Split', urgency: 'ThisWeek', contractorProfileId: profile.id } })
+    await login(page, users.marko)
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+    await ana.api.post(`/api/jobs/${(await res.json()).id}/cancel`, { data: {} })
+    await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
+    await expect(page.locator('.toast', { hasText: title })).toBeVisible()
+  })
+})

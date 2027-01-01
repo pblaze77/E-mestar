@@ -5,7 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { usePreventRemove, useNavigation } from '@react-navigation/native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, dateHr, dayShort, eur, OTHER_MAX, OTHER_SERVICE, put, todayIso, unitLabel, workDaysText,
+  api, dateHr, dayShort, eur, OTHER_MAX, OTHER_SERVICE, parsePrice, put, todayIso, unitLabel, workDaysText,
   type Category, type ContractorProfile, type PriceUnit,
 } from '../api'
 import { Calendar } from '../Calendar'
@@ -18,8 +18,6 @@ interface PriceRow { key: number; categoryId: number; name: string; unit: PriceU
 
 const maxRows = 40
 const priceText = (n: number | null) => n === null ? '' : String(n).replace('.', ',')
-/** Iznos s najviše dvije decimale, uz zarez ili točku; null ako nije ispravan. */
-const parsePrice = (text: string) => /^\d+([.,]\d{1,2})?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : null
 const isEmptyRow = (r: PriceRow) => !r.name.trim() && !r.price.trim()
 
 export const sectionTitle: Record<ProfileSection, string> = { about: 'O meni', services: 'Usluge', availability: 'Dostupnost', prices: 'Cjenik' }

@@ -161,7 +161,7 @@ public class ContractorsController : ApiControllerBase
             reviews.OrderByDescending(r => r.CreatedAt)
                 .Select(r => new ReviewDto(r.Id, r.Client is null ? Models.Review.AnonymousAuthor : $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt, r.Reply))
                 .ToList(),
-            (int)p.WorkDays, p.AcceptsUrgent, p.UnavailableUntil,
+            (int)p.WorkDays, p.AcceptsUrgent, p.UnavailableUntil >= today ? p.UnavailableUntil : null, // istekli datum više ne znači ništa
             Availability.IsAvailableOn(p, today), Availability.NextAvailableDay(p, today),
             p.PriceList.OrderBy(i => i.ServiceCategoryId).ThenBy(i => i.Price)
                 .Select(i => new PriceListItemDto(i.Id, i.ServiceCategoryId, i.ServiceCategory.Name, i.Name, i.Unit, i.Price))

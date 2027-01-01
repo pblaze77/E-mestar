@@ -7,7 +7,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './src/auth'
 import { useRootNavigation, type RootStackParamList } from './src/navigation'
-import { Avatar, colors, Loading } from './src/ui'
+import { Avatar, colors, EmptyScreen, Loading } from './src/ui'
 import { Icon, type IconName } from './src/icons'
 import AccountScreen from './src/screens/AccountScreen'
 import CityScreen from './src/screens/CityScreen'
@@ -137,8 +137,13 @@ function AdminTabs() {
 const tabsFor = { Client: ClientTabs, Contractor: ContractorTabs, Admin: AdminTabs }
 
 function Root() {
-  const { user, loading, city, askCode } = useAuth()
+  const { user, loading, offline, retry, city, askCode } = useAuth()
   if (loading) return <Loading />
+  if (offline) return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: colors.bg }}>
+      <EmptyScreen scene="door" title="Nema veze s poslužiteljem" text="Ostajete prijavljeni. Aplikacija će se otvoriti čim se veza vrati." action="Pokušaj ponovno" onPress={() => { void retry() }} />
+    </View>
+  )
   return (
     <Stack.Navigator screenOptions={{ headerBackTitle: 'Natrag', headerTintColor: colors.accent, headerTitleStyle: { color: colors.text }, headerStyle: { backgroundColor: colors.bg }, headerShadowVisible: false }}>
       {!user ? (

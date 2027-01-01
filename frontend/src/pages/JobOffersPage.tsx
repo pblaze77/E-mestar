@@ -28,8 +28,13 @@ function OfferAuthor({ o }: { o: Offer }) {
   )
 }
 
+/** Svaki zahtjev ima svoje obrasce, pa upisano ne prelazi na drugi zahtjev otvoren iz obavijesti. */
 export default function JobOffersPage() {
   const { id } = useParams()
+  return <JobOffers key={id} id={id} />
+}
+
+function JobOffers({ id }: { id: string | undefined }) {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const location = useLocation()
@@ -63,7 +68,14 @@ export default function JobOffersPage() {
 
   async function act(fn: () => Promise<unknown>, msg: string) {
     setError(''); setNotice('')
-    try { await fn(); await refresh(); setNotice(msg) } catch (e) { setError((e as Error).message) }
+    try {
+      await fn()
+      await refresh()
+      setNotice(msg)
+    } catch (e) {
+      setError((e as Error).message)
+      await refresh() // dio je možda spremljen (npr. prva od tri slike) ili se zahtjev u međuvremenu promijenio
+    }
   }
 
   function accept(o: Offer) {

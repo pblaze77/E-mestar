@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Scene, type SceneName } from './House'
 import { Icon } from './icons'
 import { serviceStyle } from './services'
-import { dateHr, eur, todayIso, type ContractorProfile, type PriceRange } from './api'
+import { dateHr, eur, plural, todayIso, type ContractorProfile, type PriceRange } from './api'
 
 /** Prazna stranica: što će se ovdje pojaviti i, ako postoji, sljedeći korak. */
 export function EmptyPage({ scene, title, text, children }: { scene: SceneName; title: string; text: string; children?: ReactNode }) {
@@ -68,7 +68,7 @@ export function PriceRangeBox({ range }: { range: PriceRange | null | undefined 
         <i style={{ left: `${pct(range.median, range)}%` }} />
       </div>
       <div className="range-foot"><span>{eur(range.min)}</span><span>medijan {eur(range.median)}</span><span>{eur(range.max)}</span></div>
-      <p className="meta">Izračunato iz {range.sampleSize} ponuda za posao „{range.category}” {where}. Polovica ponuda je unutar istaknutog raspona.</p>
+      <p className="meta">Izračunato iz {range.sampleSize} {plural(range.sampleSize, 'ponude', 'ponude', 'ponuda')} za posao „{range.category}” {where}. Polovica ponuda je unutar istaknutog raspona.</p>
     </div>
   )
 }

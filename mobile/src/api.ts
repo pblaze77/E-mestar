@@ -105,21 +105,32 @@ export const session = {
 const clientHeader = { 'X-Client': 'mobile' }
 const baseHeaders = { 'Content-Type': 'application/json', ...clientHeader }
 
-/** Obnavlja sesiju spremljenim refresh tokenom; istodobni pozivi dijele isti zahtjev. */
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message) }
+}
+const unreachable = () => new ApiError(0, `Poslužitelj nije dostupan (${API_URL}). Provjerite adresu i jesu li računalo i mobitel na istoj mreži.`)
+const REFRESH_TIMEOUT_MS = 15_000
+
+/** Obnavlja sesiju spremljenim refresh tokenom; istodobni pozivi dijele isti zahtjev. Null znači da sesije više nema, a pogreška da poslužitelj ne odgovara. */
 export function refreshSession(): Promise<AuthResponse | null> {
   refreshing ??= (async () => {
     const refreshToken = await session.storedRefreshToken()
     if (!refreshToken) return null
+    const abort = new AbortController()
+    const timer = setTimeout(() => abort.abort(), REFRESH_TIMEOUT_MS)
+    let res: Response
+    let r: AuthResponse | null
     try {
-      const res = await fetch(`${API_URL}/api/auth/refresh`, { method: 'POST', headers: baseHeaders, body: JSON.stringify({ refreshToken }) })
-      if (res.status === 401) { await session.set(null); return null }
-      if (!res.ok) return null
-      const r = (await res.json()) as AuthResponse
-      await session.set(r)
-      return r
+      res = await fetch(`${API_URL}/api/auth/refresh`, { method: 'POST', headers: baseHeaders, body: JSON.stringify({ refreshToken }), signal: abort.signal })
+      r = res.ok ? (await res.json()) as AuthResponse : null
     } catch {
-      return null // poslužitelj nedostupan: token ostaje spremljen za sljedeći pokušaj
+      throw unreachable() // token ostaje spremljen za sljedeći pokušaj
+    } finally {
+      clearTimeout(timer)
     }
+    if (!r && res.status !== 401) throw unreachable()
+    await session.set(r)
+    return r
   })().finally(() => { refreshing = null })
   return refreshing
 }
@@ -127,10 +138,6 @@ export function refreshSession(): Promise<AuthResponse | null> {
 export async function getAccessToken(): Promise<string | null> {
   if (accessToken && Date.now() < expiresAt - 30_000) return accessToken
   return (await refreshSession())?.token ?? null
-}
-
-export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message) }
 }
 
 export async function api<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
@@ -147,7 +154,7 @@ export async function api<T>(path: string, init: RequestInit = {}, retried = fal
       },
     })
   } catch {
-    throw new ApiError(0, `Poslužitelj nije dostupan (${API_URL}). Provjerite adresu i jesu li računalo i mobitel na istoj mreži.`)
+    throw unreachable()
   }
   if (res.status === 401 && !isAuthCall) {
     if (!retried && await refreshSession()) return api<T>(path, init, true)
@@ -198,12 +205,16 @@ export function timeAgo(iso: string) {
   const diff = (Date.now() - new Date(iso).getTime()) / 60000
   if (diff < 60) return `prije ${Math.max(1, Math.round(diff))} min`
   if (diff < 1440) return `prije ${Math.round(diff / 60)} h`
-  const d = Math.round(diff / 1440)
+  const midnight = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()
+  const d = Math.round((midnight(new Date()) - midnight(new Date(iso))) / 86_400_000)
   return d === 1 ? 'jučer' : `prije ${d} dana`
 }
 
 export const ratingText = (n: number) => `★ ${n.toFixed(1).replace('.', ',')}`
 export const eur = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`
+
+/** Iznos s najviše dvije decimale, uz zarez ili točku; null ako nije ispravan. */
+export const parsePrice = (text: string) => /^\d+([.,]\d{1,2})?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : null
 
 /** Broj s imenicom u pravom obliku: 1 ponuda, 2 ponude, 5 ponuda, 11 ponuda, 21 ponuda. */
 export function plural(n: number, one: string, few: string, many: string) {

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, dateHr, eur, offersText, OTHER_SERVICE, paymentText, plural, post, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
+  api, dateHr, eur, offersText, OTHER_SERVICE, parsePrice, paymentText, plural, post, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
   type Category, type ContractorProfile, type Job,
 } from '../api'
 import { useAuth } from '../auth'
@@ -214,8 +214,12 @@ export function BrowseJobsScreen() {
   const nav = useRootNavigation()
   const [categoryId, setCategoryId] = useState<number | null>(null)
   const [city, setCity] = useState(user?.city ?? '')
+  // Kartica ostaje otvorena, pa grad promijenjen u postavkama treba prenijeti i ovamo.
+  const [home, setHome] = useState(user?.city)
+  if (user && home !== user.city) { setHome(user.city); setCity(user.city) }
   const [openId, setOpenId] = useState<number | null>(null)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  /** Uz jobId poruka stoji na kartici tog posla, a ne na vrhu popisa. */
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; jobId?: number } | null>(null)
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
 
   const params = new URLSearchParams()
@@ -259,12 +263,13 @@ export function BrowseJobsScreen() {
         {j.offerCount ? offersText(j.offerCount) : 'Još nema ponuda'}{j.urgency === 'Urgent' ? '' : `, ${urgencyLabel[j.urgency].toLowerCase()}`}
       </Meta>
       <Meta>{paymentText(j.paymentMethod)}</Meta>
+      {msg?.jobId === j.id ? <Notice text={msg.text} ok={msg.ok} /> : null}
       {openId === j.id ? (
         <OfferForm job={j} onCancel={() => setOpenId(null)} onSent={async price => {
           successHaptic()
           setOpenId(null)
-          setMsg({ ok: true, text: `Ponuda od ${eur(price)} je poslana.` })
-          await qc.invalidateQueries({ queryKey: ['jobs'] })
+          setMsg({ ok: true, text: `Ponuda od ${eur(price)} je poslana.`, jobId: j.id })
+          await Promise.all([qc.invalidateQueries({ queryKey: ['jobs'] }), qc.invalidateQueries({ queryKey: ['my-offers'] })])
         }} />
       ) : (
         <View style={s.row}>
@@ -293,7 +298,7 @@ export function BrowseJobsScreen() {
       {...pull}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
-          {msg ? <Notice text={msg.text} ok={msg.ok} /> : null}
+          {msg && ![...(jobs.data?.items ?? []), ...(direct.data ?? [])].some(j => j.id === msg.jobId) ? <Notice text={msg.text} ok={msg.ok} /> : null}
           {direct.data?.length ? <Text style={s.h2}>Zahtjevi samo za vas ({direct.data.length})</Text> : null}
           {direct.data?.map(j => <View key={j.id}>{card(j)}</View>)}
           {direct.data?.length ? <Text style={[s.h2, { marginTop: 10 }]}>Svi poslovi</Text> : null}
@@ -328,16 +333,19 @@ function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; 
   const [note, setNote] = useState('')
   const [visitAt, setVisitAt] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const range = usePriceRange(job.serviceCategoryId, job.city, job.id)
 
   async function send() {
-    setError('')
-    const value = Number(price.replace(',', '.'))
+    const value = parsePrice(price)
+    if (!value) { setError('Upišite cijenu u eurima, npr. 1200 ili 49,50.'); return }
+    setError(''); setBusy(true)
     try {
       await post(`/jobs/${job.id}/offers`, { price: value, note, visitAt })
       onSent(value)
     } catch (e) {
       setError((e as Error).message)
+      setBusy(false)
     }
   }
 
@@ -350,7 +358,7 @@ function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; 
       <Field label="Napomena" value={note} onChangeText={setNote} maxLength={1000} multiline placeholder="Što je uključeno u cijenu" />
       <View style={[s.row, { justifyContent: 'flex-end' }]}>
         <Button small title="Odustani" onPress={onCancel} />
-        <Button small primary title="Pošalji" disabled={!price || !visitAt} onPress={send} />
+        <Button small primary title="Pošalji" disabled={busy || !price || !visitAt} onPress={send} />
       </View>
     </View>
   )

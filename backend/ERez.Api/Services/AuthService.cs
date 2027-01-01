@@ -51,8 +51,9 @@ public class AuthService
     }
 
     /// <summary>
-    /// Zamjenjuje važeći refresh token novim. Ako netko pokuša iskoristiti već opozvani token,
-    /// to znači da je token možda ukraden, pa se opozivaju svi tokeni tog korisnika.
+    /// Zamjenjuje važeći refresh token novim. Ako stigne već zamijenjeni token, a njegova zamjena još nije
+    /// iskorištena, odgovor s njom vjerojatno nije stigao (prekid veze), pa se izdaje nova. Ako je zamjena
+    /// iskorištena, token je možda ukraden i opozivaju se svi tokeni tog korisnika.
     /// </summary>
     public async Task<AuthResult> RefreshAsync(string? rawToken)
     {
@@ -63,25 +64,55 @@ public class AuthService
         var stored = await _db.RefreshTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.TokenHash == hash)
             ?? throw new BusinessRuleException("Sesija je istekla, prijavite se ponovno.", 401);
 
-        if (stored.RevokedAt is { } revokedAt)
-        {
-            // Dvije kartice preglednika mogu istodobno poslati isti token; to nije krađa.
-            // Tek ponovna uporaba nakon kratkog razdoblja smatra se zlouporabom.
-            if (Now - revokedAt > ConcurrentRefreshGrace)
-                await RevokeAllAsync(stored.UserId);
-            throw new BusinessRuleException("Sesija je istekla, prijavite se ponovno.", 401);
-        }
         if (stored.ExpiresAt <= Now)
             throw new BusinessRuleException("Sesija je istekla, prijavite se ponovno.", 401);
 
         var (raw, next) = NewRefreshToken(stored.UserId);
-        stored.RevokedAt = Now;
-        stored.ReplacedByHash = next.TokenHash;
+        if (stored.RevokedAt is { } revokedAt)
+        {
+            var recent = Now - revokedAt <= ConcurrentRefreshGrace;
+            var unused = await UnusedReplacementsAsync(stored);
+            if (unused.Count == 0)
+            {
+                if (recent && stored.ReplacedByHash is not null) throw new RecentlyRefreshedException();
+                if (!recent) await RevokeAllAsync(stored.UserId);
+                throw new BusinessRuleException("Sesija je istekla, prijavite se ponovno.", 401);
+            }
+            if (recent)
+            {
+                // Dvije kartice preglednika mogu istodobno poslati isti token, pa vrijede obje zamjene.
+                unused[^1].ReplacedByHash = next.TokenHash;
+            }
+            else
+            {
+                // Neisporučena zamjena prestaje vrijediti. Javi li se ipak netko s njom, sesiju koriste dvojica i opoziva se.
+                unused.ForEach(t => { t.RevokedAt = Now; t.ReplacedByHash = null; });
+                stored.ReplacedByHash = next.TokenHash;
+            }
+        }
+        else
+        {
+            stored.RevokedAt = Now;
+            stored.ReplacedByHash = next.TokenHash;
+        }
         _db.RefreshTokens.Add(next);
         await _db.SaveChangesAsync();
 
         var (access, expires) = _tokens.CreateToken(stored.User);
         return new AuthResult(stored.User, access, expires, raw, next.ExpiresAt);
+    }
+
+    /// <summary>Zamjene danog tokena; prazno ako ih nema ili je ijedna već iskorištena ili opozvana.</summary>
+    private async Task<List<RefreshToken>> UnusedReplacementsAsync(RefreshToken token)
+    {
+        var chain = new List<RefreshToken>();
+        for (var hash = token.ReplacedByHash; hash is not null; hash = chain[^1].ReplacedByHash)
+        {
+            var next = await _db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash);
+            if (next is null || next.RevokedAt is not null) return [];
+            chain.Add(next);
+        }
+        return chain;
     }
 
     /// <summary>Odjava: opoziva predani refresh token. Nepostojeći ili već opozvani token se zanemaruje.</summary>

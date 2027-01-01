@@ -51,14 +51,16 @@ export default function ChatPage() {
 
   async function send(e: FormEvent) {
     e.preventDefault()
-    if (!text.trim()) return
+    const content = text.trim()
+    if (!content) return
     setError('')
+    setText('') // polje se prazni odmah, pa se ista poruka ne može poslati dvaput, a može se pisati sljedeća
     try {
-      await post(`/jobs/${jobId}/messages`, { recipientId: other, content: text })
-      setText('')
+      await post(`/jobs/${jobId}/messages`, { recipientId: other, content })
       qc.invalidateQueries({ queryKey: ['messages', jobId, userId] })
     } catch (err) {
       setError((err as Error).message)
+      setText(typed => [content, typed].filter(Boolean).join(' '))
     }
   }
 

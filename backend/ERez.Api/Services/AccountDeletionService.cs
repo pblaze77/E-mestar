@@ -41,6 +41,13 @@ public class AccountDeletionService
                 .Select(o => new { o.ContractorId, o.JobRequestId, o.JobRequest.Title }).ToListAsync();
             notices = affected.Select(o => (o.ContractorId, new Notification(NotificationTypes.JobCancelled,
                 $"Klijent je izbrisao račun, pa je zahtjev „{o.Title}” uklonjen.", o.JobRequestId))).ToList();
+
+            // Majstor kojem je zahtjev upućen ima ga na popisu i prije nego što pošalje ponudu.
+            var answered = affected.Select(o => o.JobRequestId).ToList();
+            var direct = await _db.JobRequests.Where(j => j.ClientId == userId && j.DirectContractorId != null && j.Status == JobStatus.Open && !j.DirectDeclined && !answered.Contains(j.Id))
+                .Select(j => new { ContractorId = j.DirectContractorId!.Value, j.Id, j.Title }).ToListAsync();
+            notices.AddRange(direct.Select(j => (j.ContractorId, new Notification(NotificationTypes.JobPosted,
+                $"Klijent je izbrisao račun, pa je zahtjev „{j.Title}” uklonjen.", j.Id))));
         }
         else
         {

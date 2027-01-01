@@ -84,6 +84,7 @@ let current: AuthResponse | null = null
 let changes = 0
 let refreshing: Promise<AuthResponse | null> | null = null
 const expiredListeners = new Set<() => void>()
+const switchedListeners = new Set<(user: User) => void>()
 
 try { ['erez.token', 'emestar.grad'].forEach(k => localStorage.removeItem(k)) } catch { /* starije verzije čuvale su token i grad ovdje */ }
 
@@ -95,13 +96,22 @@ export const session = {
     expiresAt = r ? new Date(r.expiresAt).getTime() : 0
   },
   onExpired(fn: () => void) { expiredListeners.add(fn); return () => { expiredListeners.delete(fn) } },
+  /** U drugoj kartici istog preglednika prijavio se netko drugi; kolačić je zajednički, pa je ovo sada njegova sesija. */
+  onSwitched(fn: (user: User) => void) { switchedListeners.add(fn); return () => { switchedListeners.delete(fn) } },
 }
 
-/** Obnavlja sesiju iz kolačića; istodobni pozivi dijele isti zahtjev. */
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message) }
+}
+
+/** Obnavlja sesiju iz kolačića; istodobni pozivi dijele isti zahtjev. Null znači da sesije više nema, a pogreška da poslužitelj ne odgovara. */
 export function refreshSession(): Promise<AuthResponse | null> {
-  const once = () => fetch('/api/auth/refresh', { method: 'POST' })
-    .then(async res => (res.ok ? (await res.json()) as AuthResponse : null))
-    .catch(() => null)
+  const once = async () => {
+    const res = await fetch('/api/auth/refresh', { method: 'POST' }).catch(() => null)
+    if (res?.ok) return (await res.json()) as AuthResponse
+    if (res?.status === 401) return null
+    throw new ApiError(res?.status ?? 0, 'Poslužitelj trenutačno nije dostupan. Pokušajte ponovno.')
+  }
   const before = changes
   // Ako je druga kartica upravo obnovila sesiju, kolačić je već zamijenjen pa drugi pokušaj uspijeva.
   refreshing ??= once()
@@ -109,7 +119,13 @@ export function refreshSession(): Promise<AuthResponse | null> {
     .then(r => {
       // Korisnik se u međuvremenu prijavio ili odjavio: zakašnjeli odgovor ne smije to poništiti.
       if (changes !== before) return current
+      const previous = current?.user.id
       session.set(r)
+      if (r && previous && r.user.id !== previous) {
+        switchedListeners.forEach(fn => fn(r.user))
+        // Ono što je započeo prijašnji korisnik ne smije se izvršiti pod novim računom.
+        throw new ApiError(409, 'U drugoj kartici prijavljen je drugi račun.')
+      }
       return r
     })
     .finally(() => { refreshing = null })
@@ -120,10 +136,6 @@ export function refreshSession(): Promise<AuthResponse | null> {
 export async function getAccessToken(): Promise<string | null> {
   if (accessToken && Date.now() < expiresAt - 30_000) return accessToken
   return (await refreshSession())?.token ?? null
-}
-
-export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message) }
 }
 
 async function request(path: string, init: RequestInit = {}, retried = false): Promise<Response> {
@@ -199,7 +211,8 @@ export function timeAgo(iso: string) {
   const diff = (Date.now() - new Date(iso).getTime()) / 60000
   if (diff < 60) return `prije ${Math.max(1, Math.round(diff))} min`
   if (diff < 1440) return `prije ${Math.round(diff / 60)} h`
-  const d = Math.round(diff / 1440)
+  const midnight = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()
+  const d = Math.round((midnight(new Date()) - midnight(new Date(iso))) / 86_400_000)
   return d === 1 ? 'jučer' : `prije ${d} dana`
 }
 

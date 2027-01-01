@@ -81,7 +81,7 @@ public class AuthController : ApiControllerBase
         {
             return Ok(Respond(await _auth.RefreshAsync(req?.RefreshToken ?? Request.Cookies[RefreshCookie])));
         }
-        catch (BusinessRuleException)
+        catch (BusinessRuleException ex) when (ex is not RecentlyRefreshedException) // tada je u pregledniku već novi kolačić
         {
             Response.Cookies.Delete(RefreshCookie, CookieOptions(DateTimeOffset.UnixEpoch));
             throw;

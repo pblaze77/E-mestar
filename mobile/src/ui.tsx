@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AccessibilityInfo, ActivityIndicator, Animated, Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useQuery } from '@tanstack/react-query'
-import { API_URL, eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
+import { API_URL, eur, getOptional, initials, plural, type ContractorProfile, type PriceRange } from './api'
 import { Scene, type SceneName } from './House'
 import { Icon } from './icons'
 import { nextHiddenPassword } from './password'
@@ -248,7 +248,7 @@ export function PriceRangeBox({ range }: { range: PriceRange | null | undefined 
         <View style={[s.barMedian, { left: `${pct(range.median)}%` }]} />
       </View>
       <View style={s.row}><Meta>{eur(range.min)}</Meta><Meta>medijan {eur(range.median)}</Meta><Meta>{eur(range.max)}</Meta></View>
-      <Meta>Iz {range.sampleSize} ponuda za „{range.category}” {range.cityOnly ? `u mjestu ${range.city}` : 'na cijeloj platformi'}.</Meta>
+      <Meta>Iz {range.sampleSize} {plural(range.sampleSize, 'ponude', 'ponude', 'ponuda')} za „{range.category}” {range.cityOnly ? `u mjestu ${range.city}` : 'na cijeloj platformi'}.</Meta>
     </View>
   )
 }

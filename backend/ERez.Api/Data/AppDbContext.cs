@@ -124,7 +124,8 @@ public class AppDbContext : DbContext
             e.Property(j => j.City).HasMaxLength(100);
             e.Property(j => j.CancelReason).HasMaxLength(500);
             e.Property(j => j.Address).HasMaxLength(200);
-            e.Property(j => j.Status).HasConversion<string>().HasMaxLength(20);
+            // Promjena uspijeva samo ako je status još onaj koji je pročitan, pa od dviju istodobnih radnji prolazi jedna.
+            e.Property(j => j.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
             e.Property(j => j.Urgency).HasConversion<string>().HasMaxLength(20);
             e.Property(j => j.PaymentMethod).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(j => new { j.Status, j.ServiceCategoryId, j.City });
@@ -141,7 +142,7 @@ public class AppDbContext : DbContext
                 .HasForeignKey(o => o.ContractorId).OnDelete(DeleteBehavior.Restrict);
             e.Property(o => o.Price).HasPrecision(10, 2);
             e.Property(o => o.Note).HasMaxLength(1000);
-            e.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(o => o.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
             e.HasIndex(o => new { o.JobRequestId, o.ContractorId }).IsUnique();
         });
 

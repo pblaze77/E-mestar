@@ -24,12 +24,15 @@ function invalidate(qc: QueryClient, n: Notification) {
   ])
 }
 
+/** Spajanje se ponavlja dok ne uspije, sve rjeđe, a najviše svakih 30 sekundi. */
+const retryDelay = (attempt: number) => Math.min(30_000, 2000 * 2 ** attempt)
+
 /**
  * Obavijesti u stvarnom vremenu dok je aplikacija otvorena (SignalR preko WebSocketa).
  * Kad aplikacija ode u pozadinu, veza se zatvara, a po povratku se ponovno otvara i podaci osvježavaju.
  */
 export function RealtimeProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
+  const userId = useAuth().user?.id
   const qc = useQueryClient()
   const insets = useSafeAreaInsets()
   const [banner, setBanner] = useState<Notification | null>(null)
@@ -37,13 +40,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     let connection: HubConnection | null = null
 
     const start = () => {
-      connection = new HubConnectionBuilder()
+      const hub = connection = new HubConnectionBuilder()
         .withUrl(`${API_URL}/hubs/notifications`, { accessTokenFactory: async () => (await getAccessToken()) ?? '' })
-        .withAutomaticReconnect()
+        .withAutomaticReconnect({ nextRetryDelayInMilliseconds: c => retryDelay(c.previousRetryCount) })
         .configureLogging(LogLevel.None)
         .build()
       connection.on('notify', (n: Notification) => {
@@ -55,7 +58,15 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       connection.onreconnecting(() => setConnected(false))
       connection.onreconnected(() => { setConnected(true); void qc.invalidateQueries() })
       connection.onclose(() => setConnected(false))
-      connection.start().then(() => setConnected(true)).catch(() => setConnected(false))
+      // Nakon stop() ova veza više nije trenutna, pa njezin ishod ne mijenja ništa.
+      const open = (attempt: number) => {
+        hub.start().then(() => {
+          if (hub !== connection) return
+          setConnected(true)
+          if (attempt) void qc.invalidateQueries() // dok veze nije bilo, obavijesti nisu stizale
+        }).catch(() => { if (hub === connection) setTimeout(() => { if (hub === connection) open(attempt + 1) }, retryDelay(attempt)) })
+      }
+      open(0)
     }
     const stop = () => { void connection?.stop(); connection = null; setConnected(false) }
 
@@ -64,8 +75,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (state === 'active' && !connection) { start(); void qc.invalidateQueries() }
       if (state === 'background') stop()
     })
-    return () => { sub.remove(); stop(); if (timer.current) clearTimeout(timer.current) }
-  }, [user, qc])
+    return () => { sub.remove(); stop(); setBanner(null); if (timer.current) clearTimeout(timer.current) } // obavijest ne ostaje nakon odjave
+  }, [userId, qc])
 
   return (
     <ConnectedContext.Provider value={connected}>

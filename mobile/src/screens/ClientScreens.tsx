@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alert, FlatList, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { usePreventRemove } from '@react-navigation/native'
@@ -160,6 +160,14 @@ export function NewJobScreen({ target }: { target?: { profileId: number; name: s
     if (step === 1 && (!title.trim() || !description.trim())) { setError('Upišite naslov i opis.'); return }
     if (step === 2 && !address.trim()) { setError('Upišite ulicu i kućni broj.'); return }
     setError(''); setStep(step + 1)
+    movedAt.current = Date.now()
+  }
+  /** Drugi dodir dvostrukog dodira pao bi na gumb sljedećeg koraka i objavio zahtjev bez provjere. */
+  const movedAt = useRef(0)
+  function proceed() {
+    if (Date.now() - movedAt.current < 600) return
+    if (step < 3) next()
+    else void submit()
   }
   const line = (label: string, value: string, to: number) => (
     <View style={[s.row, { paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border }]}>
@@ -244,7 +252,7 @@ export function NewJobScreen({ target }: { target?: { profileId: number; name: s
       {error ? <Notice text={error} /> : null}
     </ScrollView>
     {step || isOther ? <View style={{ padding: 12, paddingHorizontal: 16, paddingBottom: target ? Math.max(insets.bottom, 12) : 12, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Button title={step < 3 ? 'Dalje' : busy ? 'Slanje…' : target ? 'Pošalji zahtjev' : 'Objavi zahtjev'} primary disabled={busy} onPress={step < 3 ? next : submit} />
+      <Button title={step < 3 ? 'Dalje' : busy ? 'Slanje…' : target ? 'Pošalji zahtjev' : 'Objavi zahtjev'} primary disabled={busy} onPress={proceed} />
     </View> : null}
     </View>
   )
@@ -298,18 +306,21 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
   const agreed = inProgress || completed ? offers.data?.find(o => o.status === 'Accepted') : undefined
   const sorted = (offers.data ?? []).filter(o => o !== agreed).sort((a, b) => a.price - b.price)
 
+  const refresh = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['job', String(jobId)] }),
+    qc.invalidateQueries({ queryKey: ['offers', String(jobId)] }),
+    qc.invalidateQueries({ queryKey: ['jobs'] }),
+  ])
+
   async function act(fn: () => Promise<unknown>, text: string) {
     setMsg(null)
     try {
       await fn()
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ['job', String(jobId)] }),
-        qc.invalidateQueries({ queryKey: ['offers', String(jobId)] }),
-        qc.invalidateQueries({ queryKey: ['jobs'] }),
-      ])
+      await refresh()
       setMsg({ ok: true, text })
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message })
+      await refresh() // dio je možda spremljen (npr. prva od tri slike) ili se zahtjev u međuvremenu promijenio
     }
   }
 

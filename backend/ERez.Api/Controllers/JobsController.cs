@@ -101,7 +101,9 @@ public class JobsController : ApiControllerBase
     [HttpPost("jobs/{id:int}/publish")]
     public Task<IActionResult> Publish(int id) => Run(async () =>
     {
-        var previous = await _market.PublishJobAsync(CurrentUserId, id);
+        var (job, previous, waiting) = await _market.PublishJobAsync(CurrentUserId, id);
+        if (previous is not null && waiting)
+            await _notify.SendAsync(previous.Value, new Notification(NotificationTypes.JobPosted, $"Klijent je zahtjev „{job.Title}” objavio svim majstorima.", job.Id, CurrentUserId));
         await _announcer.AnnounceAsync(id, previous);
         return NoContent();
     });
@@ -184,6 +186,8 @@ public class JobsController : ApiControllerBase
         var (job, notify) = await _market.CancelJobAsync(CurrentUserId, id, req?.Reason);
         await _notify.SendAsync(notify, new Notification(NotificationTypes.JobCancelled,
             $"Klijent je otkazao zahtjev „{job.Title}”.", job.Id, CurrentUserId));
+        if (job.DirectContractorId is { } direct && !job.DirectDeclined && !notify.Contains(direct))
+            await _notify.SendAsync(direct, new Notification(NotificationTypes.JobPosted, $"Klijent je otkazao zahtjev „{job.Title}”.", job.Id, CurrentUserId));
         return NoContent();
     });
 

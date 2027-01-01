@@ -8,6 +8,9 @@ import { ConnectedContext } from './useRealtimeConnected'
 
 interface Toast extends Notification { id: number }
 
+/** Spajanje se ponavlja dok ne uspije, sve rjeđe, a najviše svakih 30 sekundi. */
+const retryDelay = (attempt: number) => Math.min(30_000, 2000 * 2 ** attempt)
+
 /** Koje podatke treba osvježiti kad stigne pojedina vrsta obavijesti. */
 function invalidate(qc: QueryClient, n: Notification) {
   const job = n.jobId ? String(n.jobId) : undefined
@@ -48,6 +51,7 @@ function linkFor(n: Notification, role: string | undefined): string | null {
  */
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
+  const userId = user?.id
   const qc = useQueryClient()
   const [toasts, setToasts] = useState<Toast[]>([])
   const [connected, setConnected] = useState(false)
@@ -55,10 +59,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => setToasts(ts => ts.filter(t => t.id !== id)), [])
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     const connection = new HubConnectionBuilder()
       .withUrl('/hubs/notifications', { accessTokenFactory: async () => (await getAccessToken()) ?? '' })
-      .withAutomaticReconnect()
+      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: c => retryDelay(c.previousRetryCount) })
       .configureLogging(LogLevel.Warning)
       .build()
 
@@ -73,9 +77,17 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     connection.onclose(() => setConnected(false))
 
     let stopped = false
-    connection.start().then(() => { if (!stopped) setConnected(true) }).catch(() => setConnected(false))
-    return () => { stopped = true; setConnected(false); void connection.stop() }
-  }, [user, qc, dismiss])
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const start = (attempt: number) => {
+      connection.start().then(() => {
+        if (stopped) return
+        setConnected(true)
+        if (attempt) void qc.invalidateQueries() // dok veze nije bilo, obavijesti nisu stizale
+      }).catch(() => { if (!stopped) timer = setTimeout(() => start(attempt + 1), retryDelay(attempt)) })
+    }
+    start(0)
+    return () => { stopped = true; clearTimeout(timer); setConnected(false); setToasts([]); void connection.stop() }
+  }, [userId, qc, dismiss])
 
   return (
     <ConnectedContext.Provider value={connected}>
