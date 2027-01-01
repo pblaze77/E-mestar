@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, eur, type MyOffer } from '../api'
+import { Icon } from '../icons'
+import { serviceStyle } from '../services'
 import { groupVisits, mapUrl, visitTime } from '../visit'
 import { VisitBox } from '../VisitBox'
 
@@ -15,24 +17,26 @@ export default function VisitsPage() {
       {offers.error && <div className="error" role="alert">{(offers.error as Error).message}</div>}
       {offers.data && groups.length === 0 && <div className="empty">Ovdje će biti poslovi za koje je klijent prihvatio vašu ponudu.</div>}
       {groups.map(g => (
-        <section key={g.title} style={{ marginBottom: 26 }}>
-          <h2 style={{ fontSize: 20, marginBottom: 12 }}>{g.title}</h2>
-          <div className="grid">
-            {g.data.map(o => (
-              <article key={o.id} className="card">
-                <div className="row">
-                  <span className="tag">{o.serviceCategory}</span>
-                  {o.visitAt && <span className="price">{visitTime(o.visitAt)}</span>}
-                </div>
-                <h3>{o.jobTitle}</h3>
-                <span className="meta">{o.clientName} · {eur(o.price)}</span>
-                {o.address
-                  ? <a href={mapUrl(o.address, o.city)} target="_blank" rel="noreferrer">{o.address}, {o.city}</a>
-                  : <span className="meta">{o.city} · klijent još nije upisao adresu</span>}
-                <VisitBox jobId={o.jobRequestId} visit={o} isClient={false} />
-                <div className="card-foot"><Link to={`/poruke/${o.jobRequestId}/${o.clientId}`}>Poruke</Link></div>
-              </article>
-            ))}
+        <section key={g.title} className="day">
+          <h2>{g.title}</h2>
+          <div className="day-jobs">
+            {g.data.map(o => {
+              const [icon, background, color] = serviceStyle(o.serviceCategory)
+              return (
+                <article key={o.id} className="day-job">
+                  {o.visitAt && <time className="price" dateTime={o.visitAt}>{visitTime(o.visitAt)}</time>}
+                  <span className="service-icon" style={{ background, color }}><Icon name={icon} size={27} /></span>
+                  <div className="day-text">
+                    <h3>{o.jobTitle}</h3>
+                    <span className="meta">{o.serviceCategory}, {o.clientName}, {eur(o.price)}</span>
+                    {o.address
+                      ? <span><a href={mapUrl(o.address, o.city)} target="_blank" rel="noreferrer">{o.address}, {o.city}</a></span>
+                      : <span className="meta">{o.city}, klijent još nije upisao adresu</span>}
+                  </div>
+                  <VisitBox jobId={o.jobRequestId} visit={o} isClient={false} actions={<Link to={`/poruke/${o.jobRequestId}/${o.clientId}`} className="btn small">Poruke</Link>} />
+                </article>
+              )
+            })}
           </div>
         </section>
       ))}

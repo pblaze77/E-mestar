@@ -159,8 +159,9 @@ export default function App() {
       <Route path="/moji-termini" element={<Guard role="Contractor"><VisitsPage /></Guard>} />
       <Route path="/moj-profil" element={<Guard role="Contractor"><EditProfilePage /></Guard>} />
       <Route path="/postavke" element={<Guard><SettingsPage /></Guard>} />
-      <Route path="/poruke" element={<Guard><ConversationsPage /></Guard>} />
-      <Route path="/poruke/:jobId/:userId" element={<Guard><ChatPage /></Guard>} />
+      <Route path="/poruke" element={<Guard><ConversationsPage /></Guard>}>
+        <Route path=":jobId/:userId" element={<ChatPage />} />
+      </Route>
       <Route path="/admin/provjere" element={<Guard role="Admin"><AdminVerificationsPage /></Guard>} />
       <Route path="/admin/recenzije" element={<Guard role="Admin"><AdminReviewsPage /></Guard>} />
       <Route path="/admin/statistika" element={<Guard role="Admin"><AdminStatisticsPage /></Guard>} />

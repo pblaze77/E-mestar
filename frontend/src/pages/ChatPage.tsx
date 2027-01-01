@@ -63,13 +63,13 @@ export default function ChatPage() {
   }
 
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto' }}>
-      <div className="eyebrow" style={{ marginBottom: 12 }}><Link to="/poruke">← Poruke</Link></div>
+    <>
+      <div className="eyebrow chat-back"><Link to="/poruke">← Poruke</Link></div>
       <div className="chat">
         <div className="chat-head">
           <Avatar name={otherName} photoId={otherPhoto} />
           <div>
-            <h1 style={{ fontSize: 17 }}>{otherName}</h1>
+            <h2 style={{ fontSize: 17 }}>{otherName}</h2>
             <span className="meta" style={{ fontSize: 13, color: 'var(--muted)' }}>
               {user?.role === 'Client' ? <Link to={`/zahtjevi/${jobId}`}>{job.data?.title}</Link> : job.data?.title}{offer ? ` · ponuda ${eur(offer.price)}` : ''}
             </span>
@@ -94,6 +94,6 @@ export default function ChatPage() {
           <button className="btn primary" disabled={!text.trim()}>Pošalji</button>
         </form>
       </div>
-    </div>
+    </>
   )
 }

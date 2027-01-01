@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { post, todayIso } from './api'
 import { visitText, visitTime } from './visit'
@@ -14,8 +14,9 @@ export function VisitInput({ label, value, onChange }: { label: string; value: s
 
 interface Visit { visitAt: string | null; proposedVisitAt: string | null; visitProposedByClient: boolean }
 
-/** Dogovor termina za posao u izvršenju; novi termin vrijedi tek kad ga druga strana prihvati. */
-export function VisitBox({ jobId, visit, isClient }: { jobId: number; visit: Visit; isClient: boolean }) {
+/** Dogovor termina za posao u izvršenju; novi termin vrijedi tek kad ga druga strana prihvati.
+ *  U rasporedu dan i sat već pišu uz posao, pa se umjesto njih uz dogovor prikazuju predani gumbi. */
+export function VisitBox({ jobId, visit, isClient, actions }: { jobId: number; visit: Visit; isClient: boolean; actions?: ReactNode }) {
   const qc = useQueryClient()
   const [picking, setPicking] = useState(false)
   const [value, setValue] = useState('')
@@ -39,7 +40,7 @@ export function VisitBox({ jobId, visit, isClient }: { jobId: number; visit: Vis
 
   return (
     <div className="visit">
-      <div><span className="meta">Dolazak majstora</span><b>{visit.visitAt ? visitText(visit.visitAt) : 'Termin još nije dogovoren'}</b></div>
+      {!actions && <div className="visit-when"><span className="meta">Dolazak majstora</span><b>{visit.visitAt ? visitText(visit.visitAt) : 'Termin još nije dogovoren'}</b></div>}
       {proposed && (
         <div className="visit-offer">
           <span>{mine ? 'Predložili ste' : isClient ? 'Majstor predlaže' : 'Klijent predlaže'} <b>{visitText(proposed)}</b>{mine && '. Čeka se odgovor.'}</span>
@@ -58,7 +59,12 @@ export function VisitBox({ jobId, visit, isClient }: { jobId: number; visit: Vis
             <button className="btn small" onClick={() => setPicking(false)}>Odustani</button>
           </div>
         </div>
-      ) : <button className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setPicking(true)}>{visit.visitAt || proposed ? 'Predloži drugi termin' : 'Predloži termin'}</button>}
+      ) : (
+        <div className="visit-actions">
+          <button className="link-btn" onClick={() => setPicking(true)}>{visit.visitAt || proposed ? 'Predloži drugi termin' : 'Predloži termin'}</button>
+          {actions}
+        </div>
+      )}
     </div>
   )
 }

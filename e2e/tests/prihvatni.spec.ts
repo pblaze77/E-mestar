@@ -529,12 +529,13 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(client.page.getByText('Dolazak majstora')).toBeVisible()
 
     await page.getByRole('link', { name: 'Termini', exact: true }).click()
-    const visit = page.locator('article.card', { hasText: title })
+    const visit = page.getByRole('article').filter({ hasText: title })
     await expect(visit.getByRole('link', { name: 'Ulica slobode 5, Split' })).toBeVisible()
     await visit.getByRole('button', { name: 'Predloži drugi termin' }).click()
     await visit.getByLabel('Novi termin').fill(`${day}T14:00`)
     await visit.getByRole('button', { name: 'Pošalji prijedlog' }).click()
     await expect(visit.getByText('Čeka se odgovor.')).toBeVisible()
+    await expect(visit.getByText('Dolazak majstora')).toHaveCount(0) // dan i sat pišu samo jednom
     await expect(visit.locator('.price')).toHaveText('09:30') // do potvrde vrijedi stari termin
 
     // prijedlog i potvrda stižu bez osvježavanja stranice
@@ -664,10 +665,10 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(system).toContainText('Broj telefona šaljete na vlastitu odgovornost.')
     await client.page.getByLabel('Poruka').fill(text)
     await client.page.getByRole('button', { name: 'Pošalji' }).click()
-    await expect(client.page.getByText(text)).toBeVisible()
+    await expect(client.page.locator('.bubble', { hasText: text })).toBeVisible()
     await expect(system).toHaveCount(1)
 
-    await expect(page.locator('.chat, main').getByText(text).first()).toBeVisible({ timeout: 4_000 })
+    await expect(page.locator('.bubble', { hasText: text })).toBeVisible({ timeout: 4_000 })
     await client.context.close()
   })
 
@@ -690,6 +691,35 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await page.getByRole('button', { name: 'Zatvori' }).click()
     // na webu se slike samo gledaju
     await expect(page.locator('.chat input[type=file]')).toHaveCount(0)
+  })
+
+  test('PT-45 popis i razgovor stoje jedan do drugoga, a na uskom zaslonu jedan po jedan', async ({ page }) => {
+    const client = await apiAs(await apiRegister('Client'))
+    const ivan = await apiAs(users.ivan)
+    const titles = [unique('Prvi razgovor'), unique('Drugi razgovor')]
+    for (const title of titles) {
+      const job = await createJob(client, { title })
+      expect((await ivan.api.post(`/api/jobs/${job.id}/messages`, { data: { recipientId: client.id, content: `Pitanje: ${title}` } })).ok()).toBeTruthy()
+    }
+    await login(page, client.email)
+    await page.goto('/poruke')
+    const row = (title: string) => page.locator('a.conversation', { hasText: title })
+    // dok korisnik ne odabere razgovor, nijedan se ne otvara ni ne označava pročitanim
+    await expect(page.getByText('Odaberite razgovor s popisa.')).toBeVisible()
+    await expect(page.locator('a.conversation .badge')).toHaveCount(2)
+
+    await row(titles[0]).click()
+    await expect(page.locator('.bubble', { hasText: titles[0] })).toBeVisible()
+    await page.getByLabel('Poruka', { exact: true }).fill('Nedovršena poruka')
+    await row(titles[1]).click()
+    await expect(page.locator('.bubble', { hasText: titles[1] })).toBeVisible()
+    await expect(page.getByLabel('Poruka', { exact: true })).toHaveValue('') // nedovršena poruka ne smije otići drugome
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(row(titles[0])).toBeHidden()
+    await page.getByRole('link', { name: '← Poruke' }).click()
+    await expect(row(titles[0])).toBeVisible()
+    await expect(page.locator('.chat')).toHaveCount(0)
   })
 
   test('PT-42 uz „Ostalo” majstor i klijent upisuju uslugu, a druga strana je vidi', async ({ page, browser }) => {
@@ -896,8 +926,10 @@ test.describe('Straničenje razgovora', () => {
 
     await list.last().click()
     await expect(page).toHaveURL(/\/poruke\/\d+\/\d+$/)
-    await expect(list).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Ivan Babić' })).toBeVisible()
+    // na širokom zaslonu popis ostaje na istoj stranici, a otvoreni razgovor je označen
+    await expect(list).toHaveCount(10)
+    await expect(page.locator('a.conversation[aria-current]')).toContainText('br. 1.')
+    await expect(page.locator('.chat').getByRole('heading', { name: 'Ivan Babić' })).toBeVisible()
     await expect(page.locator('.bubble:not(.system)')).toContainText('Pitanje 1.')
     await expect(nav.getByLabel('Nepročitano: 21')).toBeVisible()
 

@@ -65,6 +65,7 @@ fotografija. Svi testovi prolaze.
 
 - Pri registraciji se vrsta računa bira karticama „Trebam majstora” i „Ja sam majstor” (web i mobilna aplikacija).
 - Sve tekstualne poveznice izgledaju isto (podebljane, podcrtane tek pod mišem) i imaju veću površinu za dodir, najmanje 36 px. Postavke su u sredini stranice, a tablica u statistici stane na zaslon širok 360 px.
+- Na širokom zaslonu popis poruka i otvoreni razgovor stoje jedan do drugoga. „Moji termini” su raspored u redovima: dan je lijevo, a sat, usluga i adresa uz svaki posao, pa se datum više ne ponavlja.
 
 ## Mobilna aplikacija
 
