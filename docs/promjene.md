@@ -65,6 +65,7 @@ fotografija. Svi testovi prolaze.
 
 ## Mobilna aplikacija
 
+- Novi majstor na profilu ima popis „Dovršite profil” (usluge, cjenik, slika, provjera) s oznakom što je gotovo. Dodir otvara mjesto gdje se stavka ispunjava. Dok ne odabere usluge, na to ga upućuju i „Poslovi”.
 - Novi zahtjev podijeljen je u četiri koraka: usluga, opis i slike, mjesto i vrijeme te pregled prije objave.
 - Kartica majstora pokazuje okvirnu cijenu i broj recenzija, a niža je pa ih na zaslon stane više.
 - Prijava ima novi izgled s presjekom kuće, a registracija je podijeljena u tri koraka: uloga, ime, e-mail i lozinka. Povratak na prethodni korak čuva upisano.

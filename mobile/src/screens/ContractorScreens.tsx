@@ -21,8 +21,9 @@ import {
   PriceRangeBox, s, SearchField, Segments, Tag, usePriceRange,
 } from '../ui'
 import { VisitPicker } from '../VisitBox'
+import { isSetupDone, ProfileSetup, useSetupHidden } from '../ProfileSetup'
 import { usePullToRefresh } from '../refresh'
-import { VerificationCard } from './VerificationScreen'
+import { useVerification, VerificationCard } from './VerificationScreen'
 
 /** Pretraga majstora po usluzi i dostupnosti: klijent u svojem gradu, administrator u oba, uz filtar. */
 export function ContractorsScreen() {
@@ -204,6 +205,8 @@ export function ContractorProfileScreen({ route }: ProfileProps) {
   )
 }
 
+const servicesHint = 'Javit ćemo vam kad klijent u vašem gradu objavi posao za te usluge.'
+
 /** Poslovi u blizini (majstor): pretraga otvorenih zahtjeva i slanje ponude. */
 export function BrowseJobsScreen() {
   const { user } = useAuth()
@@ -219,7 +222,10 @@ export function BrowseJobsScreen() {
   if (categoryId) params.set('categoryId', String(categoryId))
   if (city) params.set('city', city)
   const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
-  const pull = usePullToRefresh<FlatList<Job>>(() => Promise.all([jobs.refetch(), direct.refetch()]))
+  const pull = usePullToRefresh<FlatList<Job>>(() => Promise.all([jobs.refetch(), direct.refetch(), me.refetch()]))
+  const me = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
+  const noServices = me.data?.services.length === 0
+  const chooseServices = () => nav.navigate('EditProfile', { section: 'services' })
   const direct = useQuery({ queryKey: ['jobs', 'direct'], queryFn: () => api<Job[]>('/jobs/direct') })
   const top = pull.ref
   const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
@@ -298,11 +304,20 @@ export function BrowseJobsScreen() {
           </ScrollView>
           {jobs.error ? <Notice text={(jobs.error as Error).message} /> : null}
           {jobs.isLoading ? <Loading /> : null}
+          {noServices && (total > 0 || categoryId) ? (
+            <Card>
+              <Text style={s.h3}>Odaberite usluge</Text>
+              <Meta>{servicesHint}</Meta>
+              <Button title="Odaberi usluge" primary onPress={chooseServices} />
+            </Card>
+          ) : null}
           {total > 0 && <Meta>{total} {plural(total, 'posao', 'posla', 'poslova')}{pages > 1 ? `, stranica ${page} od ${pages}` : ''}</Meta>}
         </View>
       }
-      ListEmptyComponent={jobs.data ? <EmptyScreen scene="wall" title="Trenutačno nema poslova" text="Javit ćemo vam kad klijent u vašem gradu objavi posao za usluge koje nudite."
-        action={categoryId ? 'Prikaži sve usluge' : undefined} onPress={() => setCategoryId(null)} /> : undefined}
+      ListEmptyComponent={!jobs.data || me.isLoading ? undefined : noServices && !categoryId
+        ? <EmptyScreen scene="wall" title="Odaberite usluge" text={servicesHint} action="Odaberi usluge" onPress={chooseServices} />
+        : <EmptyScreen scene="wall" title="Trenutačno nema poslova" text="Javit ćemo vam kad klijent u vašem gradu objavi posao za usluge koje nudite."
+        action={categoryId ? 'Prikaži sve usluge' : undefined} onPress={() => setCategoryId(null)} />}
       renderItem={({ item: j }) => card(j)}
     />
   )
@@ -347,11 +362,16 @@ export function MyProfileScreen() {
   const qc = useQueryClient()
   const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
   const pull = usePullToRefresh(() => qc.invalidateQueries({ queryKey: ['contractor', 'me'] }))
+  const { data: p } = profile
+  const verification = useVerification().data
+  const { hidden, hide } = useSetupHidden(p?.userId)
+  // Dok se stanje ne pročita ne prikazuje se ni popis ni kartica provjere, da zaslon ne poskoči.
+  const showSetup = p && verification !== undefined && !isSetupDone(p, verification) && (hidden === false || p.services.length === 0)
+  const waiting = hidden === undefined
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       {...pull}>
-      {profile.data?.services.length === 0 ? <Notice text="Još niste odabrali usluge, pa vas klijenti ne nalaze po vrsti usluge." /> : null}
-      {profile.data ? <VerificationCard verified={profile.data.isVerified} /> : null}
+      {!p || waiting ? null : showSetup ? <ProfileSetup p={p} verification={verification} onHide={hide} /> : <VerificationCard verified={p.isVerified} />}
       <View style={s.row}><Meta style={{ flexShrink: 1 }}>Ovako klijenti vide vaš profil.</Meta><Button small title="Uredi profil" onPress={() => nav.navigate('EditProfile')} /></View>
       {profile.isLoading ? <Loading /> : profile.data ? <ProfileView p={profile.data} own /> : <Notice text="Profil nije pronađen." />}
     </ScrollView>

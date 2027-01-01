@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useQuery } from '@tanstack/react-query'
 import { API_URL, eur, getOptional, initials, type ContractorProfile, type PriceRange } from './api'
@@ -13,8 +13,8 @@ export const colors = {
   danger: '#b91c1c', dangerSoft: '#fdecec', grey: '#eef0f3',
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[s.card, style]}>{children}</View>
+export function Card({ children, style, onLayout }: { children: ReactNode; style?: ViewStyle; onLayout?: ViewProps['onLayout'] }) {
+  return <View onLayout={onLayout} style={[s.card, style]}>{children}</View>
 }
 
 type TagTone = 'accent' | 'ok' | 'warn' | 'grey'

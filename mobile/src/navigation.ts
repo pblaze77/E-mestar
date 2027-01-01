@@ -10,7 +10,8 @@ export type RootStackParamList = {
   ConfirmEmail: undefined
   City: undefined
   Account: undefined
-  EditProfile: undefined
+  /** section: dio obrasca na koji se odmah pomiče */
+  EditProfile: { section?: 'services' | 'prices' } | undefined
   Verification: undefined
   DirectJob: { profileId: number; name: string }
   /** edit odmah otvara uređivanje (olovka na popisu zahtjeva) */

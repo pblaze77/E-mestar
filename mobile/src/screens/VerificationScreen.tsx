@@ -8,7 +8,7 @@ import { Button, Card, Chip, Field, Meta, Notice, s, Tag } from '../ui'
 
 // Ključ je ispod ['contractor', 'me'], pa ga obavijest o ishodu provjere osvježava zajedno s profilom.
 const verificationKey = ['contractor', 'me', 'verification']
-const useVerification = () => useQuery({ queryKey: verificationKey, queryFn: () => getOptional<Verification>('/contractors/me/verification') })
+export const useVerification = () => useQuery({ queryKey: verificationKey, queryFn: () => getOptional<Verification>('/contractors/me/verification') })
 
 /** Stanje provjere na majstorovu profilu. */
 export function VerificationCard({ verified }: { verified: boolean }) {

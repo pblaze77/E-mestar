@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Switch, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { usePreventRemove, useNavigation } from '@react-navigation/native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -9,6 +10,7 @@ import {
 import { Calendar } from '../Calendar'
 import { successHaptic } from '../haptics'
 import { Icon, ServiceIcon } from '../icons'
+import type { RootStackParamList } from '../navigation'
 import { Button, Card, Chip, colors, Field, Loading, Meta, Notice, s } from '../ui'
 
 interface PriceRow { key: number; categoryId: number; name: string; unit: PriceUnit; price: string }
@@ -20,11 +22,11 @@ const parsePrice = (text: string) => /^\d+([.,]\d{1,2})?$/.test(text.trim()) ? N
 const isEmptyRow = (r: PriceRow) => !r.name.trim() && !r.price.trim()
 
 /** Uređivanje profila majstora: opis, usluge, dostupnost i cjenik. */
-export default function EditProfileScreen() {
+export default function EditProfileScreen({ route }: NativeStackScreenProps<RootStackParamList, 'EditProfile'>) {
   // Zaseban ključ bez predmemorije: obrazac se uvijek puni svježim podacima, a ne onima od prije izmjene na webu.
   const profile = useQuery({ queryKey: ['contractor', 'me', 'edit'], queryFn: () => api<ContractorProfile>('/contractors/me'), gcTime: 0 })
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
-  if (profile.data && categories.data) return <ProfileForm profile={profile.data} categories={categories.data} />
+  if (profile.data && categories.data) return <ProfileForm profile={profile.data} categories={categories.data} section={route.params?.section} />
   const error = profile.error ?? categories.error
   if (!error) return <Loading />
   return (
@@ -36,7 +38,7 @@ export default function EditProfileScreen() {
 }
 
 /** Stanje se puni samo pri otvaranju, pa kasnija osvježavanja ne brišu nespremljene izmjene. */
-function ProfileForm({ profile, categories }: { profile: ContractorProfile; categories: Category[] }) {
+function ProfileForm({ profile, categories, section }: { profile: ContractorProfile; categories: Category[]; section?: 'services' | 'prices' }) {
   const qc = useQueryClient()
   const nav = useNavigation()
   const [bio, setBio] = useState(profile.bio)
@@ -55,6 +57,16 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
   const [error, setError] = useState<{ text: string; form: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const scroll = useRef<ScrollViewInstance>(null)
+  const jump = useRef<{ y?: number; ready?: boolean; done?: boolean }>({})
+  /** Jednom, kad su poznati i položaj traženog dijela i visina sadržaja, čiji redoslijed nije zajamčen. */
+  function jumpTo(part: { y?: number; ready?: boolean }) {
+    const j = Object.assign(jump.current, part)
+    if (j.done || j.y === undefined || !j.ready) return
+    j.done = true
+    scroll.current?.scrollTo({ y: j.y - 12, animated: false })
+  }
+  const place = (name: typeof section) => name === section ? (e: LayoutChangeEvent) => jumpTo({ y: e.nativeEvent.layout.y }) : undefined
 
   const current = JSON.stringify([bio.trim(), years.trim(), area.trim(), prices, OTHER_SERVICE in prices && other.trim(), workDays, urgent, awayUntil, rows.filter(r => !isEmptyRow(r))])
   const [initial] = useState(current)
@@ -134,7 +146,7 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
   }
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <ScrollView ref={scroll} onContentSizeChange={() => jumpTo({ ready: true })} style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Card>
         <Text style={s.h2}>O meni</Text>
         <Field label="Opis" value={bio} onChangeText={setBio} maxLength={1000} multiline placeholder="Čime se bavite i po čemu ste dobri" />
@@ -142,7 +154,7 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
         <Field label="Godine iskustva" value={years} onChangeText={setYears} maxLength={2} keyboardType="number-pad" />
       </Card>
 
-      <Card>
+      <Card onLayout={place('services')}>
         <Text style={s.h2}>Usluge</Text>
         <Meta>Klijenti vas nalaze prema odabranim uslugama. Okvirna cijena nije obavezna.</Meta>
         {categories.map(c => {
@@ -179,7 +191,7 @@ function ProfileForm({ profile, categories }: { profile: ContractorProfile; cate
         {calendar ? <Calendar value={awayUntil} onChange={iso => { setAwayUntil(iso); setCalendar(false) }} /> : null}
       </Card>
 
-      <Card>
+      <Card onLayout={place('prices')}>
         <Text style={s.h2}>Cjenik</Text>
         <Meta>{offered.length ? 'Pojedinačni radovi s cijenom, npr. „Zamjena kartuše”.' : 'Prvo odaberite barem jednu uslugu.'}</Meta>
         {rows.map(r => r.key === openRow ? (
