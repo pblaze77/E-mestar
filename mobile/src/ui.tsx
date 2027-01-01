@@ -233,9 +233,15 @@ export const pricePosition = (price: number, r: PriceRange): PricePosition =>
 export const positionLabel: Record<PricePosition, string> = { below: 'ispod uobičajenog', within: 'uobičajena cijena', above: 'iznad uobičajenog' }
 
 /** Uobičajeni raspon cijena iz dosadašnjih ponuda na platformi. */
-export function PriceRangeBox({ range }: { range: PriceRange | null | undefined }) {
+export function PriceRangeBox({ range, compact = false }: { range: PriceRange | null | undefined; compact?: boolean }) {
   if (range === undefined) return null
   if (range === null) return <Meta>Za ovu vrstu posla još nema dovoljno ponuda za usporedbu cijena.</Meta>
+  if (compact) return (
+    <View style={{ gap: 2 }}>
+      <View style={s.row}><Text style={{ fontSize: 15, color: colors.muted }}>Uobičajena cijena</Text><Text style={{ fontSize: 18, fontWeight: '700', color: colors.text }}>{eur(range.low)} – {eur(range.high)}</Text></View>
+      <Meta>Iz {range.sampleSize} {plural(range.sampleSize, 'ponude', 'ponude', 'ponuda')} za „{range.category}” {range.cityOnly ? `u mjestu ${range.city}` : 'na cijeloj platformi'}</Meta>
+    </View>
+  )
   const pct = (v: number) => (range.max === range.min ? 50 : ((v - range.min) / (range.max - range.min)) * 100)
   return (
     <View style={{ gap: 6 }}>

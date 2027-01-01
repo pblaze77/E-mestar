@@ -17,7 +17,7 @@ import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { Picker } from '../Picker'
 import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, uploadPhoto } from '../photos'
 import {
-  Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice, positionLabel, pricePosition,
+  Avatar, Button, Card, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice, positionLabel, pricePosition,
   PriceRangeBox, s, Skeleton, Segments, Tag, usePriceRange,
 } from '../ui'
 import { RateBox } from '../RateBox'

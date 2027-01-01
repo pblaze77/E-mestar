@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Alert, FlatList, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
@@ -129,44 +130,80 @@ export function PhotoButtons({ count, onAdd }: { count: number; onAdd: (uris: st
   )
 }
 
-function Thumb({ source, label, size = 92, onRemove, renew }: {
-  source: { uri: string; headers?: Record<string, string> }; label: string; size?: number; onRemove?: () => void
-  /** Obnavlja token za sliku s poslužitelja; vraća true ako je token nov, pa se slika učitava ponovno. */
+interface Source { uri: string; headers?: Record<string, string> }
+
+/** Fotografije preko cijelog zaslona; povlačenjem se prelazi na sljedeću, a dodir zatvara. */
+function Viewer({ sources, start, failed, onError, onClose }: {
+  sources: Source[]; start: number; failed: Record<number, boolean>; onError: (i: number) => void; onClose: () => void
+}) {
+  const { width, height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const [index, setIndex] = useState(start)
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={p.full}>
+        <FlatList horizontal pagingEnabled showsHorizontalScrollIndicator={false} data={sources} extraData={failed} keyExtractor={(_, i) => String(i)}
+          initialScrollIndex={start} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} scrollEventThrottle={32}
+          onScroll={e => { const i = Math.round(e.nativeEvent.contentOffset.x / width); if (sources[i]) setIndex(i) }}
+          renderItem={({ item, index: i }) => (
+            <Pressable accessibilityLabel={`Fotografija ${i + 1} od ${sources.length}. Zatvori`} onPress={onClose} style={{ width, height, justifyContent: 'center' }}>
+              {failed[i]
+                ? <Text style={p.viewerText}>Nije dostupna</Text>
+                : <Image source={item} style={{ width, height: height - insets.top - insets.bottom - 112 }} resizeMode="contain" onError={() => onError(i)} />}
+            </Pressable>
+          )} />
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, height: 44, justifyContent: 'center' }}>
+          {sources.length > 1 ? <Text pointerEvents="none" style={p.viewerText}>{index + 1} od {sources.length}</Text> : null}
+          <Pressable accessibilityRole="button" onPress={onClose} style={{ position: 'absolute', right: 4, height: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+            <Text style={p.viewerText}>Zatvori</Text>
+          </Pressable>
+        </View>
+        {sources.length > 1 ? (
+          <View pointerEvents="none" style={{ position: 'absolute', bottom: insets.bottom + 24, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+            {sources.map((_, i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i === index ? '#fff' : colors.muted }} />)}
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+  )
+}
+
+/** Red malih fotografija; dodir otvara pregled preko cijelog zaslona. */
+function Strip({ sources, label, size = 92, onRemove, renew }: {
+  sources: Source[]; label: string; size?: number; onRemove?: (i: number) => void
+  /** Obnavlja token za slike s poslužitelja; vraća true ako je token nov, pa se slike učitavaju ponovno. */
   renew?: () => Promise<boolean>
 }) {
-  const [open, setOpen] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [open, setOpen] = useState<number | null>(null)
+  const [failed, setFailed] = useState<Record<string, boolean>>({})
   const box = [p.thumb, { width: size, height: size }]
 
-  async function show() {
+  async function show(i: number) {
     await renew?.() // token je možda istekao otkad je zaslon otvoren
-    setOpen(true)
+    setOpen(i)
   }
-
-  async function onError() {
+  async function onError(i: number) {
     if (await renew?.()) return
-    setFailed(true)
-    setOpen(false)
+    setFailed(current => ({ ...current, [sources[i].uri]: true }))
   }
 
   return (
-    <View>
-      <Pressable accessibilityRole="imagebutton" accessibilityLabel={label} disabled={failed} onPress={() => { void show() }}>
-        {failed
-          ? <View style={[box, p.center]}><Meta>Nije dostupna</Meta></View>
-          : <Image source={source} style={box} onError={() => { void onError() }} />}
-      </Pressable>
-      {onRemove && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Ukloni: ${label}`} hitSlop={10} style={p.remove} onPress={onRemove}>
-          <Text style={p.removeText}>×</Text>
-        </Pressable>
-      )}
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Zatvori fotografiju" style={p.full} onPress={() => setOpen(false)}>
-          <Image source={source} style={{ flex: 1 }} resizeMode="contain" onError={() => { void onError() }} />
-          <Text style={p.close}>Dodirnite za zatvaranje</Text>
-        </Pressable>
-      </Modal>
+    <View style={p.strip}>
+      {sources.map((source, i) => (
+        <View key={source.uri}>
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel={`${label} ${i + 1}`} disabled={failed[source.uri]} onPress={() => { void show(i) }}>
+            {failed[source.uri]
+              ? <View style={[box, p.center]}><Meta>Nije dostupna</Meta></View>
+              : <Image source={source} style={box} onError={() => { void onError(i) }} />}
+          </Pressable>
+          {onRemove && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Ukloni: ${label} ${i + 1}`} hitSlop={10} style={p.remove} onPress={() => onRemove(i)}>
+              <Text style={p.removeText}>×</Text>
+            </Pressable>
+          )}
+        </View>
+      ))}
+      {open !== null && sources[open] ? <Viewer sources={sources} start={open} failed={Object.fromEntries(sources.map((x, i) => [i, !!failed[x.uri]]))} onError={i => { void onError(i) }} onClose={() => setOpen(null)} /> : null}
     </View>
   )
 }
@@ -174,17 +211,11 @@ function Thumb({ source, label, size = 92, onRemove, renew }: {
 /** Odabrane slike koje još nisu poslane. */
 export function LocalPhotos({ uris, onRemove }: { uris: string[]; onRemove: (uri: string) => void }) {
   if (uris.length === 0) return null
-  return (
-    <View style={p.strip}>
-      {uris.map((uri, i) => <Thumb key={uri} source={{ uri }} label={`Odabrana fotografija ${i + 1}`} onRemove={() => onRemove(uri)} />)}
-    </View>
-  )
+  return <Strip sources={uris.map(uri => ({ uri }))} label="Odabrana fotografija" onRemove={i => onRemove(uris[i])} />
 }
 
-/** Fotografije kvara ili slike iz razgovora s poslužitelja; traže prijavu pa se uz adresu šalje token. */
-export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografija kvara', size = 92 }: {
-  ids: number[]; onRemove?: (id: number) => void; path?: string; label?: string; size?: number
-}) {
+/** Slike s poslužitelja traže prijavu, pa se uz adresu šalje token. */
+function useServerPhotos(ids: number[], path: string) {
   const [token, setToken] = useState<string | null>(null)
   const key = ids.join(',')
   useEffect(() => {
@@ -200,16 +231,32 @@ export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografi
     setToken(fresh)
     return true
   }
+  const sources = token ? ids.map((id): Source => ({ uri: `${API_URL}/api${path}/${id}`, headers: { Authorization: `Bearer ${token}` } })) : null
+  return { sources, renew }
+}
 
+/** Fotografije kvara ili slike iz razgovora. */
+export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografija kvara', size = 92 }: {
+  ids: number[]; onRemove?: (id: number) => void; path?: string; label?: string; size?: number
+}) {
+  const { sources, renew } = useServerPhotos(ids, path)
   if (ids.length === 0) return null
   // Mjesto za slike zauzeto je odmah, da sadržaj ne skoči kad stigne token.
-  if (!token) return <View style={p.strip}>{ids.map(id => <View key={id} style={[p.thumb, { width: size, height: size }]} />)}</View>
+  if (!sources) return <View style={p.strip}>{ids.map(id => <View key={id} style={[p.thumb, { width: size, height: size }]} />)}</View>
+  return <Strip sources={sources} label={label} size={size} renew={renew} onRemove={onRemove && (i => onRemove(ids[i]))} />
+}
+
+/** Prva fotografija uz posao u popisu, s brojem ako ih je više; ako nije dostupna, zamjenjuje je ikona. */
+export function JobThumb({ ids, size, fallback }: { ids: number[]; size: number; fallback: ReactNode }) {
+  const { sources, renew } = useServerPhotos(ids.slice(0, 1), '/photos')
+  const [failed, setFailed] = useState(false)
+  if (ids.length === 0 || failed) return fallback
   return (
-    <View style={p.strip}>
-      {ids.map((id, i) => (
-        <Thumb key={id} size={size} label={`${label} ${i + 1}`} renew={renew} onRemove={onRemove && (() => onRemove(id))}
-          source={{ uri: `${API_URL}/api${path}/${id}`, headers: { Authorization: `Bearer ${token}` } }} />
-      ))}
+    <View>
+      {sources
+        ? <Image source={sources[0]} style={[p.thumb, { width: size, height: size }]} onError={() => { void renew().then(ok => { if (!ok) setFailed(true) }) }} />
+        : <View style={[p.thumb, { width: size, height: size }]} />}
+      {ids.length > 1 ? <Text style={p.count}>{ids.length}</Text> : null}
     </View>
   )
 }
@@ -220,6 +267,7 @@ const p = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   remove: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(20,23,31,0.75)', alignItems: 'center', justifyContent: 'center' },
   removeText: { color: '#fff', fontSize: 17, lineHeight: 20, fontWeight: '700' },
-  full: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' },
-  close: { color: '#fff', textAlign: 'center', paddingVertical: 24, fontSize: 15 },
+  full: { flex: 1, backgroundColor: '#0d0f14' },
+  viewerText: { color: '#fff', textAlign: 'center', fontSize: 17, fontWeight: '600' },
+  count: { position: 'absolute', right: 4, bottom: 4, overflow: 'hidden', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: 'rgba(20,23,31,0.78)', color: '#fff', fontSize: 12, fontWeight: '600' },
 })

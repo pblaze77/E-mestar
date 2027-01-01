@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { apiBlob } from './api'
 
@@ -14,14 +14,17 @@ function useBlobImage(blob: Blob | undefined) {
   return img
 }
 
-function Photo({ id, path, alt, onOpen, onRemove }: { id: number; path: string; alt: string; onOpen: (url: string) => void; onRemove?: () => void }) {
+const usePhoto = (path: string, id: number) =>
+  useQuery({ queryKey: ['photo', path, id], queryFn: () => apiBlob(`${path}/${id}`), staleTime: Infinity })
+
+function Photo({ id, path, alt, action = 'Povećaj', onOpen, onRemove }: { id: number; path: string; alt: string; action?: string; onOpen: (url: string) => void; onRemove?: () => void }) {
   // Fotografija traži prijavu pa se ne može učitati običnim <img src>, nego zahtjevom s tokenom.
-  const { data, isError } = useQuery({ queryKey: ['photo', path, id], queryFn: () => apiBlob(`${path}/${id}`), staleTime: Infinity })
+  const { data, isError } = usePhoto(path, id)
   const img = useBlobImage(data)
   return (
     <div className="photo">
       {data
-        ? <button type="button" onClick={() => img.current && onOpen(img.current.src)} aria-label={`Povećaj: ${alt}`}><img ref={img} alt={alt} /></button>
+        ? <button type="button" onClick={() => img.current && onOpen(img.current.src)} aria-label={`${action}: ${alt}`}><img ref={img} alt={alt} /></button>
         : <span className="meta">{isError ? 'Nije dostupna' : 'Učitavanje…'}</span>}
       {onRemove && <button type="button" className="photo-remove" aria-label={`Ukloni: ${alt}`} onClick={onRemove}>×</button>}
     </div>
@@ -43,6 +46,42 @@ export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografi
       ))}
       <dialog ref={dialog} className="photo-dialog" aria-label={label} onClick={() => dialog.current?.close()}>
         {open && <img src={open} alt={`Uvećana ${label.toLowerCase()}`} />}
+        <button type="button" className="btn small">Zatvori</button>
+      </dialog>
+    </div>
+  )
+}
+
+/** Prva fotografija uz posao u popisu, s brojem ako ih je više; ako nije dostupna, zamjenjuje je ikona. */
+export function PhotoThumb({ id, count, fallback }: { id: number; count: number; fallback: ReactNode }) {
+  const { data, isError } = usePhoto('/photos', id)
+  const img = useBlobImage(data)
+  if (isError) return fallback
+  return (
+    <span className="job-thumb">
+      {data && <img ref={img} alt="" />}
+      {count > 1 && <span aria-label={`Broj fotografija: ${count}`}>{count}</span>}
+    </span>
+  )
+}
+
+/** Fotografije otvorenog posla: jedna je velika, a ostale su ispod nje. */
+export function JobPhotos({ ids }: { ids: number[] }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [url, setUrl] = useState<string>()
+  const [picked, setPicked] = useState(ids[0])
+  const main = ids.includes(picked) ? picked : ids[0]
+  const alt = (id: number) => `Fotografija kvara ${ids.indexOf(id) + 1}`
+  return (
+    <div className="job-photos">
+      <Photo key={main} id={main} path="/photos" alt={alt(main)} onOpen={src => { setUrl(src); dialog.current?.showModal() }} />
+      {ids.length > 1 && (
+        <div className="photos">
+          {ids.filter(id => id !== main).map(id => <Photo key={id} id={id} path="/photos" alt={alt(id)} action="Prikaži" onOpen={() => setPicked(id)} />)}
+        </div>
+      )}
+      <dialog ref={dialog} className="photo-dialog" aria-label="Fotografija kvara" onClick={() => dialog.current?.close()}>
+        {url && <img src={url} alt="Uvećana fotografija kvara" />}
         <button type="button" className="btn small">Zatvori</button>
       </dialog>
     </div>

@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { Alert, FlatList, Pressable, ScrollView, Text, View } from 'react-native'
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  api, dateHr, eur, offersText, OTHER_SERVICE, parsePrice, paymentText, plural, post, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
+  api, dateHr, eur, offersText, OTHER_SERVICE, plural, ratingText, timeAgo, todayIso, unitLabel, urgencyLabel, workDaysText,
   type Category, type ContractorProfile, type Job,
 } from '../api'
 import { useAuth } from '../auth'
@@ -12,16 +12,16 @@ import { cities, inCity, type City } from '../city'
 import { successHaptic } from '../haptics'
 import { Icon, ServiceIcon } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
+import { OfferSheet } from '../OfferSheet'
 import { Pagination } from '../Pagination'
 import { Picker } from '../Picker'
 import { useDebounced, usePages } from '../paging'
-import { PhotoStrip } from '../photos'
+import { JobThumb } from '../photos'
 import { ReviewReply } from '../ReviewReply'
 import {
-  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice,
-  PriceRangeBox, s, Skeleton, SearchField, Tag, usePriceRange,
+  AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Loading, Meta, Notice,
+  s, Skeleton, SearchField, Tag,
 } from '../ui'
-import { VisitPicker } from '../VisitBox'
 import { isSetupDone, ProfileSetup, useSetupHidden } from '../ProfileSetup'
 import { usePullToRefresh } from '../refresh'
 import { useVerification, VerificationCard } from './VerificationScreen'
@@ -218,9 +218,9 @@ export function BrowseJobsScreen() {
   // Kartica ostaje otvorena, pa grad promijenjen u postavkama treba prenijeti i ovamo.
   const [home, setHome] = useState(ownCity)
   if (ownCity && home !== ownCity) { setHome(ownCity); setCity(ownCity) }
-  const [openId, setOpenId] = useState<number | null>(null)
-  /** Uz jobId poruka stoji na kartici tog posla, a ne na vrhu popisa. */
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; jobId?: number } | null>(null)
+  const [offering, setOffering] = useState<Job | null>(null)
+  /** Poruka o poslanoj ponudi stoji uz taj posao, a ne na vrhu popisa. */
+  const [msg, setMsg] = useState<{ text: string; jobId: number } | null>(null)
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
 
   const params = new URLSearchParams()
@@ -235,73 +235,31 @@ export function BrowseJobsScreen() {
   const top = pull.ref
   const go = (n: number) => { setPage(n); top.current?.scrollToOffset({ offset: 0, animated: false }) }
 
-  function decline(j: Job) {
-    Alert.alert('Odbiti zahtjev?', `${j.clientName} će „${j.title}” moći objaviti drugim majstorima.`, [
-      { text: 'Odustani', style: 'cancel' },
-      { text: 'Odbij', style: 'destructive', onPress: async () => {
-        setMsg(null)
-        try {
-          await post(`/jobs/${j.id}/decline`)
-          setMsg({ ok: true, text: 'Zahtjev je odbijen.' })
-        } catch (e) {
-          setMsg({ ok: false, text: (e as Error).message })
-        }
-        await qc.invalidateQueries({ queryKey: ['jobs'] })
-      } },
-    ])
-  }
-
-  const card = (j: Job) => (
-    <Card>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <ServiceIcon name={j.serviceCategory} size={50} />
-        <View style={{ flex: 1, gap: 2 }}><Text style={s.h3}>{j.title}</Text>{j.serviceCategoryId === OTHER_SERVICE ? <Text style={s.body}>{j.serviceCategory}</Text> : null}<Meta>{j.city}, {timeAgo(j.createdAt)}</Meta></View>
-        <View style={{ gap: 4, alignItems: 'flex-end' }}>{j.isDirect && <Tag tone="ok">Samo vama</Tag>}{j.urgency === 'Urgent' && <Tag tone="warn">Hitno</Tag>}</View>
-      </View>
-      <Text style={s.body}>{j.description}</Text>
-      <PhotoStrip ids={j.photoIds} />
-      <Meta>
-        {j.offerCount ? offersText(j.offerCount) : 'Još nema ponuda'}{j.urgency === 'Urgent' ? '' : `, ${urgencyLabel[j.urgency].toLowerCase()}`}
-      </Meta>
-      <Meta>{paymentText(j.paymentMethod)}</Meta>
-      {msg?.jobId === j.id ? <Notice text={msg.text} ok={msg.ok} /> : null}
-      {openId === j.id ? (
-        <OfferForm job={j} onCancel={() => setOpenId(null)} onSent={async price => {
-          successHaptic()
-          setOpenId(null)
-          setMsg({ ok: true, text: `Ponuda od ${eur(price)} je poslana.`, jobId: j.id })
-          await Promise.all([qc.invalidateQueries({ queryKey: ['jobs'] }), qc.invalidateQueries({ queryKey: ['my-offers'] })])
-        }} />
-      ) : (
-        <View style={s.row}>
-          <Button title="Poruke" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: j.clientId, name: j.clientName })} />
-          {j.hasMyOffer
-            ? <Tag tone="ok">Ponuda poslana</Tag>
-            : <View style={{ flex: 1 }}><Button primary title="Pošalji ponudu" onPress={() => { setOpenId(j.id); setMsg(null) }} /></View>}
-        </View>
-      )}
-      {j.isDirect && openId !== j.id ? (
-        <Pressable accessibilityRole="button" style={{ alignItems: 'center', padding: 10 }} onPress={() => decline(j)}>
-          <Text style={{ color: colors.danger, fontWeight: '600' }}>Odbij zahtjev</Text>
-        </Pressable>
-      ) : null}
-    </Card>
+  const row = (j: Job, i: number, count: number) => (
+    <View key={j.id} style={[{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderBottomWidth: i === count - 1 ? 1 : 0 },
+      i === 0 && { borderTopLeftRadius: 16, borderTopRightRadius: 16 }, i === count - 1 && { borderBottomLeftRadius: 16, borderBottomRightRadius: 16 }]}>
+      <JobRow job={j} onOpen={() => { setMsg(null); nav.navigate('Job', { job: j }) }} onOffer={() => { setMsg(null); setOffering(j) }} />
+      {msg?.jobId === j.id ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}><Notice text={msg.text} ok /></View> : null}
+    </View>
   )
 
+  const items = jobs.data?.items ?? []
   return (
+    <>
     <FlatList
       style={s.screen}
-      contentContainerStyle={s.content}
-      data={jobs.data?.items ?? []}
-      ListFooterComponent={<Pagination page={page} pages={pages} total={total} setPage={go} />}
+      contentContainerStyle={[s.content, { gap: 0 }]}
+      data={items}
+      extraData={msg}
+      ListFooterComponent={<View style={{ marginTop: 12 }}><Pagination page={page} pages={pages} total={total} setPage={go} /></View>}
       keyExtractor={j => String(j.id)}
       keyboardShouldPersistTaps="handled"
       {...pull}
       ListHeaderComponent={
-        <View style={{ gap: 10 }}>
-          {msg && ![...(jobs.data?.items ?? []), ...(direct.data ?? [])].some(j => j.id === msg.jobId) ? <Notice text={msg.text} ok={msg.ok} /> : null}
+        <View style={{ gap: 10, marginBottom: 10 }}>
+          {msg && ![...(jobs.data?.items ?? []), ...(direct.data ?? [])].some(j => j.id === msg.jobId) ? <Notice text={msg.text} ok /> : null}
           {direct.data?.length ? <Text style={s.h2}>Zahtjevi samo za vas ({direct.data.length})</Text> : null}
-          {direct.data?.map(j => <View key={j.id}>{card(j)}</View>)}
+          {direct.data?.length ? <View>{direct.data.map((j, i) => row(j, i, direct.data.length))}</View> : null}
           {direct.data?.length ? <Text style={[s.h2, { marginTop: 10 }]}>Svi poslovi</Text> : null}
           <Picker title="Grad" icon="pin" items={cities.map((c): [City, string] => [c, c])} value={city} onChange={setCity} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
@@ -324,43 +282,42 @@ export function BrowseJobsScreen() {
         ? <EmptyScreen scene="wall" title="Odaberite usluge" text={servicesHint} action="Odaberi usluge" onPress={chooseServices} />
         : <EmptyScreen scene="wall" title="Trenutačno nema poslova" text="Javit ćemo vam kad klijent u vašem gradu objavi posao za usluge koje nudite."
         action={categoryId ? 'Prikaži sve usluge' : undefined} onPress={() => setCategoryId(null)} />}
-      renderItem={({ item: j }) => card(j)}
+      renderItem={({ item: j, index }) => row(j, index, items.length)}
     />
+    {offering ? <OfferSheet key={offering.id} job={offering} onClose={() => { setOffering(null); void qc.invalidateQueries({ queryKey: ['jobs'] }) }} onSent={price => {
+      successHaptic()
+      setMsg({ text: `Ponuda od ${eur(price)} je poslana.`, jobId: offering.id })
+      setOffering(null)
+      void Promise.all([['jobs'], ['my-offers'], ['job', String(offering.id)]].map(queryKey => qc.invalidateQueries({ queryKey })))
+    }} /> : null}
+    </>
   )
 }
 
-function OfferForm({ job, onCancel, onSent }: { job: Job; onCancel: () => void; onSent: (price: number) => void }) {
-  const [price, setPrice] = useState('')
-  const [note, setNote] = useState('')
-  const [visitAt, setVisitAt] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const range = usePriceRange(job.serviceCategoryId, job.city, job.id)
-
-  async function send() {
-    const value = parsePrice(price)
-    if (!value) { setError('Upišite cijenu u eurima, npr. 1200 ili 49,50.'); return }
-    setError(''); setBusy(true)
-    try {
-      await post(`/jobs/${job.id}/offers`, { price: value, note, visitAt })
-      onSent(value)
-    } catch (e) {
-      setError((e as Error).message)
-      setBusy(false)
-    }
-  }
-
+/** Posao u popisu: svi su redci jednako visoki. Ponuda je zaseban gumb, da je čitač zaslona može odabrati. */
+function JobRow({ job: j, onOpen, onOffer }: { job: Job; onOpen: () => void; onOffer: () => void }) {
+  const offers = j.offerCount ? offersText(j.offerCount) : 'još nema ponuda'
   return (
-    <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: colors.grey, paddingTop: 12 }}>
-      <PriceRangeBox range={range.isLoading ? undefined : range.data} />
-      {error ? <Notice text={error} /> : null}
-      <Field label="Cijena (€)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
-      <VisitPicker label="Kada možete doći" value={visitAt} onChange={setVisitAt} />
-      <Field label="Napomena" value={note} onChangeText={setNote} maxLength={1000} multiline placeholder="Što je uključeno u cijenu" />
-      <View style={[s.row, { justifyContent: 'flex-end' }]}>
-        <Button small title="Odustani" onPress={onCancel} />
-        <Button small primary title="Pošalji" disabled={busy || !price || !visitAt} onPress={send} />
-      </View>
+    <View style={{ height: 94 }}>
+      <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 }, pressed && { opacity: 0.6 }]}>
+        <JobThumb ids={j.photoIds} size={64} fallback={<ServiceIcon name={j.serviceCategory} size={64} />} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{j.title}</Text>
+          <Text numberOfLines={1} style={s.meta}>{j.serviceCategoryId === OTHER_SERVICE ? `${j.serviceCategory}, ` : ''}{timeAgo(j.createdAt)}, {offers}</Text>
+          <Text numberOfLines={1} style={[s.meta, { marginTop: 3, marginRight: 118 }]}>
+            {j.isDirect ? <Text style={{ color: colors.ok, fontWeight: '600' }}>Samo vama{j.urgency === 'Urgent' ? ', ' : ''}</Text> : null}
+            {j.urgency === 'Urgent' ? <Text style={{ color: colors.warn, fontWeight: '600' }}>{j.isDirect ? 'hitno' : 'Hitno'}</Text> : j.isDirect ? '' : urgencyLabel[j.urgency]}
+          </Text>
+        </View>
+      </Pressable>
+      {j.hasMyOffer
+        ? <Text pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: 13, fontSize: 15, fontWeight: '600', color: colors.ok }}>Ponuda poslana</Text>
+        : (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Pošalji ponudu: ${j.title}`} onPress={onOffer}
+            style={({ pressed }) => [{ position: 'absolute', right: 0, bottom: 0, height: 46, paddingHorizontal: 14, paddingBottom: 13, justifyContent: 'flex-end' }, pressed && { opacity: 0.6 }]}>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.accent }}>Pošalji ponudu</Text>
+          </Pressable>
+        )}
     </View>
   )
 }

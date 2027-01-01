@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import {
   apiAs, apiRegister, category, createJob, drawPhoto, emailCode, login, nextMonday, openAs, PASSWORD, sendOffer, testOib, unique, users, withExif, zagrebTime, lastSubject
 } from './helpers'
@@ -8,6 +8,9 @@ import {
  * onako kako bi ga izveo korisnik. Oznake PT-xx odgovaraju tablici u docs/testiranje/prihvatni-testovi.md.
  * Koraci „Zadano” pripremaju podatke kroz API, a koraci „Kada” i „Tada” izvode se u pregledniku.
  */
+
+/** Posao otvoren na stranici „Poslovi”. */
+const pane = (page: Page) => page.getByRole('region', { name: 'Odabrani posao' })
 
 test.describe('Z1 Registracija i autentikacija', () => {
   test('PT-01 klijent se registrira, odjavi i ponovno prijavi', async ({ page }) => {
@@ -386,7 +389,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     const ivan = await openAs(browser, users.ivan)
     await ivan.page.goto('/poslovi')
     await ivan.page.getByLabel('Pretraga').fill(title)
-    await expect(ivan.page.locator('article.card', { hasText: title })).toContainText('Plaćanje: gotovina')
+    await expect(pane(ivan.page)).toContainText('Gotovina')
     await sendOffer(await apiAs(users.ivan), jobId, 35, 'Materijal uključen.')
     await ivan.page.goto('/moje-ponude')
     await expect(ivan.page.locator('article.card', { hasText: title })).toContainText('Plaćanje: gotovina')
@@ -400,7 +403,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
 
     await login(page, users.ivan)
     await page.goto('/poslovi')
-    const card = page.locator('article.card', { hasText: title })
+    const card = page.locator('.job-row', { hasText: title })
 
     await page.getByLabel('Grad').selectOption('Zagreb')
     await page.getByLabel('Vrsta usluge').selectOption({ label: 'Električar' })
@@ -438,8 +441,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     const ivan = await openAs(browser, users.ivan)
     await ivan.page.goto('/poslovi')
     await ivan.page.getByLabel('Pretraga').fill(title)
-    const card = ivan.page.locator('article.card', { hasText: title })
-    await card.getByRole('button', { name: 'Povećaj: Fotografija kvara 1' }).click()
+    await pane(ivan.page).getByRole('button', { name: 'Povećaj: Fotografija kvara 1' }).click()
     const large = ivan.page.getByAltText('Uvećana fotografija kvara')
     await expect(large).toBeVisible()
     expect(await large.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1600) // smanjeno s 2400 px
@@ -475,14 +477,14 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await login(page, users.ivan)
     await page.goto('/poslovi')
     await page.getByLabel('Pretraga').fill(title)
-    const card = page.locator('article.card', { hasText: title })
-    await card.getByRole('button', { name: 'Pošalji ponudu' }).click()
+    const card = pane(page)
     await card.getByLabel('Cijena (€)').fill('48')
     await card.getByLabel('Kada možete doći').fill(`${nextMonday()}T09:30`)
     await card.getByLabel('Napomena').fill('Mogu doći sutra ujutro.')
     await card.getByRole('button', { name: 'Pošalji ponudu' }).click()
     await expect(page.getByText('Ponuda od 48 € je poslana.')).toBeVisible()
     await expect(card.getByText('Ponuda poslana')).toBeVisible()
+    await expect(page.locator('.job-row', { hasText: title })).toContainText('ponuda poslana')
     await expect(card.getByRole('button', { name: 'Pošalji ponudu' })).toHaveCount(0)
 
     const client = await openAs(browser, users.ana)
@@ -577,16 +579,18 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await marko.page.getByLabel('Pretraga').fill(title)
     await expect(marko.page.getByText('Nema otvorenih poslova za odabrane filtre.')).toBeVisible()
 
-    const card = ivan.page.locator('article.card', { hasText: title })
+    const card = ivan.page.locator('.job-row', { hasText: title })
     await expect(card).toContainText('Samo vama')
+    await card.click()
+    await expect(pane(ivan.page).getByRole('heading', { name: title })).toBeVisible()
     ivan.page.once('dialog', d => d.accept())
-    await card.getByRole('button', { name: 'Odbij' }).click()
+    await pane(ivan.page).getByRole('button', { name: 'Odbij' }).click()
     await expect(card).toHaveCount(0)
 
     await expect(page.locator('.direct')).toContainText('Ivan Babić ne može preuzeti ovaj posao.')
     await page.getByRole('button', { name: 'Objavi svima' }).click()
     await expect(page.getByText('Zahtjev sada vide svi majstori.')).toBeVisible()
-    await expect(marko.page.locator('article.card', { hasText: title })).toBeVisible()
+    await expect(marko.page.locator('.job-row', { hasText: title })).toBeVisible()
     await ivan.context.close()
     await marko.context.close()
   })
@@ -752,7 +756,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(page.getByLabel('Cijena od za Vodoinstalater')).toHaveValue('40')
     await expect(setup).toHaveCount(0)
     await page.goto('/poslovi')
-    await expect(page.getByRole('heading', { name: 'Poslovi u blizini' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Poslovi', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Odaberi usluge' })).toHaveCount(0)
   })
 
@@ -901,7 +905,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
 
     await page.goto('/poslovi')
     await page.getByLabel('Pretraga').fill(title)
-    await expect(page.locator('article.card', { hasText: title }).getByText('Ostalo: Zamjena brave')).toBeVisible()
+    await expect(page.locator('.job-row', { hasText: title })).toContainText('Ostalo: Zamjena brave')
   })
 
   test('PT-08 majstor povlači ponudu, a klijent otkazuje zahtjev', async ({ page, browser }) => {
@@ -938,7 +942,7 @@ test.describe('Z4 Poruke prije ponude', () => {
     await login(page, users.ivan)
     await page.goto('/poslovi')
     await page.getByLabel('Pretraga').fill(title)
-    await page.locator('article.card', { hasText: title }).getByRole('link', { name: 'Poruke' }).click()
+    await pane(page).getByRole('link', { name: 'Poruke' }).click()
     await page.getByLabel('Poruka', { exact: true }).fill(question)
     await page.getByRole('button', { name: 'Pošalji' }).click()
     await expect(page.locator('.bubble', { hasText: question })).toBeVisible()
@@ -971,7 +975,7 @@ test.describe('Straničenje dugih popisa', () => {
     await login(page, users.ivan)
     await page.goto('/poslovi')
     await page.getByLabel('Pretraga').fill(title)
-    const cards = page.locator('article.card', { hasText: title })
+    const cards = page.locator('.job-row', { hasText: title })
     await expect(page.getByText('25 poslova, stranica 1 od 3')).toBeVisible()
     await expect(cards).toHaveCount(12)
     await expect(cards.first()).toContainText('br. 25.')
@@ -1493,16 +1497,17 @@ test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
 
     const { context, page: contractor } = await openAs(browser, users.tomislav)
     await contractor.goto('/poslovi')
-    const card = (title: string) => contractor.locator('article', { hasText: title })
-    await card(jobs[1].title).getByRole('button', { name: 'Pošalji ponudu' }).click()
+    const row = (title: string) => contractor.locator('.job-row', { hasText: title })
+    await row(jobs[1].title).click()
     await contractor.getByLabel('Cijena (€)').fill('77')
-    await contractor.getByRole('button', { name: 'Odustani' }).click()
-    await card(jobs[0].title).getByRole('button', { name: 'Pošalji ponudu' }).click()
+    await row(jobs[0].title).click()
+    await expect(pane(contractor).getByRole('heading', { name: jobs[0].title })).toBeVisible()
     await expect(contractor.getByLabel('Cijena (€)')).toHaveValue('')
     await contractor.getByLabel('Cijena (€)').fill('55')
     await contractor.getByLabel('Kada možete doći').fill(`${nextMonday()}T10:00`)
-    await card(jobs[0].title).getByRole('button', { name: 'Pošalji ponudu' }).click()
-    await expect(card(jobs[0].title).getByText('Ponuda od 55 € je poslana.')).toBeInViewport()
+    await pane(contractor).getByRole('button', { name: 'Pošalji ponudu' }).click()
+    await expect(pane(contractor).getByText('Ponuda od 55 € je poslana.')).toBeInViewport()
+    await expect(row(jobs[1].title)).not.toContainText('ponuda poslana')
     await context.close()
   })
 
@@ -1513,10 +1518,50 @@ test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
     const title = unique('Samo za vas')
     const res = await ana.api.post('/api/jobs', { data: { serviceCategoryId: profile.services[0].categoryId, title, description: 'Opis', city: 'Split', urgency: 'ThisWeek', contractorProfileId: profile.id } })
     await login(page, users.marko)
+    await page.locator('.job-row', { hasText: title }).click()
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
     await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
     await ana.api.post(`/api/jobs/${(await res.json()).id}/cancel`, { data: {} })
     await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
+    await expect(page.locator('.job-row', { hasText: title })).toHaveCount(0)
+    await expect(page.getByText('Ovaj zahtjev više nije otvoren.')).toBeVisible()
     await expect(page.locator('.toast', { hasText: title })).toBeVisible()
+  })
+
+  test('PT-58 majstor vidi sve fotografije posla, a novi posao ne prekida upisivanje ponude', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const title = unique('Posao s fotografijama')
+    const job = await createJob(ana, { title })
+    await login(page, users.ivan)
+    const photo = await drawPhoto(page)
+    for (let i = 0; i < 3; i++)
+      expect((await ana.api.post(`/api/jobs/${job.id}/photos`, { multipart: { file: { name: 'kvar.jpg', mimeType: 'image/jpeg', buffer: photo } } })).ok()).toBeTruthy()
+    await page.goto('/poslovi')
+    await page.getByLabel('Pretraga').fill(title)
+    const row = page.locator('.job-row', { hasText: title })
+    await expect(row.getByLabel('Broj fotografija: 3')).toBeVisible()
+    await pane(page).getByRole('button', { name: 'Prikaži: Fotografija kvara 2' }).click()
+    await expect(pane(page).getByRole('button', { name: 'Povećaj: Fotografija kvara 2' })).toBeVisible()
+    await expect(pane(page).getByRole('button', { name: /^Prikaži/ })).toHaveCount(2)
+
+    // noviji posao dolazi na vrh, a otvoreni s upisanom cijenom ostaje
+    await pane(page).getByLabel('Cijena (€)').fill('65')
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+    await createJob(ana, { title: `${title} noviji` })
+    await expect(page.locator('.job-row')).toHaveCount(2, { timeout: 15_000 })
+    await expect(page.locator('.job-row').first()).toContainText('noviji')
+    await expect(pane(page).getByRole('heading', { name: title, exact: true })).toBeVisible()
+    await expect(pane(page).getByLabel('Cijena (€)')).toHaveValue('65')
+
+    // na uskom zaslonu posao zamjenjuje popis
+    await page.setViewportSize({ width: 375, height: 740 })
+    await expect(pane(page)).toBeHidden()
+    await row.last().click()
+    await expect(pane(page).getByRole('heading', { name: title, exact: true })).toBeVisible()
+    await expect(row.first()).toBeHidden()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await page.getByRole('link', { name: 'Svi poslovi' }).click()
+    await expect(row).toHaveCount(2)
+    await expect(row.first()).toBeVisible()
   })
 })

@@ -53,9 +53,10 @@ export function Rating({ value, count }: { value: number; count: number }) {
 }
 
 /** Uobičajeni raspon cijena iz dosadašnjih ponuda na platformi. */
-export function PriceRangeBox({ range }: { range: PriceRange | null | undefined }) {
+export function PriceRangeBox({ range, compact = false }: { range: PriceRange | null | undefined; compact?: boolean }) {
   if (range === undefined) return null
   if (range === null) return <p className="meta">Za ovu vrstu posla još nema dovoljno ponuda za usporedbu cijena.</p>
+  if (compact) return <p className="meta range-line">Uobičajena cijena: <b>{eur(range.low)} – {eur(range.high)}</b>, iz {range.sampleSize} {plural(range.sampleSize, 'ponude', 'ponude', 'ponuda')} {range.cityOnly ? `u mjestu ${range.city}` : 'na cijeloj platformi'}</p>
   const where = range.cityOnly ? `u mjestu ${range.city}` : 'na cijeloj platformi'
   return (
     <div className="range">

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Keyboard, Pressable, Text, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { dateHr, post, put } from './api'
 import { Calendar } from './Calendar'
 import { successHaptic } from './haptics'
+import { Icon } from './icons'
 import { Button, Chip, colors, Field, Meta, Notice, s } from './ui'
 import { visitText } from './visit'
 
@@ -29,7 +30,11 @@ export function VisitPicker({ label, value, onChange }: { label: string; value: 
   return (
     <View style={{ gap: 8 }}>
       <Text style={s.label}>{label}</Text>
-      <Button title={value ? visitText(value) : 'Odaberi dan i sat'} onPress={() => setOpen(!open)} />
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value ? visitText(value) : 'Odaberi dan i sat'}`} accessibilityState={{ expanded: open }} onPress={() => { Keyboard.dismiss(); setOpen(!open) }}
+        style={({ pressed }) => [s.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, pressed && { opacity: 0.6 }]}>
+        <Text style={{ fontSize: 16, color: value ? colors.text : '#9aa1ad' }}>{value ? visitText(value) : 'Odaberi dan i sat'}</Text>
+        <Icon name="calendar" color={colors.muted} size={20} />
+      </Pressable>
       {open && !day ? <Calendar value="" onChange={d => pick(d, '')} /> : null}
       {open && day ? (
         <>
