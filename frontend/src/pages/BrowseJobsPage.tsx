@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, eur, offersText, paymentText, plural, post, timeAgo, urgencyLabel, type Category, type Job } from '../api'
+import { api, eur, offersText, paymentText, plural, post, timeAgo, urgencyLabel, type Category, type ContractorProfile, type Job } from '../api'
 import { useAuth } from '../useAuth'
 import { Pagination } from '../Pagination'
 import { usePages } from '../paging'
@@ -34,6 +34,8 @@ export default function BrowseJobsPage() {
   const { list: jobs, page, pages, total, setPage } = usePages<Job>('jobs', `/jobs?${params}`)
   const shown = jobs.data?.items
   const direct = useQuery({ queryKey: ['jobs', 'direct'], queryFn: () => api<Job[]>('/jobs/direct') })
+
+  const me = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
 
   async function send(jobId: number) {
     setMsg(null)
@@ -107,6 +109,9 @@ export default function BrowseJobsPage() {
         </div>
         {total > 0 && <span className="eyebrow">{total} {plural(total, 'posao', 'posla', 'poslova')}{pages > 1 && `, stranica ${page} od ${pages}`}</span>}
       </div>
+      {me.data?.services.length === 0 && (
+        <div className="reminder" role="status"><span><b>Odaberite usluge.</b> Tek tada vas klijenti nalaze i dobivate obavijesti o novim poslovima.</span><Link to="/moj-profil#usluge" className="btn small">Odaberi usluge</Link></div>
+      )}
       {msg && <div className={msg.ok ? 'success' : 'error'} style={{ marginBottom: 16 }}>{msg.text}</div>}
       {direct.data && direct.data.length > 0 && (
         <section style={{ marginBottom: 26 }}>

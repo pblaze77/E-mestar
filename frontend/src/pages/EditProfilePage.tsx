@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   api, businessTypeLabel, dateHr, days, getOptional, OTHER_MAX, OTHER_SERVICE, post, put, todayIso, unitLabel,
   type BusinessType, type Category, type ContractorProfile, type PriceUnit, type Verification,
 } from '../api'
+import { Icon } from '../icons'
+import { ProfileSetup } from '../ProfileSetup'
+import { serviceStyle } from '../services'
 import { ProfileView } from './ContractorProfilePage'
 
 interface PriceRow { key: number; categoryId: number; name: string; unit: PriceUnit; price: string }
@@ -28,6 +31,7 @@ export default function EditProfilePage() {
 function ProfileForm({ profile }: { profile: ContractorProfile }) {
   const qc = useQueryClient()
   const { hash, key: visit } = useLocation() // obavijest o recenziji vodi na #recenzije
+  const preview = hash === '#pregled' || hash === '#recenzije'
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView() }, [hash, visit])
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') })
   const [bio, setBio] = useState(profile.bio)
@@ -72,33 +76,55 @@ function ProfileForm({ profile }: { profile: ContractorProfile }) {
 
   return (
     <>
+      <nav className="chips" aria-label="Dijelovi profila" style={{ marginBottom: 20 }}>
+        <Link to="/moj-profil" className={`chip ${preview ? '' : 'on'}`} aria-current={preview ? undefined : 'page'}>Uređivanje</Link>
+        <Link to="#pregled" className={`chip ${preview ? 'on' : ''}`} aria-current={preview ? 'page' : undefined}>Pregled i recenzije</Link>
+      </nav>
+      {/* Obrazac ostaje na stranici i dok je otvoren pregled, da se nespremljene izmjene ne izgube. */}
+      <div hidden={preview}>
+      <ProfileSetup p={profile} />
       <div className="two-col">
-        <form className="main card form" onSubmit={save} style={{ padding: 24 }}>
+        <form className="main profile-form" onSubmit={save}>
+          <section className="card form">
+          <h2>O vama</h2>
           <label className="field">O meni<textarea maxLength={1000} value={bio} onChange={e => setBio(e.target.value)} /></label>
           <div className="seg">
             <label className="field">Godine iskustva<input type="number" min={0} max={60} value={years} onChange={e => setYears(Number(e.target.value))} /></label>
             <label className="field">Područje rada<input value={area} onChange={e => setArea(e.target.value)} /></label>
           </div>
 
-          <div className="field">Usluge i okvirna cijena od (€)
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {categories.data?.map(c => (
-                <div key={c.id} style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <button type="button" className={`chip ${c.id in prices ? 'on' : ''}`} style={{ flex: 1, textAlign: 'left' }} onClick={() => toggle(c.id)}>{c.name}</button>
-                  <input type="number" min={0} step="0.01" aria-label={`Cijena od za ${c.name}`} disabled={!(c.id in prices)}
-                    value={prices[c.id] ?? ''} onChange={e => setPrices({ ...prices, [c.id]: e.target.value })}
-                    style={{ width: 120, height: 38, borderRadius: 10, border: '1px solid var(--border-strong)', padding: '0 10px' }} />
-                </div>
-              ))}
+          </section>
+
+          <section className="card form" id="usluge">
+            <h2>Usluge i okvirna cijena</h2>
+            <div className="offered">
+              {categories.data?.map(c => {
+                const on = c.id in prices
+                const [icon, background, color] = serviceStyle(c.name)
+                return (
+                  <div key={c.id} className="offered-row">
+                    <button type="button" aria-pressed={on} className={`offered-pick ${on ? 'on' : ''}`} onClick={() => toggle(c.id)}>
+                      <span className="service-icon" style={{ background, color }}><Icon name={icon} size={21} /></span>{c.name}
+                      {on && <span className="offered-tick"><Icon name="tick" size={20} width={2.6} /></span>}
+                    </button>
+                    {on && (
+                      <label className="offered-price">od
+                        <input type="number" min={0} step="0.01" aria-label={`Cijena od za ${c.name}`} value={prices[c.id] ?? ''} onChange={e => setPrices({ ...prices, [c.id]: e.target.value })} />€
+                      </label>
+                    )}
+                  </div>
+                )
+              })}
               {OTHER_SERVICE in prices && (
                 <label className="field">Što radite pod „Ostalo”
                   <input required pattern=".*\S.*" title="Upišite uslugu" maxLength={OTHER_MAX} value={other} onChange={e => setOther(e.target.value)} placeholder="npr. Bravar" />
                 </label>
               )}
             </div>
-          </div>
+          </section>
 
-          <div className="field">Dostupnost
+          <section className="card form">
+            <h2>Dostupnost</h2>
             <div className="chips" role="group" aria-label="Radni dani">
               {days.map(d => (
                 <button key={d.bit} type="button" aria-pressed={!!(workDays & d.bit)} className={`chip ${workDays & d.bit ? 'on' : ''}`}
@@ -112,10 +138,11 @@ function ProfileForm({ profile }: { profile: ContractorProfile }) {
                 style={{ height: 38, borderRadius: 10, border: '1px solid var(--border-strong)', padding: '0 10px' }} />
               {awayUntil && <button type="button" className="link-btn" onClick={() => setAwayUntil('')}>Ukloni</button>}
             </div>
-          </div>
+          </section>
 
-          <div className="field">Cjenik
-            <span className="meta" style={{ fontWeight: 400 }}>Pojedinačni radovi s cijenom. Stavka mora pripadati jednoj od odabranih usluga.</span>
+          <section className="card form" id="cjenik">
+            <h2>Cjenik</h2>
+            <span className="meta">Pojedinačni radovi s cijenom. Stavka mora pripadati jednoj od odabranih usluga.</span>
             {rows.map(r => (
               <div key={r.key} className="pricelist-row">
                 <select aria-label="Usluga" value={r.categoryId} onChange={e => setRow(r.key, { categoryId: Number(e.target.value) })}>
@@ -127,23 +154,21 @@ function ProfileForm({ profile }: { profile: ContractorProfile }) {
                   {(Object.keys(unitLabel) as PriceUnit[]).map(u => <option key={u} value={u}>{unitLabel[u]}</option>)}
                 </select>
                 <input aria-label="Cijena u eurima" type="number" min={1} step="0.01" placeholder="€" value={r.price} onChange={e => setRow(r.key, { price: e.target.value })} />
-                <button type="button" className="btn small" aria-label="Ukloni stavku" onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}>×</button>
+                <button type="button" className="btn small remove" aria-label="Ukloni stavku" onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}>×</button>
               </div>
             ))}
             <button type="button" className="btn small" style={{ alignSelf: 'flex-start' }} disabled={offered.length === 0} onClick={addRow}>+ Dodaj stavku</button>
-          </div>
+          </section>
 
           {msg && <div className={msg.ok ? 'success' : 'error'} role="status">{msg.text}</div>}
           <button className="btn primary">Spremi profil</button>
         </form>
-        <aside className="side">
+        <aside className="side" id="provjera">
           <VerificationPanel verified={profile.isVerified} />
         </aside>
       </div>
-      <div style={{ marginTop: 32 }}>
-        <h2 style={{ fontSize: 18, marginBottom: 14, color: 'var(--muted)' }}>Ovako klijenti vide profil</h2>
-        <ProfileView p={profile} own />
       </div>
+      {preview && <ProfileView p={profile} own />}
     </>
   )
 }

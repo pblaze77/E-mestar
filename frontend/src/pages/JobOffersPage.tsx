@@ -12,6 +12,21 @@ import { VisitBox } from '../VisitBox'
 import { visitText } from '../visit'
 import { positionLabel, pricePosition, usePriceRange } from '../prices'
 
+/** Ime i ocjena majstora koji je poslao ponudu. */
+function OfferAuthor({ o }: { o: Offer }) {
+  return (
+    <div style={{ flex: 1 }}>
+      {o.contractorProfileId
+        ? <Link to={`/majstori/${o.contractorProfileId}`} style={{ fontWeight: 600, fontSize: 17, color: 'var(--text)', textDecoration: 'none' }}>{o.contractorName}</Link>
+        : <b>{o.contractorName}</b>}
+      <div className="meta">
+        {o.contractorRating ? `★ ${o.contractorRating.toFixed(1)} (${o.contractorReviewCount})` : 'Novi majstor'}
+        {o.contractorVerified && ' · Provjeren'}
+      </div>
+    </div>
+  )
+}
+
 export default function JobOffersPage() {
   const { id } = useParams()
   const qc = useQueryClient()
@@ -31,7 +46,9 @@ export default function JobOffersPage() {
   const range = usePriceRange(job.data?.serviceCategoryId, job.data?.city, job.data?.id)
 
   const canReview = offers.data?.some(o => o.status === 'Accepted')
-  const sorted = [...(offers.data ?? [])].sort((a, b) => a.price - b.price)
+  const inProgress = job.data?.status === 'InProgress'
+  const agreed = inProgress ? offers.data?.find(o => o.status === 'Accepted') : undefined
+  const sorted = (offers.data ?? []).filter(o => o !== agreed).sort((a, b) => a.price - b.price)
 
   const refresh = () => Promise.all([
     qc.invalidateQueries({ queryKey: ['job', id] }),
@@ -83,7 +100,18 @@ export default function JobOffersPage() {
       {notice && <div className="success" style={{ marginBottom: 16 }}>{notice}</div>}
       <div className="two-col">
         <section className="main">
-          <h2 style={{ fontSize: 20, marginBottom: 14 }}>Ponude ({sorted.length})</h2>
+          {inProgress && (
+            <section className="card agreed" aria-label="Dogovoren posao">
+              {agreed && <div className="agreed-who"><Avatar name={agreed.contractorName} photoId={agreed.contractorPhotoId} /><OfferAuthor o={agreed} /><span className="price">{eur(agreed.price)}</span></div>}
+              {agreed?.note && <p className="desc">{agreed.note}</p>}
+              <VisitBox jobId={j.id} visit={j} isClient />
+              <div className="card-foot">
+                {agreed && <Link to={`/poruke/${j.id}/${agreed.contractorId}`} className="btn">Poruka</Link>}
+                <button className="btn primary" onClick={complete}>Označi kao završeno</button>
+              </div>
+            </section>
+          )}
+          {(!agreed || sorted.length > 0) && <h2 style={{ fontSize: 20, marginBottom: 14 }}>{agreed ? 'Ostale ponude' : 'Ponude'} ({sorted.length})</h2>}
           {offers.error && <div className="error" role="alert">{(offers.error as Error).message}</div>}
           {j.status === 'Open' && j.isDirect && (
             <div className="direct" style={{ marginBottom: 12 }}>
@@ -95,21 +123,13 @@ export default function JobOffersPage() {
               }}>Objavi svima</button>
             </div>
           )}
-          {offers.data?.length === 0 && <div className="empty">{j.isDirect ? 'Još nema ponude.' : 'Majstori još nisu poslali ponude.'}</div>}
+          {offers.data?.length === 0 && !inProgress && <div className="empty">{j.isDirect ? 'Još nema ponude.' : 'Majstori još nisu poslali ponude.'}</div>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {sorted.map(o => (
               <article key={o.id} className="card">
                 <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
                   <Avatar name={o.contractorName} photoId={o.contractorPhotoId} />
-                  <div style={{ flex: 1 }}>
-                    {o.contractorProfileId
-                      ? <Link to={`/majstori/${o.contractorProfileId}`} style={{ fontWeight: 600, fontSize: 17, color: 'var(--text)', textDecoration: 'none' }}>{o.contractorName}</Link>
-                      : <b>{o.contractorName}</b>}
-                    <div className="meta">
-                      {o.contractorRating ? `★ ${o.contractorRating.toFixed(1)} (${o.contractorReviewCount})` : 'Novi majstor'}
-                      {o.contractorVerified && ' · Provjeren'}
-                    </div>
-                  </div>
+                  <OfferAuthor o={o} />
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                     <div className="price">{eur(o.price)}</div>
                     {range.data && (() => {
@@ -147,14 +167,10 @@ export default function JobOffersPage() {
           )}
           <span className="meta">{j.city} · {urgencyLabel[j.urgency]}</span>
           <span className="meta">{paymentText(j.paymentMethod)}</span>
-          {j.status === 'InProgress' && <VisitBox jobId={j.id} visit={j} isClient />}
           {j.status !== 'Cancelled' && <AddressBox jobId={j.id} address={j.address} city={j.city} open={j.status === 'Open'} editable={j.status === 'Open' || j.status === 'InProgress'} act={act} />}
           <div style={{ borderTop: '1px solid #eef0f3', paddingTop: 12 }}>
             <PriceRangeBox range={range.isLoading ? undefined : range.data} />
           </div>
-          {j.status === 'InProgress' && (
-            <button className="btn primary" onClick={complete}>Označi kao završeno</button>
-          )}
           {j.status === 'Cancelled' && (
             <div className="error">Zahtjev je otkazan{j.cancelReason ? `: ${j.cancelReason}` : '.'}</div>
           )}

@@ -725,6 +725,54 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(page.locator('.chat')).toHaveCount(0)
   })
 
+  test('PT-46 novi majstor na webu dobiva popis onoga što mu nedostaje na profilu', async ({ page }) => {
+    await login(page, await apiRegister('Contractor', 'Split'))
+    await page.goto('/poslovi')
+    await page.getByRole('link', { name: 'Odaberi usluge' }).click()
+    await expect(page.locator('#usluge')).toBeInViewport()
+    const setup = page.getByRole('region', { name: 'Dovršite profil' })
+    await expect(setup).toContainText('0 od 4 gotovo')
+    await expect(setup.getByRole('button', { name: 'Sakrij popis' })).toHaveCount(0) // bez usluga se ne može sakriti
+
+    // pregled ne briše izmjene koje još nisu spremljene
+    await page.getByRole('button', { name: 'Vodoinstalater', exact: true }).click()
+    await page.getByRole('link', { name: 'Pregled i recenzije' }).click()
+    await expect(page.getByRole('heading', { name: 'Recenzije' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Spremi profil' })).toBeHidden()
+    await page.getByRole('link', { name: 'Uređivanje' }).click()
+    await page.getByLabel('Cijena od za Vodoinstalater').fill('40')
+    await page.getByRole('button', { name: 'Spremi profil' }).click()
+    await expect(setup).toContainText('1 od 4 gotovo')
+
+    await setup.getByRole('link', { name: /Cjenik/ }).click()
+    await expect(page.locator('#cjenik')).toBeInViewport()
+    await setup.getByRole('button', { name: 'Sakrij popis' }).click()
+    await page.reload()
+    await expect(page.getByLabel('Cijena od za Vodoinstalater')).toHaveValue('40')
+    await expect(setup).toHaveCount(0)
+    await page.goto('/poslovi')
+    await expect(page.getByRole('heading', { name: 'Poslovi u blizini' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Odaberi usluge' })).toHaveCount(0)
+  })
+
+  test('PT-47 klijentu su majstor, termin i završetak posla prvi na stranici prihvaćenog posla', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const job = await createJob(ana, { title: unique('Curi bojler') })
+    await sendOffer(await apiAs(users.marko), job.id, 90)
+    const offer = await sendOffer(await apiAs(users.ivan), job.id, 70, '', zagrebTime(nextMonday(), '11:00'))
+    expect((await ana.api.post(`/api/offers/${offer.id}/accept`)).ok()).toBeTruthy()
+
+    await login(page, users.ana)
+    await page.goto(`/zahtjevi/${job.id}`)
+    const agreed = page.getByRole('region', { name: 'Dogovoren posao' })
+    await expect(agreed).toContainText('Ivan Babić')
+    await expect(agreed).toContainText('70 €')
+    await expect(agreed).toContainText('u 11:00')
+    await expect(agreed.getByRole('button', { name: 'Označi kao završeno' })).toBeInViewport()
+    await expect(page.getByRole('heading', { name: 'Ostale ponude (1)' })).toBeVisible()
+    await expect(page.locator('article.card')).toContainText('Marko Kovač')
+  })
+
   test('PT-42 uz „Ostalo” majstor i klijent upisuju uslugu, a druga strana je vidi', async ({ page, browser }) => {
     const contractor = await apiRegister('Contractor', 'Split')
     await login(page, contractor)
@@ -733,6 +781,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await page.getByLabel('Što radite pod „Ostalo”').fill('Bravar')
     await page.getByRole('button', { name: 'Spremi profil' }).click()
     await expect(page.getByText('Profil je spremljen.')).toBeVisible()
+    await page.getByRole('link', { name: 'Pregled i recenzije' }).click()
     await expect(page.getByText('Ostalo: Bravar').first()).toBeVisible()
 
     const ana = await openAs(browser, users.ana)
@@ -1104,7 +1153,7 @@ test.describe('Z6 Pretraga izvođača prema dostupnosti i provjerenosti', () => 
     await expect(admin.page.getByText('je sada provjeren majstor.')).toBeVisible()
 
     await page.reload()
-    await expect(page.getByText('Profil je provjeren')).toBeVisible()
+    await expect(page.locator('#provjera').getByText('Profil je provjeren')).toBeVisible()
 
     const card = admin.page.locator('.card', { hasText: business })
     await admin.page.getByRole('button', { name: 'Odobreni' }).click()
