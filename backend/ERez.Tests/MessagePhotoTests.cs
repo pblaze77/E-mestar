@@ -79,7 +79,9 @@ public class MessagePhotoTests : IClassFixture<ApiFactory>
 
         var url = $"/api/messages/photos/{message.PhotoIds[0]}";
         foreach (var other in new[] { "admin", "marko.kovac", "ana.horvat" })
-            Assert.Equal(HttpStatusCode.Forbidden, (await (await LoginAs(other)).Api.GetAsync(url)).StatusCode);
+            foreach (var address in new[] { url, $"{url}/small" })
+                Assert.Equal(HttpStatusCode.Forbidden, (await (await LoginAs(other)).Api.GetAsync(address)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await petra.GetAsync($"{url}/small")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync(url)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await petra.GetAsync("/api/messages/photos/999999")).StatusCode);
     }

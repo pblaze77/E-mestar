@@ -136,6 +136,9 @@ namespace ERez.Api.Data.Migrations
                     b.Property<int>("JobRequestId")
                         .HasColumnType("integer");
 
+                    b.Property<byte[]>("Small")
+                        .HasColumnType("bytea");
+
                     b.HasKey("Id");
 
                     b.HasIndex("JobRequestId");
@@ -290,6 +293,9 @@ namespace ERez.Api.Data.Migrations
 
                     b.Property<int>("MessageId")
                         .HasColumnType("integer");
+
+                    b.Property<byte[]>("Small")
+                        .HasColumnType("bytea");
 
                     b.HasKey("Id");
 

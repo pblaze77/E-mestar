@@ -122,9 +122,15 @@ public class MessagesController : ApiControllerBase
     });
 
     [HttpGet("/api/messages/photos/{id:int}")]
-    public Task<IActionResult> Photo(int id) => Run(async () =>
+    public Task<IActionResult> Photo(int id) => ReadPhoto(id, small: false);
+
+    /// <summary>Umanjena slika za prikaz u razgovoru.</summary>
+    [HttpGet("/api/messages/photos/{id:int}/small")]
+    public Task<IActionResult> SmallPhoto(int id) => ReadPhoto(id, small: true);
+
+    private Task<IActionResult> ReadPhoto(int id, bool small) => Run(async () =>
     {
-        var data = await _photos.GetFromMessageAsync(CurrentUserId, id);
+        var data = await _photos.GetFromMessageAsync(CurrentUserId, id, small);
         Response.Headers.CacheControl = "private, no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(data, "image/jpeg");

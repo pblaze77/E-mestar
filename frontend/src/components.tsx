@@ -9,6 +9,15 @@ export function EmptyPage({ scene, title, text, children }: { scene: SceneName; 
   return <div className="empty-page"><Scene name={scene} /><h2>{title}</h2><p>{text}</p>{children}</div>
 }
 
+/** Umjesto stranice čiji kod nije stigao. */
+export function LoadFailed() {
+  return (
+    <EmptyPage scene="door" title="Stranica se nije učitala" text="Provjerite vezu s internetom i pokušajte ponovno.">
+      <button className="btn primary" onClick={() => window.location.reload()}>Pokušaj ponovno</button>
+    </EmptyPage>
+  )
+}
+
 /** Obrisi sadržaja koji se učitava, istog rasporeda kao gotova stranica. */
 export function Skeleton({ kind }: { kind: 'cards' | 'people' | 'rows' | 'visits' | 'page' }) {
   const head = <div className="sk-head"><i className={kind === 'people' || kind === 'rows' ? 'sk-round' : 'sk-icon'} /><div><i style={{ width: '70%' }} /><i className="thin" style={{ width: '45%' }} /></div></div>

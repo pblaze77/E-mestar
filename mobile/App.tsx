@@ -6,6 +6,7 @@ import { createBottomTabNavigator, type BottomTabNavigationOptions } from '@reac
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './src/auth'
+import { restoreLists } from './src/cache'
 import { navigationRef, useRootNavigation, type RootStackParamList } from './src/navigation'
 import { Avatar, colors, EmptyScreen, Loading } from './src/ui'
 import { Icon, type IconName } from './src/icons'
@@ -29,6 +30,7 @@ import { JobOffersScreen, MyJobsScreen } from './src/screens/ClientScreens'
 import { BrowseJobsScreen, ContractorProfileScreen, ContractorsScreen, MyProfileScreen } from './src/screens/ContractorScreens'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } })
+const lastUser = restoreLists(queryClient)
 const Stack = createNativeStackNavigator<RootStackParamList>()
 const Tabs = createBottomTabNavigator()
 
@@ -191,7 +193,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
+        <AuthProvider lastUser={lastUser}>
           <RealtimeProvider>
             <NavigationContainer ref={navigationRef} theme={theme}>
               <Root />

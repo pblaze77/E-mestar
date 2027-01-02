@@ -10,12 +10,18 @@ import { beforeFirst, usePaged } from '../paging'
 import { useAuth } from '../useAuth'
 import { useRealtimeConnected } from '../useRealtimeConnected'
 
+/** Poruka koja se vidi odmah; id dobiva kad je poslužitelj spremi. */
+interface Outgoing { key: number; content: string; id?: number }
+
 export default function ChatPage() {
   const { jobId, userId } = useParams()
   const { user } = useAuth()
   const qc = useQueryClient()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+  const [outbox, setOutbox] = useState<Outgoing[]>([])
+  const queue = useRef(Promise.resolve())
+  const sent = useRef(0)
   const body = useRef<HTMLDivElement>(null)
   const fromBottom = useRef(0)
   const live = useRealtimeConnected()
@@ -31,12 +37,14 @@ export default function ChatPage() {
   // Starije poruke dodaju se na vrh, a pogled ostaje na istoj poruci. Nova poruka na dnu pomiče razgovor do kraja.
   const firstId = messages?.[0]?.id
   const lastId = messages?.[messages.length - 1]?.id
+  // Poslana poruka stoji na dnu dok se ne pojavi među dohvaćenima.
+  const waiting = outbox.filter(m => m.id === undefined || m.id > (lastId ?? 0))
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight - fromBottom.current
   }, [firstId])
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
-  }, [lastId])
+  }, [lastId, waiting.length])
 
   // Dohvat razgovora označava poruke pročitanima, pa treba osvježiti i broj nepročitanih u navigaciji.
   useEffect(() => {
@@ -51,16 +59,24 @@ export default function ChatPage() {
       ?? fromList?.name ?? 'Sugovornik'
   const otherPhoto = job.data?.clientId === other ? job.data.clientPhotoId : offer?.contractorPhotoId ?? fromList?.photoId
 
-  async function send(e: FormEvent) {
+  function send(e: FormEvent) {
     e.preventDefault()
     const content = text.trim()
     if (!content) return
     setError('')
     setText('') // polje se prazni odmah, pa se ista poruka ne može poslati dvaput, a može se pisati sljedeća
+    const key = ++sent.current
+    setOutbox(all => [...all, { key, content }])
+    queue.current = queue.current.then(() => deliver(key, content)) // redom, da druga poruka ne pretekne prvu
+  }
+
+  async function deliver(key: number, content: string) {
     try {
-      await post(`/jobs/${jobId}/messages`, { recipientId: other, content })
-      qc.invalidateQueries({ queryKey: ['messages', jobId, userId] })
+      const { id } = await post<{ id: number }>(`/jobs/${jobId}/messages`, { recipientId: other, content })
+      setOutbox(all => all.map(m => m.key === key ? { ...m, id } : m))
+      void qc.invalidateQueries({ queryKey: ['messages', jobId, userId] })
     } catch (err) {
+      setOutbox(all => all.filter(m => m.key !== key))
       setError((err as Error).message)
       setText(typed => [content, typed].filter(Boolean).join(' '))
     }
@@ -95,6 +111,7 @@ export default function ChatPage() {
               <time dateTime={m.sentAt}>{new Date(m.sentAt).toLocaleTimeString('hr-HR', { hour: '2-digit', minute: '2-digit' })}</time>
             </div>
           ))}
+          {waiting.map(m => <div key={`nova-${m.key}`} className="bubble mine">{m.content}<time>{m.id ? 'Poslano' : 'Šalje se…'}</time></div>)}
         </div>
         {error && <div className="error" style={{ margin: '0 12px' }}>{error}</div>}
         {offers.data && !accepted ? <p className="chat-locked">Poruke su moguće tek kad klijent prihvati ponudu.</p> : <form className="chat-form" onSubmit={send}>

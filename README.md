@@ -108,7 +108,8 @@ određuje Expo ne dira, nego se oni nadograđuju naredbom `npx expo install --fi
 - Klijent uz zahtjev može dodati do 3 fotografije, pri objavi ili kasnije dok je zahtjev otvoren (`POST /api/jobs/{id}/photos`, `DELETE /api/photos/{id}`). Majstor ih vidi u popisu poslova prije slanja ponude.
 - Web i mobilna aplikacija prije slanja smanjuju sliku na najviše 1600 px i pretvaraju je u JPEG. Mobilna aplikacija može otvoriti kameru ili galeriju.
 - API prima samo JPEG do 5 MB i 4096 x 4096 px. Provjerava strukturu datoteke, a ne naziv ili zaglavlje, i uklanja EXIF, XMP i komentare (`JpegSanitizer`), jer fotografije s mobitela mogu sadržavati GPS lokaciju.
-- Fotografija se ne može otvoriti bez prijave. Vide je vlasnik zahtjeva, administrator i majstori: svi dok je zahtjev otvoren, a nakon toga samo oni koji su poslali ponudu.
+- Fotografija se ne može otvoriti bez prijave. Vide je vlasnik zahtjeva, administrator i majstori: svi dok je zahtjev otvoren, a nakon toga samo oni koji su poslali ponudu ili poruku. Popisi učitavaju umanjenu inačicu (`/api/photos/{id}/small`), koju poslužitelj izradi i spremi pri prvom traženju.
+- Zadnji viđeni popisi (poslovi, zahtjevi, ponude, razgovori, majstori) pamte se u pregledniku odnosno na mobitelu najviše jedan dan, da se pri otvaranju vide odmah. Među njima su i adrese dogovorenih poslova. Sadržaj razgovora, profili i fotografije se ne pamte, a odjava briše sve.
 - Slike se čuvaju u PostgreSQL-u (tablica `JobPhotos`, stupac `bytea`), pa ih obuhvaća sigurnosna kopija baze i brišu se zajedno sa zahtjevom.
 
 ## Slike u razgovoru

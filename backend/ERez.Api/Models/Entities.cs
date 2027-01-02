@@ -267,13 +267,22 @@ public class UserPhoto
     public byte[] Data { get; set; } = Array.Empty<byte>();
 }
 
+/// <summary>Spremljena fotografija i njezina mala inačica, koja nastaje kad se prvi put zatraži.</summary>
+public interface IStoredPhoto
+{
+    int Id { get; }
+    byte[] Data { get; }
+    byte[]? Small { get; }
+}
+
 /// <summary>Fotografija kvara (JPEG bez metapodataka), spremljena u bazi uz zahtjev.</summary>
-public class JobPhoto
+public class JobPhoto : IStoredPhoto
 {
     public int Id { get; set; }
     public int JobRequestId { get; set; }
     public JobRequest JobRequest { get; set; } = null!;
     public byte[] Data { get; set; } = Array.Empty<byte>();
+    public byte[]? Small { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
@@ -312,12 +321,13 @@ public class Message
 }
 
 /// <summary>Slika poslana u razgovoru (JPEG bez metapodataka); nestaje zajedno s porukom.</summary>
-public class MessagePhoto
+public class MessagePhoto : IStoredPhoto
 {
     public int Id { get; set; }
     public int MessageId { get; set; }
     public Message Message { get; set; } = null!;
     public byte[] Data { get; set; } = Array.Empty<byte>();
+    public byte[]? Small { get; set; }
 }
 
 public class Review

@@ -454,7 +454,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
     await pane(ivan.page).getByRole('button', { name: 'Povećaj: Fotografija kvara 1' }).click()
     const large = ivan.page.getByAltText('Uvećana fotografija kvara')
     await expect(large).toBeVisible()
-    expect(await large.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1600) // smanjeno s 2400 px
+    await expect.poll(() => large.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1600) // smanjeno s 2400 px
     await ivan.page.getByRole('button', { name: 'Zatvori', exact: true }).click()
     await expect(large).toBeHidden()
     await ivan.context.close()
@@ -1764,5 +1764,106 @@ test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
     await expect(page.locator('.toast', { hasText: three })).toBeVisible()
     await expect(page.locator('.bubble', { hasText: two })).toBeVisible()
     await expect(page.locator('.toast', { hasText: two })).toHaveCount(0)
+  })
+})
+
+test.describe('Brzina', () => {
+  test('PT-63 poruka se vidi odmah, a neuspjela se vraća u polje', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const ivan = await apiAs(users.ivan)
+    const job = await createJob(ana, { title: unique('Brza poruka') })
+    await agree(ana, ivan, job.id)
+    await login(page, users.ana)
+    await page.goto(`/poruke/${job.id}/${ivan.id}`)
+    const field = page.getByLabel('Poruka', { exact: true })
+    const mine = page.locator('.bubble.mine')
+
+    let answer = () => {}
+    const held = new Promise<void>(done => { answer = done })
+    await page.route('**/messages', async r => { if (r.request().method() === 'POST') await held; await r.continue() })
+    await field.fill('Prva')
+    await field.press('Enter')
+    await field.fill('Druga')
+    await field.press('Enter')
+    await expect(mine).toHaveCount(2) // poslužitelj još nije odgovorio
+    await expect(mine.first()).toContainText('Šalje se…')
+    answer()
+    await expect(page.locator('.bubble', { hasText: 'Šalje se…' })).toHaveCount(0)
+    await expect(mine.last().locator('time')).toHaveText(/^\d\d:\d\d$/)
+    await expect(mine).toHaveCount(2)
+    await expect(mine.first()).toContainText('Prva')
+
+    await page.unroute('**/messages')
+    await page.route('**/messages', r => r.request().method() === 'POST' ? r.fulfill({ status: 500, body: '' }) : r.continue())
+    await field.fill('Neuspjela')
+    await field.press('Enter')
+    await expect(page.locator('.chat .error')).toBeVisible()
+    await expect(field).toHaveValue('Neuspjela')
+    await expect(mine).toHaveCount(2)
+  })
+
+  test('PT-64 zadnji popis vidi se odmah pri otvaranju, a odjava ga briše', async ({ page }) => {
+    const email = await apiRegister('Client', 'Split')
+    const title = unique('Zapamćen zahtjev')
+    await createJob(await apiAs(email), { title })
+    await login(page, email)
+    await page.goto('/zahtjevi')
+    await expect(page.getByText(title)).toBeVisible()
+    const stored = () => page.evaluate(() => localStorage.getItem('erez.zadnje'))
+    await expect.poll(stored).toContain(title)
+
+    let answer = () => {}
+    const held = new Promise<void>(done => { answer = done })
+    await page.route('**/api/auth/refresh', async r => { await held; await r.continue() })
+    await page.reload()
+    await expect(page.getByText(title)).toBeVisible() // prijava se još provjerava
+    answer()
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+
+    await page.getByRole('button', { name: 'Odjava' }).click()
+    await expect(page).toHaveURL(/\/prijava/)
+    await page.waitForTimeout(1500) // ni odgođeno spremanje ne smije vratiti zapis
+    expect(await stored()).toBeNull()
+
+    // drugi račun u istom pregledniku ne vidi tuđe popise, ni kad je zapis ostao a kolačić pripada drugome
+    await login(page, email)
+    await page.goto('/zahtjevi')
+    await expect.poll(stored).toContain(title)
+    const left = await stored()
+    await page.getByRole('button', { name: 'Odjava' }).click()
+    await login(page, await apiRegister('Client', 'Split'))
+    await expect(page.locator('.userbox')).toHaveAttribute('data-live', 'true')
+    await page.evaluate(value => localStorage.setItem('erez.zadnje', value!), left)
+    await page.goto('/zahtjevi')
+    await expect(page.getByRole('button', { name: 'Aktivni (0)' })).toBeVisible()
+    await expect(page.getByText(title)).toHaveCount(0)
+    expect(await stored()).not.toContain(title)
+  })
+
+  test('PT-65 popis učitava male slike, a aplikacija se šalje sažeta i po stranicama', async ({ page }) => {
+    const ana = await apiAs(users.ana)
+    const title = unique('Mala slika')
+    const job = await createJob(ana, { title })
+    const files: { url: string; encoding?: string }[] = []
+    page.on('response', r => files.push({ url: r.url(), encoding: r.headers()['content-encoding'] }))
+    await page.goto('/prijava')
+    await expect(page.getByLabel('E-mail')).toBeVisible()
+    const scripts = files.filter(f => /\/assets\/index.*\.js$/.test(f.url))
+    expect(scripts.length).toBe(1)
+    expect(scripts[0].encoding).toBe('gzip')
+    expect(files.some(f => f.url.includes('BrowseJobsPage'))).toBe(false)
+    expect((await page.request.get('/assets/nema.js')).status()).toBe(404)
+
+    await login(page, users.ivan)
+    const photo = await drawPhoto(page)
+    const { id } = await (await ana.api.post(`/api/jobs/${job.id}/photos`, { multipart: { file: { name: 'kvar.jpg', mimeType: 'image/jpeg', buffer: photo } } })).json()
+    await page.goto('/poslovi')
+    await searchJobs(page, title)
+    const thumb = page.locator('.job-row', { hasText: title }).locator('.job-thumb img')
+    await expect(thumb).toBeVisible()
+    await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => Math.min(img.naturalWidth, img.naturalHeight))).toBe(360)
+    expect(files.some(f => f.url.endsWith(`/api/photos/${id}/small`))).toBe(true)
+    const [small, full] = await Promise.all(['/small', ''].map(async size => (await (await ana.api.get(`/api/photos/${id}${size}`)).body()).length))
+    expect(small).toBeLessThan(full / 3)
   })
 })

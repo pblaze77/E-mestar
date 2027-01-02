@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, plural, type Category, type ContractorProfile, type Job } from '../api'
+import { openedAt } from '../cache'
 import { useAuth } from '../useAuth'
 import { cities, type City } from '../city'
 import { EmptyPage, Skeleton } from '../components'
@@ -37,7 +38,9 @@ export default function BrowseJobsPage() {
   const chosen = Number(search.get('posao')) || null
   const [first, setFirst] = useState<number | null>(null)
   const all = [...(direct.data ?? []), ...(shown ?? [])]
-  if (first === null && shown && !jobs.isPlaceholderData && !direct.isLoading && all.length) setFirst(all[0].id)
+  // Popis zapamćen od prošlog otvaranja vidi se odmah, ali se posao otvara tek iz svježeg.
+  const fresh = jobs.dataUpdatedAt >= openedAt && !(direct.data && direct.dataUpdatedAt < openedAt)
+  if (first === null && fresh && shown && !jobs.isPlaceholderData && !direct.isLoading && all.length) setFirst(all[0].id)
   const openId = chosen ?? first
 
   function reset() {
@@ -108,7 +111,7 @@ export default function BrowseJobsPage() {
           <div className="jobs-pane" ref={pane}>
             {openId
               ? <JobPane key={openId} id={openId} seed={all.find(j => j.id === openId)} onDeclined={() => { setMsg('Zahtjev je odbijen.'); reset(); void qc.invalidateQueries({ queryKey: ['jobs'] }) }} />
-              : <p className="jobs-none">Odaberite posao s popisa.</p>}
+              : <p className="jobs-none">{fresh ? 'Odaberite posao s popisa.' : 'Učitavanje…'}</p>}
           </div>
         </div>
       )}

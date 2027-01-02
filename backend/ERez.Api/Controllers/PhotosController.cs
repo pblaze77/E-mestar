@@ -28,10 +28,16 @@ public class PhotosController : ApiControllerBase
     });
 
     [HttpGet("photos/{id:int}")]
-    public Task<IActionResult> Get(int id) => Run(async () =>
+    public Task<IActionResult> Get(int id) => Read(id, small: false);
+
+    /// <summary>Umanjena fotografija za popise i sličice.</summary>
+    [HttpGet("photos/{id:int}/small")]
+    public Task<IActionResult> GetSmall(int id) => Read(id, small: true);
+
+    private Task<IActionResult> Read(int id, bool small) => Run(async () =>
     {
         var role = Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!);
-        var data = await _photos.GetAsync(CurrentUserId, role, id);
+        var data = await _photos.GetAsync(CurrentUserId, role, id, small);
         Response.Headers.CacheControl = "private, no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(data, "image/jpeg");

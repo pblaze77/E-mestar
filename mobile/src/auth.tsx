@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, post, put, refreshSession, session, type AuthResponse, type Role, type User } from './api'
+import { forgetLists, keepLists, rememberUser } from './cache'
 import { isCity, type City } from './city'
 import { clearPhotoFiles } from './photos'
 
@@ -39,20 +40,27 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+/** lastUser je korisnik zapamćen od prošlog otvaranja: njegovi se popisi vide odmah, dok se prijava provjerava. */
+export function AuthProvider({ lastUser, children }: { lastUser: User | null; children: ReactNode }) {
   const qc = useQueryClient()
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState(lastUser)
   const [askCode, setAskCode] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!lastUser)
   const [offline, setOffline] = useState(false)
 
   // Pri pokretanju se sesija obnavlja spremljenim refresh tokenom.
   const retry = useCallback(() => refreshSession()
-    .then(r => { setUser(r?.user ?? null); setOffline(false) }, () => setOffline(true)).finally(() => setLoading(false)), [])
+    .then(r => {
+      if (!r || (lastUser && r.user.id !== lastUser.id)) { forgetLists(); qc.clear() }
+      setUser(r?.user ?? null); setOffline(false)
+    }, () => setOffline(true)).finally(() => setLoading(false)), [qc, lastUser])
   useEffect(() => {
     void retry()
-    return session.onExpired(() => { setUser(null); qc.clear() })
+    return session.onExpired(() => { forgetLists(); setUser(null); qc.clear() })
   }, [qc, retry])
+  const userId = user?.id
+  useEffect(() => { if (user) rememberUser(user) }, [user])
+  useEffect(() => userId ? keepLists(qc, userId) : undefined, [qc, userId])
   useEffect(() => {
     if (!offline) return
     const timer = setInterval(() => { void retry() }, 3000)
@@ -68,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Podaci prethodnog korisnika ne ostaju u memoriji.
   const forget = async () => {
     await session.set(null)
+    forgetLists()
     setAskCode(false); setUser(null)
     qc.clear()
   }
@@ -86,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     confirmLater: () => setAskCode(false),
     updateUser: setUser,
     logout: async () => {
+      forgetLists()
       const refreshToken = await session.storedRefreshToken()
       try { await post('/auth/logout', { refreshToken }) } catch { /* odjava i bez veze s poslužiteljem */ }
       await forget()

@@ -133,12 +133,13 @@ export function PhotoButtons({ count, onAdd }: { count: number; onAdd: (uris: st
 interface Source { uri: string; headers?: Record<string, string> }
 
 /** Fotografije preko cijelog zaslona; povlačenjem se prelazi na sljedeću, a dodir zatvara. */
-function Viewer({ sources, start, failed, onError, onClose }: {
-  sources: Source[]; start: number; failed: Record<number, boolean>; onError: (i: number) => void; onClose: () => void
+function Viewer({ sources, previews, start, failed, onError, onClose }: {
+  sources: Source[]; previews?: Source[]; start: number; failed: Record<number, boolean>; onError: (i: number) => void; onClose: () => void
 }) {
   const { width, height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const [index, setIndex] = useState(start)
+  const full = height - insets.top - insets.bottom - 112
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={p.full}>
@@ -149,7 +150,12 @@ function Viewer({ sources, start, failed, onError, onClose }: {
             <Pressable accessibilityLabel={`Fotografija ${i + 1} od ${sources.length}. Zatvori`} onPress={onClose} style={{ width, height, justifyContent: 'center' }}>
               {failed[i]
                 ? <Text style={p.viewerText}>Nije dostupna</Text>
-                : <Image source={item} style={{ width, height: height - insets.top - insets.bottom - 112 }} resizeMode="contain" onError={() => onError(i)} />}
+                : (
+                  <View>
+                    {previews?.[i] ? <Image source={previews[i]} style={[StyleSheet.absoluteFill, { width, height: full }]} resizeMode="contain" /> : null}
+                    <Image source={item} style={{ width, height: full }} resizeMode="contain" onError={() => onError(i)} />
+                  </View>
+                )}
             </Pressable>
           )} />
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, height: 44, justifyContent: 'center' }}>
@@ -168,9 +174,9 @@ function Viewer({ sources, start, failed, onError, onClose }: {
   )
 }
 
-/** Red malih fotografija; dodir otvara pregled preko cijelog zaslona. */
-function Strip({ sources, label, size = 92, onRemove, renew }: {
-  sources: Source[]; label: string; size?: number; onRemove?: (i: number) => void
+/** Red malih fotografija; dodir otvara pregled preko cijelog zaslona. previews su umanjene inačice, ako postoje. */
+function Strip({ sources, previews, label, size = 92, onRemove, renew }: {
+  sources: Source[]; previews?: Source[]; label: string; size?: number; onRemove?: (i: number) => void
   /** Obnavlja token za slike s poslužitelja; vraća true ako je token nov, pa se slike učitavaju ponovno. */
   renew?: () => Promise<boolean>
 }) {
@@ -194,7 +200,7 @@ function Strip({ sources, label, size = 92, onRemove, renew }: {
           <Pressable accessibilityRole="imagebutton" accessibilityLabel={`${label} ${i + 1}`} disabled={failed[source.uri]} onPress={() => { void show(i) }}>
             {failed[source.uri]
               ? <View style={[box, p.center]}><Meta>Nije dostupna</Meta></View>
-              : <Image source={source} style={box} onError={() => { void onError(i) }} />}
+              : <Image source={size <= 120 && previews ? previews[i] : source} style={box} onError={() => { void onError(i) }} />}
           </Pressable>
           {onRemove && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Ukloni: ${label} ${i + 1}`} hitSlop={10} style={p.remove} onPress={() => onRemove(i)}>
@@ -203,15 +209,15 @@ function Strip({ sources, label, size = 92, onRemove, renew }: {
           )}
         </View>
       ))}
-      {open !== null && sources[open] ? <Viewer sources={sources} start={open} failed={Object.fromEntries(sources.map((x, i) => [i, !!failed[x.uri]]))} onError={i => { void onError(i) }} onClose={() => setOpen(null)} /> : null}
+      {open !== null && sources[open] ? <Viewer sources={sources} previews={previews} start={open} failed={Object.fromEntries(sources.map((x, i) => [i, !!failed[x.uri]]))} onError={i => { void onError(i) }} onClose={() => setOpen(null)} /> : null}
     </View>
   )
 }
 
 /** Odabrane slike koje još nisu poslane. */
-export function LocalPhotos({ uris, onRemove }: { uris: string[]; onRemove: (uri: string) => void }) {
+export function LocalPhotos({ uris, size, onRemove }: { uris: string[]; size?: number; onRemove?: (uri: string) => void }) {
   if (uris.length === 0) return null
-  return <Strip sources={uris.map(uri => ({ uri }))} label="Odabrana fotografija" onRemove={i => onRemove(uris[i])} />
+  return <Strip sources={uris.map(uri => ({ uri }))} label="Odabrana fotografija" size={size} onRemove={onRemove && (i => onRemove(uris[i]))} />
 }
 
 /** Slike s poslužitelja traže prijavu, pa se uz adresu šalje token. */
@@ -221,7 +227,7 @@ function useServerPhotos(ids: number[], path: string) {
   useEffect(() => {
     if (!key) return
     let current = true
-    void getAccessToken().then(t => { if (current) setToken(t) })
+    getAccessToken().then(t => { if (current) setToken(t) }, () => undefined) // bez veze ostaje prazno mjesto
     return () => { current = false }
   }, [key])
 
@@ -231,30 +237,30 @@ function useServerPhotos(ids: number[], path: string) {
     setToken(fresh)
     return true
   }
-  const sources = token ? ids.map((id): Source => ({ uri: `${API_URL}/api${path}/${id}`, headers: { Authorization: `Bearer ${token}` } })) : null
-  return { sources, renew }
+  const from = (suffix: string) => token ? ids.map((id): Source => ({ uri: `${API_URL}/api${path}/${id}${suffix}`, headers: { Authorization: `Bearer ${token}` } })) : undefined
+  return { sources: from(''), previews: from('/small'), renew }
 }
 
 /** Fotografije kvara ili slike iz razgovora. */
 export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografija kvara', size = 92 }: {
   ids: number[]; onRemove?: (id: number) => void; path?: string; label?: string; size?: number
 }) {
-  const { sources, renew } = useServerPhotos(ids, path)
+  const { sources, previews, renew } = useServerPhotos(ids, path)
   if (ids.length === 0) return null
   // Mjesto za slike zauzeto je odmah, da sadržaj ne skoči kad stigne token.
   if (!sources) return <View style={p.strip}>{ids.map(id => <View key={id} style={[p.thumb, { width: size, height: size }]} />)}</View>
-  return <Strip sources={sources} label={label} size={size} renew={renew} onRemove={onRemove && (i => onRemove(ids[i]))} />
+  return <Strip sources={sources} previews={previews} label={label} size={size} renew={renew} onRemove={onRemove && (i => onRemove(ids[i]))} />
 }
 
 /** Prva fotografija uz posao u popisu, s brojem ako ih je više; ako nije dostupna, zamjenjuje je ikona. */
 export function JobThumb({ ids, size, fallback }: { ids: number[]; size: number; fallback: ReactNode }) {
-  const { sources, renew } = useServerPhotos(ids.slice(0, 1), '/photos')
+  const { previews, renew } = useServerPhotos(ids.slice(0, 1), '/photos')
   const [failed, setFailed] = useState(false)
   if (ids.length === 0 || failed) return fallback
   return (
     <View>
-      {sources
-        ? <Image source={sources[0]} style={[p.thumb, { width: size, height: size }]} onError={() => { void renew().then(ok => { if (!ok) setFailed(true) }) }} />
+      {previews
+        ? <Image source={previews[0]} style={[p.thumb, { width: size, height: size }]} onError={() => { void renew().then(ok => { if (!ok) setFailed(true) }) }} />
         : <View style={[p.thumb, { width: size, height: size }]} />}
       {ids.length > 1 ? <Text style={p.count}>{ids.length}</Text> : null}
     </View>

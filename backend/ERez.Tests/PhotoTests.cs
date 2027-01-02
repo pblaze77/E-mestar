@@ -10,6 +10,7 @@ using ERez.Api.Models;
 using ERez.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SkiaSharp;
 
 namespace ERez.Tests;
 
@@ -20,6 +21,24 @@ public static class TestJpeg
     {
         var length = payload.Length + 2;
         return new byte[] { 0xFF, marker, (byte)(length >> 8), (byte)length }.Concat(payload).ToArray();
+    }
+
+    /// <summary>Prava slika sa šarenim uzorkom, koju je moguće i pročitati.</summary>
+    public static byte[] Draw(int width, int height)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+                bitmap.SetPixel(x, y, new SKColor((byte)(x * 7), (byte)(y * 5), (byte)(x * y)));
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, 85);
+        return data.ToArray();
+    }
+
+    public static (int Width, int Height) Size(byte[] jpeg)
+    {
+        using var codec = SKCodec.Create(new MemoryStream(jpeg));
+        return (codec.Info.Width, codec.Info.Height);
     }
 
     public static byte[] Build(int width = 8, int height = 8, byte[]? extra = null, byte[]? trailing = null) =>
@@ -84,6 +103,27 @@ public class JpegSanitizerTests
     }
 }
 
+public class SmallPhotoTests
+{
+    [Theory]
+    [InlineData(1600, 1200, 480, 360)]
+    [InlineData(900, 1600, 360, 640)]
+    public void LargePhoto_IsReduced_WithSameProportions(int width, int height, int smallWidth, int smallHeight)
+    {
+        var jpeg = TestJpeg.Draw(width, height);
+        var small = SmallPhoto.Create(jpeg)!;
+        Assert.Equal((smallWidth, smallHeight), TestJpeg.Size(small));
+        Assert.True(small.Length < jpeg.Length / 4);
+    }
+
+    [Fact]
+    public void SmallPhoto_KeepsItsSize_AndUnreadableGivesNull()
+    {
+        Assert.Equal((200, 100), TestJpeg.Size(SmallPhoto.Create(TestJpeg.Draw(200, 100))!));
+        Assert.Null(SmallPhoto.Create(Encoding.ASCII.GetBytes("nije slika")));
+    }
+}
+
 [Collection("api")]
 public class PhotoApiTests : IClassFixture<ApiFactory>
 {
@@ -99,6 +139,29 @@ public class PhotoApiTests : IClassFixture<ApiFactory>
         var auth = await res.Content.ReadFromJsonAsync<AuthResponse>(Json);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.Token);
         return client;
+    }
+
+    [Fact]
+    public async Task SmallPhoto_IsStoredOnFirstRead_AndFollowsPhotoAccess()
+    {
+        var petra = await LoginAs("petra.maric");
+        var job = await NewJob(petra);
+        var original = TestJpeg.Draw(1000, 800);
+        var id = await PhotoId(await Upload(petra, job, original));
+
+        var small = await petra.GetByteArrayAsync($"/api/photos/{id}/small");
+        Assert.Equal((450, 360), TestJpeg.Size(small));
+        Assert.Equal(small, await petra.GetByteArrayAsync($"/api/photos/{id}/small"));
+        Assert.Equal((1000, 800), TestJpeg.Size(await petra.GetByteArrayAsync($"/api/photos/{id}")));
+        using (var scope = _factory.Services.CreateScope())
+            Assert.Equal(small, (await scope.ServiceProvider.GetRequiredService<AppDbContext>().JobPhotos.AsNoTracking().SingleAsync(p => p.Id == id)).Small);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await LoginAs("ana.horvat")).GetAsync($"/api/photos/{id}/small")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync($"/api/photos/{id}/small")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await petra.GetAsync("/api/photos/999999/small")).StatusCode);
+        // slika koju nije moguće umanjiti vraća se cijela
+        var odd = await PhotoId(await Upload(petra, job, TestJpeg.Build()));
+        Assert.Equal(HttpStatusCode.OK, (await petra.GetAsync($"/api/photos/{odd}/small")).StatusCode);
     }
 
     private static async Task<int> NewJob(HttpClient client)

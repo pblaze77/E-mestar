@@ -1,29 +1,43 @@
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { post, put, refreshSession, session, type AuthResponse, type User } from './api'
+import { api, ApiError, post, put, refreshSession, session, type AuthResponse, type User } from './api'
+import { forgetLists, keepLists, rememberUser } from './cache'
 import { isCity } from './city'
 import { EmptyPage } from './components'
 import { AuthContext, type AuthState } from './useAuth'
 
 const RETRY_MS = 3000
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+/** lastUser je korisnik zapamćen od prošlog otvaranja: njegovi se popisi vide odmah, dok se prijava provjerava. */
+export function AuthProvider({ lastUser, children }: { lastUser: User | null; children: ReactNode }) {
   const qc = useQueryClient()
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(lastUser)
+  const [loading, setLoading] = useState(!lastUser)
   const [offline, setOffline] = useState(false)
   const [switches, setSwitches] = useState(0)
 
   // Pri učitavanju stranice sesija se obnavlja iz HttpOnly kolačića, ako postoji.
   // Kad poslužitelj ne odgovara, ne zna se je li korisnik prijavljen, pa se ne šalje na prijavu.
   const restore = useCallback(() => refreshSession()
-    .then(r => { setUser(r?.user ?? null); setOffline(false); setLoading(false) }, () => setOffline(true)), [])
+    .then(r => {
+      if (!r) { forgetLists(); qc.clear() }
+      setUser(r?.user ?? null); setOffline(false); setLoading(false)
+    }, err => {
+      // 409: kolačić pripada drugom računu, pa je onSwitched već postavio njegova korisnika
+      const switched = err instanceof ApiError && err.status === 409
+      setOffline(!switched)
+      if (switched) setLoading(false)
+    }), [qc])
   useEffect(() => {
+    if (lastUser) session.expect(lastUser.id)
     void restore()
-    const offExpired = session.onExpired(() => { setUser(null); qc.clear() })
+    const offExpired = session.onExpired(() => { forgetLists(); setUser(null); qc.clear() })
     const offSwitched = session.onSwitched(u => { qc.clear(); setUser(u); setSwitches(n => n + 1) })
     return () => { offExpired(); offSwitched() }
-  }, [qc, restore])
+  }, [qc, restore, lastUser])
+  const userId = user?.id
+  useEffect(() => { if (user) rememberUser(user) }, [user])
+  useEffect(() => userId ? keepLists(qc, userId) : undefined, [qc, userId])
   useEffect(() => {
     if (!offline) return
     const timer = setInterval(() => { void restore() }, RETRY_MS)
@@ -36,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return r.user
   }
   // Podaci i fotografije prethodnog korisnika ne smiju ostati u memoriji za sljedećeg.
-  const forget = () => { session.set(null); setUser(null); qc.clear() }
+  const forget = () => { session.set(null); forgetLists(); setUser(null); qc.clear() }
 
   const value: AuthState = {
     user,
@@ -49,7 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateUser: setUser,
     forget,
     logout: async () => {
-      try { await post('/auth/logout') } finally { forget() }
+      forgetLists() // odmah, da osvježavanje stranice usred odjave ne vrati korisnika
+      try { await api('/auth/logout', { method: 'POST', keepalive: true }) } finally { forget() }
     },
   }
   if (offline) return (

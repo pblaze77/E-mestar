@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Link, Outlet, useParams, useSearchParams } from 'react-router-dom'
 import { plural, timeAgo } from '../api'
 import { Avatar } from '../Avatar'
@@ -61,7 +61,7 @@ export default function ConversationsPage() {
         <Pagination page={page} pages={pages} total={total} setPage={setPage} />
       </div>
       <div className="messages-chat">
-        {jobId ? <Outlet key={`${jobId}-${userId}`} /> : <p className="messages-none">{total > 0 ? 'Odaberite razgovor s popisa.' : 'Ovdje će se otvoriti razgovor.'}</p>}
+        {jobId ? <Suspense fallback={null}><Outlet key={`${jobId}-${userId}`} /></Suspense> : <p className="messages-none">{total > 0 ? 'Odaberite razgovor s popisa.' : 'Ovdje će se otvoriti razgovor.'}</p>}
       </div>
     </div>
   )

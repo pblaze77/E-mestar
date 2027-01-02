@@ -38,7 +38,7 @@ public class PhotoService
     }
 
     /// <summary>Sliku iz razgovora vide samo pošiljatelj i primatelj, a ne i administrator.</summary>
-    public async Task<byte[]> GetFromMessageAsync(int userId, int photoId)
+    public async Task<byte[]> GetFromMessageAsync(int userId, int photoId, bool small = false)
     {
         var allowed = await _db.MessagePhotos.Where(p => p.Id == photoId)
             .Select(p => (bool?)(p.Message.SenderId == userId || p.Message.RecipientId == userId))
@@ -46,14 +46,14 @@ public class PhotoService
             ?? throw new BusinessRuleException("Slika nije pronađena.", 404);
         if (!allowed) throw new BusinessRuleException("Nemate pristup ovoj slici.", 403);
 
-        return await _db.MessagePhotos.Where(p => p.Id == photoId).Select(p => p.Data).FirstAsync();
+        return await ReadAsync(_db.MessagePhotos, photoId, small);
     }
 
     /// <summary>
     /// Fotografiju vide vlasnik zahtjeva i administrator, a majstor dok je zahtjev otvoren
     /// ili ako je na njega poslao ponudu ili poruku (isto kao i sam zahtjev). Drugi klijenti je ne vide.
     /// </summary>
-    public async Task<byte[]> GetAsync(int userId, UserRole role, int photoId)
+    public async Task<byte[]> GetAsync(int userId, UserRole role, int photoId, bool small = false)
     {
         var allowed = await _db.JobPhotos.Where(p => p.Id == photoId)
             .Select(p => (bool?)(role == UserRole.Admin
@@ -66,7 +66,18 @@ public class PhotoService
             ?? throw new BusinessRuleException("Fotografija nije pronađena.", 404);
         if (!allowed) throw new BusinessRuleException("Nemate pristup ovoj fotografiji.", 403);
 
-        return await _db.JobPhotos.Where(p => p.Id == photoId).Select(p => p.Data).FirstAsync();
+        return await ReadAsync(_db.JobPhotos, photoId, small);
+    }
+
+    /// <summary>Mala inačica sprema se pri prvom traženju, pa je imaju i fotografije dodane prije nego što je uvedena.</summary>
+    private static async Task<byte[]> ReadAsync<T>(IQueryable<T> photos, int id, bool small) where T : class, IStoredPhoto
+    {
+        var photo = photos.Where(p => p.Id == id);
+        if (small && await photo.Select(p => p.Small).FirstOrDefaultAsync() is { } ready) return ready;
+        var data = await photo.Select(p => p.Data).FirstAsync();
+        if (!small || SmallPhoto.Create(data) is not { } made) return data;
+        await photo.ExecuteUpdateAsync(s => s.SetProperty(p => p.Small, made));
+        return made;
     }
 
     public async Task DeleteAsync(int clientId, int photoId)

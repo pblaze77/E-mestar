@@ -42,6 +42,7 @@ fotografija. Svi testovi prolaze.
 - Prošli datum nedostupnosti više se ne vraća, pa ne stoji na profilu i ne sprječava spremanje.
 - Znakovi `%`, `_` i `\` u pretrazi poslova i mjesta traže se doslovno. Prije su vrijedili kao zamjenski znakovi, pa je `%` vraćao sve.
 - Majstor koji je klijentu pisao, a nije poslao ponudu, i nakon zatvaranja zahtjeva vidi njegove fotografije, kao i sam zahtjev.
+- Fotografije imaju umanjenu inačicu (kraća strana 360 px) na `/api/photos/{id}/small` i `/api/messages/photos/{id}/small`. Izrađuje je paket SkiaSharp pri prvom traženju, pa vrijedi i za stare fotografije. Migracija `SmallPhotos` dodaje joj stupac.
 
 ## Web aplikacija
 
@@ -93,6 +94,10 @@ fotografija. Svi testovi prolaze.
 - Prazne stranice imaju crtež, objašnjenje i gumb za sljedeći korak, kao na mobitelu. Dok se sadržaj učitava, na webu i na popisima u mobilnoj aplikaciji vide se sivi obrisi umjesto teksta ili kružića.
 - Čim je posao označen završenim, na vrhu se pojavi ocjenjivanje s pet zvjezdica (web i mobilna aplikacija). Ocjena više nije unaprijed odabrana, a komentar nije obavezan.
 - Pretraga na „Poslovima” šalje upit nakon kratke stanke u pisanju, a ne za svako slovo.
+- Nginx datoteke aplikacije šalje sažete (gzip), a preglednik ih trajno čuva jer im se naziv mijenja sa sadržajem. Kod stranice učitava se kad zatreba, a ostale stranice iz izbornika dohvaćaju se u pozadini.
+- Popisi i sličice učitavaju male fotografije, a cijela se dohvaća pri otvaranju (web i mobilna aplikacija).
+- Poslana poruka vidi se odmah uz „Šalje se…”. Poruke se šalju redom, a neuspjela se vraća u polje (web i mobilna aplikacija).
+- Zadnji viđeni popisi vide se odmah pri otvaranju, dok novi podaci stižu u pozadini; odjava ih briše (web i mobilna aplikacija, `cache.ts`).
 
 ## Mobilna aplikacija
 

@@ -1,30 +1,18 @@
 import { Navigate, NavLink, Route, Routes, Link, useLocation } from 'react-router-dom'
-import { useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from './useAuth'
 import type { Role } from './api'
 import { cities, type City } from './city'
 import { Avatar } from './Avatar'
+import { Skeleton } from './components'
 import { ConfirmEmail } from './ConfirmEmail'
-import CityPage from './pages/CityPage'
-import ConfirmEmailPage from './pages/ConfirmEmailPage'
 import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import MyJobsPage from './pages/MyJobsPage'
-import NewJobPage from './pages/NewJobPage'
-import JobOffersPage from './pages/JobOffersPage'
-import BrowseJobsPage from './pages/BrowseJobsPage'
-import ContractorProfilePage from './pages/ContractorProfilePage'
-import EditProfilePage from './pages/EditProfilePage'
-import ChatPage from './pages/ChatPage'
-import ContractorsPage from './pages/ContractorsPage'
-import AdminVerificationsPage from './pages/AdminVerificationsPage'
-import AdminReviewsPage from './pages/AdminReviewsPage'
-import AdminStatisticsPage from './pages/AdminStatisticsPage'
-import MyOffersPage from './pages/MyOffersPage'
-import VisitsPage from './pages/VisitsPage'
-import ConversationsPage from './pages/ConversationsPage'
-import SettingsPage from './pages/SettingsPage'
+import {
+  CityPage, ConfirmEmailPage, RegisterPage, ForgotPasswordPage, MyJobsPage, NewJobPage, JobOffersPage,
+  BrowseJobsPage, ContractorProfilePage, EditProfilePage, ChatPage, ContractorsPage, AdminVerificationsPage,
+  AdminReviewsPage, AdminStatisticsPage, MyOffersPage, VisitsPage, ConversationsPage, SettingsPage,
+  preloadPages,
+} from './lazyPages'
 import { useUnreadCount } from './conversations'
 import { useRealtimeConnected } from './useRealtimeConnected'
 import { useQuery } from '@tanstack/react-query'
@@ -110,6 +98,8 @@ function Shell({ children }: { children: ReactNode }) {
   const { user, logout, city, chooseCity } = useAuth()
   const live = useRealtimeConnected()
   const { pathname, search } = useLocation()
+  const role = user?.role
+  useEffect(() => role && preloadPages(role), [role])
   const [cityError, setCityError] = useState('')
   const changeCity = (c: City) => { setCityError(''); chooseCity(c).catch((err: Error) => setCityError(`Grad nije promijenjen. ${err.message}`)) }
   return (
@@ -147,7 +137,7 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="page">{cityError && <div className="error" role="alert" style={{ marginBottom: 16 }}>{cityError}</div>}<ConfirmReminder />{children}</main>
+      <main className="page">{cityError && <div className="error" role="alert" style={{ marginBottom: 16 }}>{cityError}</div>}<ConfirmReminder /><Suspense fallback={<Skeleton kind="rows" />}>{children}</Suspense></main>
     </>
   )
 }
@@ -161,7 +151,7 @@ function Home() {
 
 export default function App() {
   return (
-    <Routes>
+    <Suspense fallback={null}><Routes>
       <Route path="/" element={<Home />} />
       <Route path="/prijava" element={<LoginPage />} />
       <Route path="/registracija" element={<RegisterPage />} />
@@ -185,6 +175,6 @@ export default function App() {
       <Route path="/admin/recenzije" element={<Guard role="Admin"><AdminReviewsPage /></Guard>} />
       <Route path="/admin/statistika" element={<Guard role="Admin"><AdminStatisticsPage /></Guard>} />
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    </Routes></Suspense>
   )
 }

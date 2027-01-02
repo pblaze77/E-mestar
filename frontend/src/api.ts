@@ -84,6 +84,7 @@ let accessToken: string | null = null
 let expiresAt = 0
 let current: AuthResponse | null = null
 let changes = 0
+let expectedId: number | undefined
 let refreshing: Promise<AuthResponse | null> | null = null
 const expiredListeners = new Set<() => void>()
 const switchedListeners = new Set<(user: User) => void>()
@@ -94,9 +95,12 @@ export const session = {
   set(r: AuthResponse | null) {
     current = r
     changes++
+    expectedId = undefined
     accessToken = r?.token ?? null
     expiresAt = r ? new Date(r.expiresAt).getTime() : 0
   },
+  /** Korisnik zapamćen od prošlog otvaranja, dok se sesija ne obnovi. */
+  expect(userId: number) { expectedId = userId },
   onExpired(fn: () => void) { expiredListeners.add(fn); return () => { expiredListeners.delete(fn) } },
   /** U drugoj kartici istog preglednika prijavio se netko drugi; kolačić je zajednički, pa je ovo sada njegova sesija. */
   onSwitched(fn: (user: User) => void) { switchedListeners.add(fn); return () => { switchedListeners.delete(fn) } },
@@ -121,7 +125,7 @@ export function refreshSession(): Promise<AuthResponse | null> {
     .then(r => {
       // Korisnik se u međuvremenu prijavio ili odjavio: zakašnjeli odgovor ne smije to poništiti.
       if (changes !== before) return current
-      const previous = current?.user.id
+      const previous = current?.user.id ?? expectedId
       session.set(r)
       if (r && previous && r.user.id !== previous) {
         switchedListeners.forEach(fn => fn(r.user))
