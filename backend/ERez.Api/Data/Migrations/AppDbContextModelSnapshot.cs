@@ -489,6 +489,31 @@ namespace ERez.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ERez.Api.Models.ReviewPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("ReviewId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Small")
+                        .HasColumnType("bytea");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewId");
+
+                    b.ToTable("ReviewPhotos");
+                });
+
             modelBuilder.Entity("ERez.Api.Models.ServiceCategory", b =>
                 {
                     b.Property<int>("Id")
@@ -683,6 +708,36 @@ namespace ERez.Api.Data.Migrations
                     b.ToTable("VerificationRequests");
                 });
 
+            modelBuilder.Entity("ERez.Api.Models.WorkPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int>("ContractorProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<byte[]>("Small")
+                        .HasColumnType("bytea");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractorProfileId");
+
+                    b.ToTable("WorkPhotos");
+                });
+
             modelBuilder.Entity("ERez.Api.Models.ContractorProfile", b =>
                 {
                     b.HasOne("ERez.Api.Models.User", "User")
@@ -873,6 +928,17 @@ namespace ERez.Api.Data.Migrations
                     b.Navigation("JobRequest");
                 });
 
+            modelBuilder.Entity("ERez.Api.Models.ReviewPhoto", b =>
+                {
+                    b.HasOne("ERez.Api.Models.Review", "Review")
+                        .WithMany("Photos")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Review");
+                });
+
             modelBuilder.Entity("ERez.Api.Models.UserPhoto", b =>
                 {
                     b.HasOne("ERez.Api.Models.User", "User")
@@ -902,6 +968,17 @@ namespace ERez.Api.Data.Migrations
                     b.Navigation("ReviewedBy");
                 });
 
+            modelBuilder.Entity("ERez.Api.Models.WorkPhoto", b =>
+                {
+                    b.HasOne("ERez.Api.Models.ContractorProfile", "ContractorProfile")
+                        .WithMany("Works")
+                        .HasForeignKey("ContractorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ContractorProfile");
+                });
+
             modelBuilder.Entity("ERez.Api.Models.ContractorProfile", b =>
                 {
                     b.Navigation("PriceList");
@@ -911,6 +988,8 @@ namespace ERez.Api.Data.Migrations
                     b.Navigation("Services");
 
                     b.Navigation("VerificationRequests");
+
+                    b.Navigation("Works");
                 });
 
             modelBuilder.Entity("ERez.Api.Models.JobRequest", b =>
@@ -923,6 +1002,11 @@ namespace ERez.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("ERez.Api.Models.Message", b =>
+                {
+                    b.Navigation("Photos");
+                });
+
+            modelBuilder.Entity("ERez.Api.Models.Review", b =>
                 {
                     b.Navigation("Photos");
                 });

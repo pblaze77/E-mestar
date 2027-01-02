@@ -41,7 +41,8 @@ export interface Conversation {
 }
 export type PriceUnit = 'Fixed' | 'PerHour' | 'PerSquareMeter' | 'PerPiece'
 export interface PriceListItem { id: number; categoryId: number; category: string; name: string; unit: PriceUnit; price: number }
-export interface Review { id: number; clientName: string; rating: number; comment: string; createdAt: string; reply: string | null }
+export interface Review { id: number; clientName: string; rating: number; comment: string; createdAt: string; reply: string | null; photoIds: number[] }
+export interface WorkPhoto { id: number; caption: string }
 export interface ContractorProfile {
   id: number; userId: number; fullName: string; city: string; bio: string; yearsOfExperience: number
   serviceArea: string; isVerified: boolean; averageRating: number | null; reviewCount: number
@@ -50,7 +51,7 @@ export interface ContractorProfile {
   /** bitovna maska: ponedjeljak = 1 ... nedjelja = 64 */
   workDays: number; acceptsUrgent: boolean; unavailableUntil: string | null
   isAvailableToday: boolean; nextAvailableDay: string | null
-  priceList: PriceListItem[]; photoId: string | null
+  priceList: PriceListItem[]; photoId: string | null; works: WorkPhoto[]
 }
 export interface PriceRange {
   categoryId: number; category: string; city: string | null; cityOnly: boolean
@@ -71,7 +72,7 @@ export interface Statistics {
 }
 export interface AdminReview {
   id: number; contractorProfileId: number; contractorName: string; clientName: string; jobTitle: string
-  rating: number; comment: string; createdAt: string; isHidden: boolean; hiddenReason: string | null; reply: string | null
+  rating: number; comment: string; createdAt: string; isHidden: boolean; hiddenReason: string | null; reply: string | null; photoIds: number[]
 }
 
 /*

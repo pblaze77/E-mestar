@@ -12,7 +12,9 @@ import { Calendar } from '../Calendar'
 import { successHaptic } from '../haptics'
 import { Icon, ServiceIcon, type IconName } from '../icons'
 import { useRootNavigation, type ProfileSection, type RootStackParamList } from '../navigation'
+import { MAX_WORKS } from '../photos'
 import { Button, Card, Chip, colors, Field, Loading, Meta, Notice, s } from '../ui'
+import { WorksEditor } from '../WorksEditor'
 
 interface PriceRow { key: number; categoryId: number; name: string; unit: PriceUnit; price: string }
 
@@ -20,12 +22,18 @@ const maxRows = 40
 const priceText = (n: number | null) => n === null ? '' : String(n).replace('.', ',')
 const isEmptyRow = (r: PriceRow) => !r.name.trim() && !r.price.trim()
 
-export const sectionTitle: Record<ProfileSection, string> = { about: 'O meni', services: 'Usluge', availability: 'Dostupnost', prices: 'Cjenik' }
+export const sectionTitle: Record<ProfileSection, string> = { about: 'O meni', services: 'Usluge', availability: 'Dostupnost', prices: 'Cjenik', works: 'Slike radova' }
 
 /** Uređivanje profila majstora: popis cjelina, a svaka se uređuje i sprema na svojem zaslonu. */
 export default function EditProfileScreen({ route }: NativeStackScreenProps<RootStackParamList, 'EditProfile'>) {
   const section = route.params?.section
-  return section ? <EditSection section={section} /> : <SectionList />
+  return section === 'works' ? <WorksSection /> : section ? <EditSection section={section} /> : <SectionList />
+}
+
+function WorksSection() {
+  const profile = useQuery({ queryKey: ['contractor', 'me'], queryFn: () => api<ContractorProfile>('/contractors/me') })
+  if (!profile.data) return profile.error ? <View style={s.content}><Notice text={profile.error.message} /><Button title="Pokušajte ponovno" onPress={() => { void profile.refetch() }} /></View> : <Loading />
+  return <ScrollView style={s.screen} contentContainerStyle={s.content}><WorksEditor works={profile.data.works} /></ScrollView>
 }
 
 function SectionList() {
@@ -41,6 +49,7 @@ function SectionList() {
     { icon: 'calendar', title: sectionTitle.availability, text: away ? `Nedostupan do ${dateHr(away)}` : `${workDaysText(p.workDays)}${p.acceptsUrgent ? ', hitne intervencije' : ''}`, open: () => nav.push('EditProfile', { section: 'availability' }) },
     // Stavka cjenika pripada usluzi, pa se bez usluga prvo otvaraju one.
     { icon: 'euro', title: sectionTitle.prices, text: !hasServices ? 'Prvo odaberite usluge' : p.priceList.length ? `Broj stavki: ${p.priceList.length}` : 'Još nema stavki', open: () => nav.push('EditProfile', { section: hasServices ? 'prices' : 'services' }) },
+    { icon: 'camera', title: sectionTitle.works, text: p.works.length ? `${p.works.length} od ${MAX_WORKS}` : 'Još nema slika', open: () => nav.push('EditProfile', { section: 'works' }) },
     { icon: 'camera', title: 'Profilna slika', text: p.photoId ? 'Dodana' : 'Još nije dodana', open: () => nav.navigate('Account') },
   ]
   return (

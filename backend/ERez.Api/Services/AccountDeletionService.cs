@@ -76,7 +76,8 @@ public class AccountDeletionService
         }
 
         // Ove veze baza ne briše sama; ostalo (zahtjevi, fotografije, profil, sesije, kodovi) nestaje zajedno s korisnikom.
-        // Recenzije koje je klijent napisao ostaju majstorima, ali bez veze s njim i s poslom.
+        // Recenzije koje je klijent napisao ostaju majstorima, ali bez veze s njim i s poslom te bez slika, koje mogu prikazivati njegov dom.
+        await _db.ReviewPhotos.Where(p => p.Review.ClientId == userId).ExecuteDeleteAsync();
         await _db.Messages.Where(m => m.SenderId == userId || m.RecipientId == userId).ExecuteDeleteAsync();
         await _db.Offers.Where(o => o.ContractorId == userId).ExecuteDeleteAsync();
         await _db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
@@ -91,7 +92,7 @@ public class AccountDeletionService
     {
         const string title = "Vaš račun je izbrisan.";
         var details = "Izbrisali smo vaš profil i sve podatke vezane uz njega. To se ne može poništiti."
-            + (user.Role == UserRole.Client ? $" Recenzije koje ste napisali ostaju majstorima, potpisane kao „{Review.AnonymousAuthor}”." : "");
+            + (user.Role == UserRole.Client ? $" Recenzije koje ste napisali ostaju majstorima bez vaših slika, potpisane kao „{Review.AnonymousAuthor}”." : "");
         const string again = "Ako se predomislite, možete se ponovno registrirati istom e-mail adresom. Počinjete ispočetka, s praznim računom.";
         try
         {

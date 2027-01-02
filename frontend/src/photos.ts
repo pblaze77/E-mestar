@@ -1,6 +1,7 @@
-import { api, type User } from './api'
+import { api, post, type User, type WorkPhoto } from './api'
 
 export const MAX_PHOTOS = 3
+export const MAX_WORKS = 12
 const MAX_SIDE = 1600
 const AVATAR_SIDE = 512
 
@@ -49,6 +50,23 @@ export function uploadPhoto(jobId: number, photo: Blob) {
   const body = new FormData()
   body.append('file', photo, 'kvar.jpg')
   return api<{ id: number }>(`/jobs/${jobId}/photos`, { method: 'POST', body })
+}
+
+export function uploadWork(photo: Blob) {
+  const body = new FormData()
+  body.append('file', photo, 'rad.jpg')
+  return api<WorkPhoto>('/contractors/me/works', { method: 'POST', body })
+}
+
+/** Recenzija i njezine slike idu jednim zahtjevom, pa se spremi sve ili ništa. */
+export function sendReview(jobRequestId: number, rating: number, comment: string, photos: Blob[]) {
+  if (photos.length === 0) return post('/contractors/reviews', { jobRequestId, rating, comment })
+  const body = new FormData()
+  body.append('jobRequestId', String(jobRequestId))
+  body.append('rating', String(rating))
+  body.append('comment', comment)
+  for (const photo of photos) body.append('files', photo, 'rad.jpg')
+  return api('/contractors/reviews/photos', { method: 'POST', body })
 }
 
 export function uploadAvatar(photo: Blob) {

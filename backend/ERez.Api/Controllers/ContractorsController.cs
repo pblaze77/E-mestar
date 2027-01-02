@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using ERez.Api.Data;
 using ERez.Api.Dtos;
 using ERez.Api.Models;
@@ -60,15 +61,15 @@ public class ContractorsController : ApiControllerBase
             .Skip(start).Take(size).Select(x => x.Profile.Id).ToList();
 
         var today = Availability.Today();
-        var page = (await Profiles().Where(p => ids.Contains(p.Id)).ToListAsync()).ToDictionary(p => p.Id);
-        return new(ids.Where(page.ContainsKey).Select(id => ToDto(page[id], today)).ToList(), found.Count - start > size, found.Count);
+        var page = (await ToDtosAsync(await Profiles().Where(p => ids.Contains(p.Id)).ToListAsync(), today)).ToDictionary(p => p.Id);
+        return new(ids.Where(page.ContainsKey).Select(id => page[id]).ToList(), found.Count - start > size, found.Count);
     }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ContractorProfileDto>> Get(int id)
     {
         var p = await Profiles().FirstOrDefaultAsync(x => x.Id == id);
-        return p is null ? NotFound() : Ok(ToDto(p, Availability.Today()));
+        return p is null ? NotFound() : Ok(await ToDtoAsync(p, Availability.Today()));
     }
 
     [Authorize(Roles = nameof(UserRole.Contractor))]
@@ -76,7 +77,7 @@ public class ContractorsController : ApiControllerBase
     public async Task<ActionResult<ContractorProfileDto>> GetMine()
     {
         var p = await Profiles().FirstOrDefaultAsync(x => x.UserId == CurrentUserId);
-        return p is null ? NotFound() : Ok(ToDto(p, Availability.Today()));
+        return p is null ? NotFound() : Ok(await ToDtoAsync(p, Availability.Today()));
     }
 
     [Authorize(Roles = nameof(UserRole.Contractor))]
@@ -86,7 +87,7 @@ public class ContractorsController : ApiControllerBase
         var today = Availability.Today();
         var p = await _profiles.UpdateAsync(CurrentUserId, req, today);
         var fresh = await Profiles().FirstAsync(x => x.Id == p.Id);
-        return Ok(ToDto(fresh, today));
+        return Ok(await ToDtoAsync(fresh, today));
     });
 
     /// <summary>Zadnji zahtjev za provjeru trenutnog majstora (ili 204 ako ga nema).</summary>
@@ -112,14 +113,32 @@ public class ContractorsController : ApiControllerBase
 
     [Authorize(Roles = nameof(UserRole.Client))]
     [HttpPost("reviews")]
-    public Task<IActionResult> Review(CreateReviewRequest req) => Run(async () =>
+    public Task<IActionResult> Review(CreateReviewRequest req) => Run(() => ReviewAsync(req));
+
+    /// <summary>Recenzija s najviše tri slike završenog rada. Ako je ijedna slika neispravna, ne sprema se ništa.</summary>
+    [Authorize(Roles = nameof(UserRole.Client))]
+    [HttpPost("reviews/photos")]
+    [RequestSizeLimit(PhotoService.MaxPhotos * PhotoService.MaxBytes + 64 * 1024)]
+    public Task<IActionResult> ReviewWithPhotos([FromForm] int jobRequestId, [FromForm, Range(1, 5)] int rating, [FromForm, MaxLength(1000)] string? comment, List<IFormFile> files) => Run(async () =>
     {
-        var r = await _market.CreateReviewAsync(CurrentUserId, req);
+        var photos = new List<byte[]>();
+        foreach (var file in files)
+        {
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer);
+            photos.Add(buffer.ToArray());
+        }
+        return await ReviewAsync(new CreateReviewRequest(jobRequestId, rating, comment ?? ""), photos);
+    });
+
+    private async Task<IActionResult> ReviewAsync(CreateReviewRequest req, IReadOnlyList<byte[]>? photos = null)
+    {
+        var r = await _market.CreateReviewAsync(CurrentUserId, req, photos);
         var contractorId = await _db.ContractorProfiles.Where(p => p.Id == r.ContractorProfileId).Select(p => p.UserId).FirstAsync();
         await _notify.SendAsync(contractorId, new Notification(NotificationTypes.ReviewReceived,
             $"Nova recenzija: ocjena {r.Rating} od 5. Možete odgovoriti na svojem profilu.", r.JobRequestId, CurrentUserId));
         return StatusCode(201, new { r.Id });
-    });
+    }
 
     /// <summary>Javni odgovor majstora na recenziju; ponovni upis mijenja postojeći.</summary>
     [Authorize(Roles = nameof(UserRole.Contractor))]
@@ -150,7 +169,22 @@ public class ContractorsController : ApiControllerBase
         .Include(p => p.Reviews.Where(r => !r.IsHidden)).ThenInclude(r => r.Client)
         .AsSplitQuery();
 
-    private static ContractorProfileDto ToDto(ContractorProfile p, DateOnly today)
+    private async Task<ContractorProfileDto> ToDtoAsync(ContractorProfile p, DateOnly today) => (await ToDtosAsync([p], today))[0];
+
+    /// <summary>Uz profile dohvaća i oznake njihovih slika, ali ne i same slike.</summary>
+    private async Task<List<ContractorProfileDto>> ToDtosAsync(List<ContractorProfile> profiles, DateOnly today)
+    {
+        var ids = profiles.Select(p => p.Id).ToList();
+        var works = (await _db.WorkPhotos.Where(w => ids.Contains(w.ContractorProfileId)).OrderBy(w => w.Id)
+            .Select(w => new { w.ContractorProfileId, Dto = new WorkPhotoDto(w.Id, w.Caption) }).ToListAsync())
+            .ToLookup(w => w.ContractorProfileId, w => w.Dto);
+        var photos = (await _db.ReviewPhotos.Where(p => ids.Contains(p.Review.ContractorProfileId) && !p.Review.IsHidden).OrderBy(p => p.Id)
+            .Select(p => new { p.ReviewId, p.Id }).ToListAsync())
+            .ToLookup(p => p.ReviewId, p => p.Id);
+        return profiles.Select(p => ToDto(p, today, works[p.Id].ToList(), photos)).ToList();
+    }
+
+    private static ContractorProfileDto ToDto(ContractorProfile p, DateOnly today, List<WorkPhotoDto> works, ILookup<int, int> reviewPhotos)
     {
         var reviews = p.Reviews.Where(r => !r.IsHidden).ToList();
         return new(
@@ -162,13 +196,13 @@ public class ContractorsController : ApiControllerBase
                 .Select(s => new ContractorServiceDto(s.ServiceCategoryId,
                     s.OtherService == null ? s.ServiceCategory.Name : s.ServiceCategory.Name + ": " + s.OtherService, s.PriceFrom, s.OtherService)).ToList(),
             reviews.OrderByDescending(r => r.CreatedAt)
-                .Select(r => new ReviewDto(r.Id, r.Client is null ? Models.Review.AnonymousAuthor : $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt, r.Reply))
+                .Select(r => new ReviewDto(r.Id, r.Client is null ? Models.Review.AnonymousAuthor : $"{r.Client.FirstName} {r.Client.LastName[..1]}.", r.Rating, r.Comment, r.CreatedAt, r.Reply, reviewPhotos[r.Id].ToList()))
                 .ToList(),
             (int)p.WorkDays, p.AcceptsUrgent, p.UnavailableUntil >= today ? p.UnavailableUntil : null, // istekli datum više ne znači ništa
             Availability.IsAvailableOn(p, today), Availability.NextAvailableDay(p, today),
             p.PriceList.OrderBy(i => i.ServiceCategoryId).ThenBy(i => i.Price)
                 .Select(i => new PriceListItemDto(i.Id, i.ServiceCategoryId, i.ServiceCategory.Name, i.Name, i.Unit, i.Price))
                 .ToList(),
-            p.User.PhotoId);
+            p.User.PhotoId, works);
     }
 }

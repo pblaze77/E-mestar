@@ -7,6 +7,7 @@ import {
 } from '../api'
 import { successHaptic } from '../haptics'
 import { useRootNavigation } from '../navigation'
+import { PhotoStrip } from '../photos'
 import { Button, Card, Chip, colors, Empty, Field, Loading, Meta, Notice, s, Segments, Tag } from '../ui'
 import { ReplyText } from '../ReviewReply'
 import { usePullToRefresh } from '../refresh'
@@ -169,6 +170,7 @@ export function AdminReviewsScreen() {
           </View>
           <Meta>{r.clientName}, {dateHr(r.createdAt)}, {r.jobTitle}</Meta>
           <Text style={s.body}>{r.comment || 'Bez komentara.'}</Text>
+          <PhotoStrip ids={r.photoIds} path="/reviews/photos" label="Slika završenog rada" />
           {r.reply ? <ReplyText text={r.reply} /> : null}
           {r.isHidden ? <Meta>Skrivena: {r.hiddenReason}</Meta> : null}
           {hiding === r.id ? (

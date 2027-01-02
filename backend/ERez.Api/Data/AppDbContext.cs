@@ -19,6 +19,8 @@ public class AppDbContext : DbContext
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<MessagePhoto> MessagePhotos => Set<MessagePhoto>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ReviewPhoto> ReviewPhotos => Set<ReviewPhoto>();
+    public DbSet<WorkPhoto> WorkPhotos => Set<WorkPhoto>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PriceListItem> PriceListItems => Set<PriceListItem>();
     public DbSet<VerificationRequest> VerificationRequests => Set<VerificationRequest>();
@@ -175,6 +177,16 @@ public class AppDbContext : DbContext
             e.Property(r => r.Reply).HasMaxLength(1000);
             e.Property(r => r.HiddenReason).HasMaxLength(500);
             e.ToTable(t => t.HasCheckConstraint("CK_Review_Rating", "\"Rating\" BETWEEN 1 AND 5"));
+        });
+
+        b.Entity<ReviewPhoto>(e => e.HasOne(p => p.Review).WithMany(r => r.Photos)
+            .HasForeignKey(p => p.ReviewId).OnDelete(DeleteBehavior.Cascade));
+
+        b.Entity<WorkPhoto>(e =>
+        {
+            e.HasOne(p => p.ContractorProfile).WithMany(c => c.Works)
+                .HasForeignKey(p => p.ContractorProfileId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(p => p.Caption).HasMaxLength(WorkPhoto.CaptionMaxLength);
         });
 
         b.Entity<ServiceCategory>().HasData(

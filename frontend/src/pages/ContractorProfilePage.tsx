@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, dateHr, eur, plural, unitLabel, workDaysText, type ContractorProfile } from '../api'
 import { Avatar } from '../Avatar'
+import { PhotoStrip, Works } from '../PhotoStrip'
 import { ReviewReply } from '../ReviewReply'
 import { useAuth } from '../useAuth'
 import { AvailabilityTag, Skeleton } from '../components'
@@ -34,6 +35,7 @@ export function ProfileView({ p, own = false, children }: { p: ContractorProfile
           <h2 style={{ fontSize: 18, marginBottom: 8 }}>O meni</h2>
           <p className="desc" style={{ margin: 0, lineHeight: 1.6 }}>{p.bio || 'Majstor još nije dodao opis.'}</p>
         </div>
+        <Works works={p.works} />
         <div>
           <h2 style={{ fontSize: 18, marginBottom: 8 }}>Cjenik</h2>
           {p.priceList.length === 0
@@ -63,6 +65,7 @@ export function ProfileView({ p, own = false, children }: { p: ContractorProfile
               <div key={r.id} className="card">
                 <b style={{ fontSize: 14 }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)} {r.clientName}</b>
                 <p className="desc">{r.comment}</p>
+                <PhotoStrip ids={r.photoIds} path="/reviews/photos" label="Slika završenog rada" />
                 <span className="meta">{new Date(r.createdAt).toLocaleDateString('hr-HR')}</span>
                 <ReviewReply review={r} editable={own} />
               </div>

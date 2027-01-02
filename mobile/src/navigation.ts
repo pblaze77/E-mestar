@@ -3,7 +3,7 @@ import { createNavigationContainerRef, StackActions, useNavigation } from '@reac
 import type { Job, Notification } from './api'
 
 /** Cjeline profila majstora koje se uređuju zasebno. */
-export type ProfileSection = 'about' | 'services' | 'availability' | 'prices'
+export type ProfileSection = 'about' | 'services' | 'availability' | 'prices' | 'works'
 
 export type RootStackParamList = {
   Login: undefined

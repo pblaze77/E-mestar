@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, post, type AdminReview } from '../api'
+import { PhotoStrip } from '../PhotoStrip'
 
 export default function AdminReviewsPage() {
   const qc = useQueryClient()
@@ -49,6 +50,7 @@ export default function AdminReviewsPage() {
               <span className="meta">{new Date(r.createdAt).toLocaleDateString('hr-HR')} · {r.jobTitle}</span>
             </div>
             <p className="desc">{r.comment || <i>bez komentara</i>}</p>
+            <PhotoStrip ids={r.photoIds} path="/reviews/photos" label="Slika završenog rada" />
             {r.reply && <div className="reply"><b>Odgovor majstora</b><p className="desc">{r.reply}</p></div>}
             {r.isHidden && <span className="tag danger">Skrivena: {r.hiddenReason}</span>}
             {hiding === r.id ? (

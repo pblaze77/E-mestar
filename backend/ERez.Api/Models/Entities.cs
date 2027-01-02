@@ -158,6 +158,7 @@ public class ContractorProfile
     public List<ContractorService> Services { get; set; } = new();
     public List<PriceListItem> PriceList { get; set; } = new();
     public List<Review> Reviews { get; set; } = new();
+    public List<WorkPhoto> Works { get; set; } = new();
     public List<VerificationRequest> VerificationRequests { get; set; } = new();
 }
 
@@ -353,4 +354,28 @@ public class Review
     /// <summary>Administrator može sakriti neprimjerenu recenziju; skrivena se ne prikazuje i ne ulazi u prosjek ocjene.</summary>
     public bool IsHidden { get; set; }
     public string? HiddenReason { get; set; }
+    public List<ReviewPhoto> Photos { get; set; } = new();
+}
+
+/// <summary>Slika završenog rada koju je uz recenziju dodao klijent; skriva se i briše zajedno s njom.</summary>
+public class ReviewPhoto : IStoredPhoto
+{
+    public int Id { get; set; }
+    public int ReviewId { get; set; }
+    public Review Review { get; set; } = null!;
+    public byte[] Data { get; set; } = Array.Empty<byte>();
+    public byte[]? Small { get; set; }
+}
+
+/// <summary>Slika prijašnjeg rada na javnom profilu majstora, s kratkim opisom koji može biti prazan.</summary>
+public class WorkPhoto : IStoredPhoto
+{
+    public const int CaptionMaxLength = 80;
+
+    public int Id { get; set; }
+    public int ContractorProfileId { get; set; }
+    public ContractorProfile ContractorProfile { get; set; } = null!;
+    public string Caption { get; set; } = string.Empty;
+    public byte[] Data { get; set; } = Array.Empty<byte>();
+    public byte[]? Small { get; set; }
 }

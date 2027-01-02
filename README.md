@@ -112,6 +112,14 @@ određuje Expo ne dira, nego se oni nadograđuju naredbom `npx expo install --fi
 - Zadnji viđeni popisi (poslovi, zahtjevi, ponude, razgovori, majstori) pamte se u pregledniku odnosno na mobitelu najviše jedan dan, da se pri otvaranju vide odmah. Među njima su i adrese dogovorenih poslova. Sadržaj razgovora, profili i fotografije se ne pamte, a odjava briše sve.
 - Slike se čuvaju u PostgreSQL-u (tablica `JobPhotos`, stupac `bytea`), pa ih obuhvaća sigurnosna kopija baze i brišu se zajedno sa zahtjevom.
 
+## Slike radova i slike uz recenziju
+
+- Majstor na profil može dodati do 12 slika prijašnjih radova (`POST /api/contractors/me/works`), svaku s opisom do 80 znakova koji nije obavezan (`PUT` i `DELETE /api/contractors/me/works/{id}`). Klijent ih vidi ispod opisa majstora, a bez slika odjeljka nema.
+- Klijent uz ocjenu može dodati do 3 slike završenog rada (`POST /api/contractors/reviews/photos`). Recenzija i slike šalju se jednim zahtjevom: ako je ijedna slika neispravna, ne sprema se ništa. Poslije se ne mogu dodati ni mijenjati, a majstor ih ne može obrisati.
+- Ove su slike javne kao i profil, pa se čitaju bez prijave (`GET /api/works/{id}`, `GET /api/reviews/photos/{id}`, uz `/small` za umanjene). Slike skrivene recenzije vidi samo administrator.
+- Ograničenja i uklanjanje lokacije isti su kao kod fotografija kvara. Čuvaju se u tablicama `WorkPhotos` i `ReviewPhotos`.
+- Kad klijent izbriše račun, njegove se slike uz recenzije brišu, jer mogu prikazivati njegov dom. Ocjena i komentar ostaju.
+
 ## Slike u razgovoru
 
 - Iz mobilne aplikacije uz poruku se mogu poslati najviše 3 slike, s tekstom ili bez njega (`POST /api/jobs/{id}/messages/photos`). Web ih samo prikazuje.
@@ -144,7 +152,7 @@ Klijent i majstor u postavkama mogu trajno izbrisati račun (`DELETE /api/auth/m
 
 - Brišu se profil, slike, zahtjevi, ponude, razgovori, recenzije o majstoru, zahtjevi za provjeru i sesije. Razgovori nestaju i drugoj strani.
 - Kad se izbriše majstor, njegov posao u izvršenju ponovno se otvara, a ponude koje su zbog njega bile odbijene vraćaju se na čekanje. Klijent dobiva obavijest.
-- Kad se izbriše klijent, recenzije koje je napisao ostaju majstorima s potpisom „Anonimni korisnik”, bez veze s njim i s poslom. Majstori s aktivnom ponudom dobivaju obavijest.
+- Kad se izbriše klijent, recenzije koje je napisao ostaju majstorima s potpisom „Anonimni korisnik”, bez njegovih slika i bez veze s njim i s poslom. Majstori s aktivnom ponudom dobivaju obavijest.
 - Administratorski račun ne može se izbrisati.
 
 ## Lozinka

@@ -9,6 +9,7 @@ import { Skeleton } from '../components'
 import { Icon } from '../icons'
 import { ProfileSetup } from '../ProfileSetup'
 import { serviceStyle } from '../services'
+import { WorksEditor } from '../WorksEditor'
 import { ProfileView } from './ContractorProfilePage'
 
 interface PriceRow { key: number; categoryId: number; name: string; unit: PriceUnit; price: string }
@@ -102,6 +103,8 @@ function ProfileForm({ profile }: { profile: ContractorProfile }) {
           </div>
 
           </section>
+
+          <WorksEditor works={profile.works} />
 
           <section className="card form" id="usluge">
             <h2>Usluge i okvirna cijena</h2>

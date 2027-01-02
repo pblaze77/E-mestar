@@ -4,10 +4,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ERez.Api.Services;
 
-/// <summary>Fotografije kvara uz zahtjev i profilne slike: dodavanje, pregled i brisanje.</summary>
+/// <summary>Fotografije kvara uz zahtjev, slike radova i profilne slike: dodavanje, pregled i brisanje.</summary>
 public class PhotoService
 {
     public const int MaxPhotos = 3;
+    public const int MaxWorks = 12;
     public const int MaxBytes = 5 * 1024 * 1024;
     /// <summary>Aplikacije šalju sliku 512 × 512, pa je i ovo dovoljno.</summary>
     public const int MaxAvatarBytes = 1024 * 1024;
@@ -67,6 +68,50 @@ public class PhotoService
         if (!allowed) throw new BusinessRuleException("Nemate pristup ovoj fotografiji.", 403);
 
         return await ReadAsync(_db.JobPhotos, photoId, small);
+    }
+
+    public async Task<WorkPhoto> AddWorkAsync(int contractorId, byte[] data, string? caption)
+    {
+        var profileId = await _db.ContractorProfiles.Where(p => p.UserId == contractorId).Select(p => (int?)p.Id).FirstOrDefaultAsync()
+            ?? throw new BusinessRuleException("Profil majstora ne postoji.", 404);
+        if (await _db.WorkPhotos.CountAsync(w => w.ContractorProfileId == profileId) >= MaxWorks)
+            throw new BusinessRuleException($"Na profilu može biti najviše {MaxWorks} slika radova.", 409);
+
+        var work = new WorkPhoto { ContractorProfileId = profileId, Data = Clean(data), Caption = caption?.Trim() ?? "" };
+        _db.WorkPhotos.Add(work);
+        await _db.SaveChangesAsync();
+        return work;
+    }
+
+    public async Task ChangeCaptionAsync(int contractorId, int workId, string? caption)
+    {
+        var text = caption?.Trim() ?? "";
+        if (await OwnWork(contractorId, workId).ExecuteUpdateAsync(s => s.SetProperty(w => w.Caption, text)) == 0) throw WorkNotFound();
+    }
+
+    public async Task DeleteWorkAsync(int contractorId, int workId)
+    {
+        if (await OwnWork(contractorId, workId).ExecuteDeleteAsync() == 0) throw WorkNotFound();
+    }
+
+    private IQueryable<WorkPhoto> OwnWork(int contractorId, int workId) =>
+        _db.WorkPhotos.Where(w => w.Id == workId && w.ContractorProfile.UserId == contractorId);
+
+    private static BusinessRuleException WorkNotFound() => new("Slika nije pronađena.", 404);
+
+    /// <summary>Slike radova javne su kao i profil.</summary>
+    public async Task<byte[]> GetWorkAsync(int workId, bool small = false)
+    {
+        if (!await _db.WorkPhotos.AnyAsync(w => w.Id == workId)) throw WorkNotFound();
+        return await ReadAsync(_db.WorkPhotos, workId, small);
+    }
+
+    /// <summary>Slike uz recenziju javne su dok je ona vidljiva; uz skrivenu ih vidi samo administrator.</summary>
+    public async Task<byte[]> GetFromReviewAsync(bool isAdmin, int photoId, bool small = false)
+    {
+        if (!await _db.ReviewPhotos.AnyAsync(p => p.Id == photoId && (isAdmin || !p.Review.IsHidden)))
+            throw new BusinessRuleException("Slika nije pronađena.", 404);
+        return await ReadAsync(_db.ReviewPhotos, photoId, small);
     }
 
     /// <summary>Mala inačica sprema se pri prvom traženju, pa je imaju i fotografije dodane prije nego što je uvedena.</summary>

@@ -149,7 +149,12 @@ public record UnreadDto(int Count);
 /// <summary>Category uz „Ostalo” sadrži i upisanu uslugu („Ostalo: Bravar”), a OtherService samo nju, za uređivanje.</summary>
 public record ContractorServiceDto(int CategoryId, string Category, decimal? PriceFrom, string? OtherService);
 
-public record ReviewDto(int Id, string ClientName, int Rating, string Comment, DateTime CreatedAt, string? Reply);
+public record ReviewDto(int Id, string ClientName, int Rating, string Comment, DateTime CreatedAt, string? Reply, List<int> PhotoIds);
+
+public record WorkPhotoDto(int Id, string Caption);
+
+/// <summary>Prazan opis briše postojeći.</summary>
+public record WorkCaptionRequest([MaxLength(WorkPhoto.CaptionMaxLength)] string? Caption);
 
 public record ReviewReplyRequest([Required, MaxLength(1000)] string Text);
 
@@ -161,7 +166,7 @@ public record ContractorProfileDto(
     string ServiceArea, bool IsVerified, double? AverageRating, int ReviewCount,
     List<ContractorServiceDto> Services, List<ReviewDto> Reviews,
     int WorkDays, bool AcceptsUrgent, DateOnly? UnavailableUntil, bool IsAvailableToday, DateOnly? NextAvailableDay,
-    List<PriceListItemDto> PriceList, Guid? PhotoId);
+    List<PriceListItemDto> PriceList, Guid? PhotoId, List<WorkPhotoDto> Works);
 
 public record UpdateProfileRequest(
     [MaxLength(1000)] string Bio,
@@ -206,6 +211,6 @@ public record RejectVerificationRequest([Required, MaxLength(1000)] string Note)
 
 public record AdminReviewDto(
     int Id, int ContractorProfileId, string ContractorName, string ClientName, string JobTitle,
-    int Rating, string Comment, DateTime CreatedAt, bool IsHidden, string? HiddenReason, string? Reply);
+    int Rating, string Comment, DateTime CreatedAt, bool IsHidden, string? HiddenReason, string? Reply, List<int> PhotoIds);
 
 public record HideReviewRequest([Required, MaxLength(500)] string Reason);

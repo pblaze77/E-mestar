@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { apiBlob } from './api'
+import { apiBlob, type WorkPhoto } from './api'
 
 /** Prikazuje sliku iz memorije u elementu <img>; adresa se oslobađa kad slika više nije na stranici. */
 function useBlobImage(blob: Blob | undefined) {
@@ -18,7 +18,7 @@ const usePhoto = (path: string, id: number, size: 'small' | 'full', enabled = tr
   useQuery({ queryKey: ['photo', path, id, size], queryFn: () => apiBlob(`${path}/${id}${size === 'small' ? '/small' : ''}`), staleTime: Infinity, enabled })
 
 /** Sličica, ili uz full cijela fotografija, kojoj mala zauzima mjesto dok ne stigne. */
-function Photo({ id, path, alt, action = 'Povećaj', full = false, onOpen, onRemove }: { id: number; path: string; alt: string; action?: string; full?: boolean; onOpen: () => void; onRemove?: () => void }) {
+export function Photo({ id, path, alt, action = 'Povećaj', full = false, onOpen, onRemove }: { id: number; path: string; alt: string; action?: string; full?: boolean; onOpen: () => void; onRemove?: () => void }) {
   // Fotografija traži prijavu pa se ne može učitati običnim <img src>, nego zahtjevom s tokenom.
   const small = usePhoto(path, id, 'small')
   const large = usePhoto(path, id, 'full', full)
@@ -44,24 +44,59 @@ function LargePhoto({ id, path, alt }: { id: number; path: string; alt: string }
   return <img ref={img} alt={alt} style={{ width }} onLoad={e => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
 }
 
-/** Fotografije kvara uz zahtjev ili slike iz razgovora; klik otvara veći prikaz. */
+/** Veći prikaz fotografije, s opisom ako ga ima. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function usePhotoDialog(path: string, label: string) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [open, setOpen] = useState<{ id: number; caption?: string }>()
+  const dialog = (
+    <dialog ref={ref} className="photo-dialog" aria-label={label} onClick={() => ref.current?.close()}>
+      {open && <LargePhoto key={open.id} id={open.id} path={path} alt={`Uvećana ${label.toLowerCase()}`} />}
+      {open?.caption && <p>{open.caption}</p>}
+      <button type="button" className="btn small">Zatvori</button>
+    </dialog>
+  )
+  return { show: (id: number, caption?: string) => { setOpen({ id, caption }); ref.current?.showModal() }, dialog }
+}
+
+/** Fotografije kvara uz zahtjev, slike iz razgovora ili uz recenziju; klik otvara veći prikaz. */
 export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografija kvara' }: {
   ids: number[]; onRemove?: (id: number) => void; path?: string; label?: string
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [open, setOpen] = useState<number>()
+  const { show, dialog } = usePhotoDialog(path, label)
   if (ids.length === 0) return null
   return (
     <div className="photos">
       {ids.map((id, i) => (
-        <Photo key={id} id={id} path={path} alt={`${label} ${i + 1}`} onRemove={onRemove && (() => onRemove(id))}
-          onOpen={() => { setOpen(id); dialog.current?.showModal() }} />
+        <Photo key={id} id={id} path={path} alt={`${label} ${i + 1}`} onRemove={onRemove && (() => onRemove(id))} onOpen={() => show(id)} />
       ))}
-      <dialog ref={dialog} className="photo-dialog" aria-label={label} onClick={() => dialog.current?.close()}>
-        {open && <LargePhoto key={open} id={open} path={path} alt={`Uvećana ${label.toLowerCase()}`} />}
-        <button type="button" className="btn small">Zatvori</button>
-      </dialog>
+      {dialog}
     </div>
+  )
+}
+
+/** Koliko se radova vidi prije „Prikaži svih”: jedan red. */
+const WORKS_SHOWN = 4
+
+/** Slike radova na profilu majstora. */
+export function Works({ works }: { works: WorkPhoto[] }) {
+  const { show, dialog } = usePhotoDialog('/works', 'Slika rada')
+  const [all, setAll] = useState(false)
+  if (works.length === 0) return null
+  return (
+    <section aria-label="Radovi">
+      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Radovi</h2>
+      <div className="works">
+        {(all ? works : works.slice(0, WORKS_SHOWN)).map((w, i) => (
+          <div key={w.id} className="work">
+            <Photo id={w.id} path="/works" alt={w.caption || `Rad ${i + 1}`} onOpen={() => show(w.id, w.caption)} />
+            {w.caption && <span>{w.caption}</span>}
+          </div>
+        ))}
+      </div>
+      {works.length > WORKS_SHOWN && <button type="button" className="link-btn works-more" onClick={() => setAll(!all)}>{all ? 'Prikaži manje' : `Prikaži svih ${works.length}`}</button>}
+      {dialog}
+    </section>
   )
 }
 
@@ -80,23 +115,19 @@ export function PhotoThumb({ id, count, fallback }: { id: number; count: number;
 
 /** Fotografije otvorenog posla: jedna je velika, a ostale su ispod nje. */
 export function JobPhotos({ ids }: { ids: number[] }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [open, setOpen] = useState<number>()
+  const { show, dialog } = usePhotoDialog('/photos', 'Fotografija kvara')
   const [picked, setPicked] = useState(ids[0])
   const main = ids.includes(picked) ? picked : ids[0]
   const alt = (id: number) => `Fotografija kvara ${ids.indexOf(id) + 1}`
   return (
     <div className="job-photos">
-      <Photo key={main} id={main} path="/photos" alt={alt(main)} full onOpen={() => { setOpen(main); dialog.current?.showModal() }} />
+      <Photo key={main} id={main} path="/photos" alt={alt(main)} full onOpen={() => show(main)} />
       {ids.length > 1 && (
         <div className="photos">
           {ids.filter(id => id !== main).map(id => <Photo key={id} id={id} path="/photos" alt={alt(id)} action="Prikaži" onOpen={() => setPicked(id)} />)}
         </div>
       )}
-      <dialog ref={dialog} className="photo-dialog" aria-label="Fotografija kvara" onClick={() => dialog.current?.close()}>
-        {open && <LargePhoto key={open} id={open} path="/photos" alt="Uvećana fotografija kvara" />}
-        <button type="button" className="btn small">Zatvori</button>
-      </dialog>
+      {dialog}
     </div>
   )
 }
@@ -112,14 +143,15 @@ export function PhotoPreview({ photo, index, onRemove }: { photo: Blob; index: n
   )
 }
 
-export function PhotoInput({ label, disabled, single, onPick }: { label: string; disabled?: boolean; single?: boolean; onPick: (files: File[]) => void }) {
+/** Gumb za odabir slika, ili uz tile iscrtkano polje u nizu sličica. */
+export function PhotoInput({ label, disabled, single, tile, onPick }: { label: string; disabled?: boolean; single?: boolean; tile?: boolean; onPick: (files: File[]) => void }) {
   function change(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])]
     e.target.value = '' // ista datoteka može se odabrati ponovno
     if (files.length) onPick(files)
   }
   return (
-    <label className={`btn small photo-input ${disabled ? 'disabled' : ''}`}>
+    <label className={`${tile ? 'photo-tile' : 'btn small'} photo-input ${disabled ? 'disabled' : ''}`}>
       {label}
       <input type="file" accept="image/*" multiple={!single} disabled={disabled} onChange={change} />
     </label>

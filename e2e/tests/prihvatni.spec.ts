@@ -1339,6 +1339,107 @@ test.describe('Z5 Ocjenjivanje i recenzije', () => {
   })
 })
 
+test.describe('Slike radova', () => {
+  const file = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/jpeg', buffer })
+
+  test('PT-66 majstor dodaje slike radova, a klijent ih vidi na profilu', async ({ page, browser }) => {
+    const email = await apiRegister('Contractor', 'Split')
+    const me = await apiAs(email)
+    const profileId = (await (await me.api.get('/api/contractors/me')).json()).id as number
+    const client = await openAs(browser, users.ana)
+    await client.page.goto(`/majstori/${profileId}`)
+    await expect(client.page.getByRole('heading', { name: 'O meni' })).toBeVisible()
+    await expect(client.page.getByRole('heading', { name: 'Radovi' })).toHaveCount(0) // bez slika nema ni odjeljka
+
+    await login(page, email)
+    await page.goto('/moj-profil')
+    const card = page.getByRole('region', { name: 'Slike radova' })
+    await expect(card).toContainText('0 od 12')
+    await page.getByLabel('O meni').fill('Još nespremljeno')
+    const photo = await drawPhoto(page)
+    const input = card.locator('input[type=file]')
+    await input.setInputFiles({ name: 'opis.txt', mimeType: 'text/plain', buffer: Buffer.from('nije slika') })
+    await expect(card.getByRole('alert')).toContainText('ne može otvoriti kao sliku')
+    await input.setInputFiles(Array.from({ length: 5 }, (_, i) => file(`${i}.jpg`, withExif(photo))))
+    await expect(card).toContainText('5 od 12')
+    await expect(card.locator('.photo img')).toHaveCount(5)
+    const saved = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/me/works/'))
+    await card.getByLabel('Opis slike 1').fill('Zamjena bojlera')
+    await card.getByLabel('Opis slike 1').press('Enter')
+    expect((await saved).ok()).toBeTruthy()
+    await expect(page.getByText('Profil je spremljen.')).toHaveCount(0) // Enter sprema samo opis
+    await expect(page.getByLabel('O meni')).toHaveValue('Još nespremljeno')
+
+    await client.page.reload()
+    const works = client.page.getByRole('region', { name: 'Radovi' })
+    await expect(works.locator('.photo img')).toHaveCount(4)
+    await works.getByRole('button', { name: 'Prikaži svih 5' }).click()
+    await expect(works.locator('.photo img')).toHaveCount(5)
+    await works.getByRole('button', { name: 'Povećaj: Zamjena bojlera' }).click()
+    const large = client.page.getByRole('dialog', { name: 'Slika rada' })
+    await expect(large).toContainText('Zamjena bojlera')
+    await expect.poll(() => large.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1600)
+    await large.getByRole('button', { name: 'Zatvori' }).click()
+    await expect(works.getByRole('button', { name: /^Ukloni/ })).toHaveCount(0)
+    await client.page.setViewportSize({ width: 360, height: 780 })
+    expect(await client.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+
+    page.once('dialog', d => d.accept())
+    await card.getByRole('button', { name: 'Ukloni: Zamjena bojlera' }).click()
+    await expect(card).toContainText('4 od 12')
+    await client.page.reload()
+    await expect(works.locator('.photo img')).toHaveCount(4)
+    await expect(works).not.toContainText('Zamjena bojlera')
+    await client.context.close()
+  })
+
+  test('PT-67 klijent uz recenziju dodaje slike, a skrivena recenzija skriva i njih', async ({ page, browser }) => {
+    const ana = await apiAs(users.ana)
+    const job = await createJob(ana, { title: unique('Slika uz recenziju') })
+    const offer = await sendOffer(await apiAs(users.ivan), job.id, 30)
+    expect((await ana.api.post(`/api/offers/${offer.id}/accept`)).ok()).toBeTruthy()
+    expect((await ana.api.post(`/api/jobs/${job.id}/complete`)).ok()).toBeTruthy()
+    const comment = unique('Uredno napravljeno')
+
+    await login(page, users.ana)
+    await page.goto(`/zahtjevi/${job.id}`)
+    const box = page.getByRole('region', { name: 'Završen posao' })
+    await expect(box.getByText('Slike završenog rada')).toHaveCount(0) // nudi se tek nakon ocjene
+    await box.locator('.rate-stars label').nth(4).click()
+    await expect(box).toContainText('Vide ih svi koji otvore profil majstora.')
+    await box.getByLabel('Komentar (nije obavezno)').fill(comment)
+    const photo = await drawPhoto(page)
+    const picked = box.getByAltText(/^Odabrana fotografija/)
+    await box.locator('input[type=file]').setInputFiles([1, 2, 3, 4].map(i => file(`${i}.jpg`, photo)))
+    await expect(picked).toHaveCount(3)
+    await expect(box.getByRole('alert')).toContainText('najviše 3 slike')
+    await box.getByRole('button', { name: 'Ukloni fotografiju 3' }).click()
+    await expect(picked).toHaveCount(2)
+    await box.getByRole('button', { name: 'Pošalji recenziju' }).click()
+    await expect(page.getByText('Hvala na recenziji.')).toBeVisible()
+
+    await page.goto(`/majstori/${offer.contractorProfileId}`)
+    const review = page.locator('.card', { hasText: comment }).last()
+    await expect(review.locator('.photo img')).toHaveCount(2)
+    await review.getByRole('button', { name: 'Povećaj: Slika završenog rada 1' }).click()
+    await expect(page.getByRole('dialog', { name: 'Slika završenog rada' }).locator('img')).toBeVisible()
+
+    const { reviews } = await (await ana.api.get(`/api/contractors/${offer.contractorProfileId}`)).json() as { reviews: { comment: string; photoIds: number[] }[] }
+    const url = `/api/reviews/photos/${reviews.find(r => r.comment === comment)!.photoIds[0]}`
+    expect((await page.request.get(url)).status()).toBe(200) // javno kao i profil
+    const admin = await openAs(browser, users.admin)
+    await admin.page.goto('/admin/recenzije')
+    const row = admin.page.locator('article', { hasText: comment })
+    await expect(row.locator('.photo img')).toHaveCount(2)
+    await row.getByRole('button', { name: 'Sakrij recenziju' }).click()
+    await row.getByLabel('Razlog skrivanja').fill('Osobni podaci na slici')
+    await row.getByRole('button', { name: 'Sakrij', exact: true }).click()
+    await expect(row).toContainText('Skrivena: Osobni podaci na slici')
+    expect((await page.request.get(url)).status()).toBe(404)
+    await admin.context.close()
+  })
+})
+
 test.describe('Z6 Pretraga izvođača prema dostupnosti i provjerenosti', () => {
   test('PT-10 klijent filtrira majstore po danu, hitnosti i provjeri', async ({ page }) => {
     await login(page, users.ana)

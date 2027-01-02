@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, eur, paymentText, post, statusLabel, timeAgo, urgencyLabel, type Job, type Offer } from '../api'
 import { Avatar } from '../Avatar'
 import { RateBox } from '../RateBox'
-import { deletePhoto, MAX_PHOTOS, preparePhoto, uploadPhoto } from '../photos'
+import { deletePhoto, MAX_PHOTOS, preparePhoto, sendReview, uploadPhoto } from '../photos'
 import { PhotoInput, PhotoStrip } from '../PhotoStrip'
 import { PriceRangeBox, Skeleton } from '../components'
 import { EditJobBox } from '../EditJobBox'
@@ -128,7 +128,7 @@ function JobOffers({ id }: { id: string | undefined }) {
             <section className="card agreed" aria-label="Završen posao">
               {agreed && <div className="agreed-who"><Avatar name={agreed.contractorName} photoId={agreed.contractorPhotoId} /><OfferAuthor o={agreed} /><span className="price">{eur(agreed.price)}</span></div>}
               {j.hasReview ? <p className="desc">Ocijenili ste majstora za ovaj posao.</p>
-                : agreed ? <RateBox onSend={(rating, comment) => act(() => post('/contractors/reviews', { jobRequestId: j.id, rating, comment }), 'Hvala na recenziji.')} />
+                : agreed ? <RateBox onSend={(rating, comment, photos) => act(() => sendReview(j.id, rating, comment, photos), 'Hvala na recenziji.')} />
                 : <p className="desc">Majstor više nema račun, pa ga nije moguće ocijeniti.</p>}
               {j.reviewReply && <div className="reply"><b>Odgovor majstora</b><p className="desc">{j.reviewReply}</p></div>}
               {agreed && <div className="card-foot"><Link to={`/poruke/${j.id}/${agreed.contractorId}`} className="btn">Poruka</Link></div>}

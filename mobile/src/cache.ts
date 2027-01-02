@@ -8,7 +8,7 @@ import { API_URL, type User } from './api'
  * poslužitelju, vrijedi jedan dan, a briše se pri odjavi.
  */
 /** Povećati kad se promijeni oblik podataka na nekom od zapamćenih popisa. */
-const BUILD = `1 ${API_URL}`
+const BUILD = `2 ${API_URL}`
 const file = () => new File(Paths.cache, 'zadnje.json')
 const DAY = 24 * 60 * 60 * 1000
 const LISTS = new Set<unknown>(['categories', 'jobs', 'my-offers', 'conversations', 'contractors'])

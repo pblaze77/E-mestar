@@ -16,7 +16,7 @@ import { OfferSheet } from '../OfferSheet'
 import { Pagination } from '../Pagination'
 import { Picker } from '../Picker'
 import { useDebounced, usePages } from '../paging'
-import { JobThumb } from '../photos'
+import { JobThumb, PhotoStrip, WorkPhotos } from '../photos'
 import { ReviewReply } from '../ReviewReply'
 import {
   AvailabilityTag, Avatar, Button, Card, Chip, colors, Empty, EmptyScreen, Loading, Meta, Notice,
@@ -137,6 +137,8 @@ export function ProfileView({ p, own = false }: { p: ContractorProfile; own?: bo
         <Text style={s.body}>{p.bio || 'Majstor još nije dodao opis.'}</Text>
       </Card>
 
+      {p.works.length ? <Card><Text style={s.h3}>Radovi</Text><WorkPhotos works={p.works} /></Card> : null}
+
       <Card>
         <Text style={s.h3}>Dostupnost</Text>
         <View style={s.row}><Meta>Radni dani</Meta><Text style={{ fontWeight: '600' }}>{workDaysText(p.workDays)}</Text></View>
@@ -173,6 +175,7 @@ export function ProfileView({ p, own = false }: { p: ContractorProfile; own?: bo
         <Card key={r.id}>
           <View style={s.row}><Text style={s.h3}>{r.clientName}</Text><Text accessibilityLabel={`Ocjena ${r.rating} od 5`} style={{ fontSize: 16, letterSpacing: 1, color: colors.text }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text></View>
           {r.comment ? <Text style={s.body}>{r.comment}</Text> : null}
+          <PhotoStrip ids={r.photoIds} path="/reviews/photos" label="Slika završenog rada" />
           <Meta>{dateHr(r.createdAt)}</Meta>
           <ReviewReply review={r} editable={own} />
         </Card>

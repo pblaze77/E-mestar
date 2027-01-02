@@ -15,7 +15,7 @@ import { successHaptic } from '../haptics'
 import { Icon, ServiceIcon, serviceStyle } from '../icons'
 import { useRootNavigation, type RootStackParamList } from '../navigation'
 import { Picker } from '../Picker'
-import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, uploadPhoto } from '../photos'
+import { deletePhoto, LocalPhotos, MAX_PHOTOS, PhotoButtons, PhotoStrip, sendReview, uploadPhoto } from '../photos'
 import {
   Avatar, Button, Card, colors, Empty, EmptyScreen, Field, Loading, Meta, Notice, positionLabel, pricePosition,
   PriceRangeBox, s, Skeleton, Segments, Tag, usePriceRange,
@@ -375,7 +375,7 @@ export function JobOffersScreen({ navigation, route }: OffersProps) {
               <Button title="Označi kao završeno" primary onPress={complete} />
             </>
           ) : j.hasReview ? <Meta>Ocijenili ste majstora za ovaj posao.</Meta>
-            : agreed ? <RateBox onSend={(rating, comment) => act(() => post('/contractors/reviews', { jobRequestId: j.id, rating, comment }), 'Hvala na recenziji.')} />
+            : agreed ? <RateBox onSend={(rating, comment, photos) => act(() => sendReview(j.id, rating, comment, photos), 'Hvala na recenziji.')} />
             : <Meta>Majstor više nema račun, pa ga nije moguće ocijeniti.</Meta>}
           {j.reviewReply ? <ReplyText text={j.reviewReply} /> : null}
           {agreed ? <Button title="Poruka" onPress={() => nav.navigate('Chat', { jobId: j.id, userId: agreed.contractorId, name: agreed.contractorName })} /> : null}

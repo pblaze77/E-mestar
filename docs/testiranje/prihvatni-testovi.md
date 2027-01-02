@@ -42,6 +42,8 @@ Ovaj dokument je radni materijal projekta, a ne tekst završnog rada.
 | Z5 Ocjenjivanje i recenzije | PT-09 | Posao je završen | klijent ostavi ocjenu i komentar | recenzija je na profilu majstora, a obrazac se više ne nudi |
 | | PT-52 | Posao s dvije ponude je u izvršenju | klijent ga označi završenim i ocijeni tipkovnicom, bez komentara | ocjenjivanje je na vrhu, ništa nije unaprijed odabrano i bez ocjene se ne može poslati |
 | | PT-40 | Klijent je ocijenio majstora | majstor otvori obavijest i odgovori na recenziju, a poslije odgovor izbriše | klijent vidi odgovor na svojem zahtjevu i na profilu majstora dok nije izbrisan |
+| | PT-66 | Novi majstor nema slika radova | doda pet slika i opis, a poslije jednu obriše | klijent na profilu vidi prve četiri pa sve, s opisom u uvećanom prikazu; bez slika odjeljka nema |
+| | PT-67 | Posao je završen | klijent uz ocjenu doda dvije slike, a administrator sakrije recenziju | slike su uz recenziju na profilu majstora, a nakon skrivanja više nisu dostupne |
 | Z6 Dostupnost i provjera izvođača | PT-10 | Majstori imaju različite radne dane | klijent filtrira po danu, hitnosti i provjeri | vidi samo majstore koji odgovaraju |
 | | PT-11 | Novi majstor nije provjeren | pošalje podatke obrta, a administrator ih odobri i poslije ukine oznaku | na profilu piše da je provjeren, a nakon ukidanja da je oznaka ukinuta |
 | Z7 Sigurnost | PT-12 | Aplikacija je otvorena preko HTTPS-a | klijent se prijavi | refresh kolačić je Secure, HttpOnly i SameSite=Strict, a tokena nema u pohrani preglednika |
@@ -96,7 +98,7 @@ Testovi se izvode i u GitHub Actions (posao `docker`), a izvještaj se sprema ka
 
 ## Zadnje izvođenje
 
-2. siječnja 2027., lokalno u Dockeru: prolazi svih 65 scenarija.
+2. siječnja 2027., lokalno u Dockeru: prolazi svih 67 scenarija.
 
 Prvo izvođenje (16. prosinca 2026.) otkrilo je pogrešku u aplikaciji (PT-03). Stranica „Moj profil” prikazivala je obrazac prije nego što su
 podaci stigli s poslužitelja. Kad su stigli, prebrisali su ono što je korisnik već upisao. Obrazac se sada prikazuje tek

@@ -360,8 +360,12 @@ public class MarketplaceService
     }
 
     /// <summary>Recenzija je dopuštena samo za završen posao i samo majstoru čija je ponuda prihvaćena.</summary>
-    public async Task<Review> CreateReviewAsync(int clientId, CreateReviewRequest req)
+    public async Task<Review> CreateReviewAsync(int clientId, CreateReviewRequest req, IReadOnlyList<byte[]>? photos = null)
     {
+        photos ??= Array.Empty<byte[]>();
+        if (photos.Count > PhotoService.MaxPhotos)
+            throw new BusinessRuleException($"Uz recenziju je moguće dodati najviše {PhotoService.MaxPhotos} slike.");
+
         var job = await _db.JobRequests.Include(j => j.Offers)
             .FirstOrDefaultAsync(j => j.Id == req.JobRequestId)
             ?? throw new BusinessRuleException("Zahtjev ne postoji.", 404);
@@ -383,7 +387,8 @@ public class MarketplaceService
             ClientId = clientId,
             JobRequestId = job.Id,
             Rating = req.Rating,
-            Comment = req.Comment?.Trim() ?? string.Empty
+            Comment = req.Comment?.Trim() ?? string.Empty,
+            Photos = photos.Select(p => new ReviewPhoto { Data = PhotoService.Clean(p) }).ToList()
         };
         _db.Reviews.Add(review);
         await _db.SaveChangesAsync();

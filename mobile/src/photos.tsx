@@ -4,10 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
-import { api, API_URL, getAccessToken, type User } from './api'
+import { api, API_URL, getAccessToken, post, type User, type WorkPhoto } from './api'
 import { Button, colors, Meta } from './ui'
+import { LinkButton } from './VisitBox'
 
 export const MAX_PHOTOS = 3
+export const MAX_WORKS = 12
 const MAX_SIDE = 1600
 const AVATAR_SIDE = 512
 
@@ -44,7 +46,10 @@ async function pick(source: 'camera' | 'gallery', free: number): Promise<string[
     ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'] })
     : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: free > 1, selectionLimit: free })
   if (result.canceled) return []
-  return Promise.all(result.assets.slice(0, free).map(prepare))
+  // Jedna po jedna: dvanaest slika iz galerije odjednom zauzelo bi previše memorije.
+  const uris: string[] = []
+  for (const asset of result.assets.slice(0, free)) uris.push(await prepare(asset))
+  return uris
 }
 
 export function uploadPhoto(jobId: number, uri: string) {
@@ -63,8 +68,25 @@ export function sendPhotoMessage(jobId: number, recipientId: number, content: st
   return api<{ id: number }>(`/jobs/${jobId}/messages/photos`, { method: 'POST', body })
 }
 
+export function uploadWork(uri: string) {
+  const body = new FormData()
+  body.append('file', new File(uri) as unknown as Blob)
+  return api<WorkPhoto>('/contractors/me/works', { method: 'POST', body })
+}
+
+/** Recenzija i njezine slike idu jednim zahtjevom, pa se spremi sve ili ništa. */
+export function sendReview(jobRequestId: number, rating: number, comment: string, uris: string[]) {
+  if (uris.length === 0) return post('/contractors/reviews', { jobRequestId, rating, comment })
+  const body = new FormData()
+  body.append('jobRequestId', String(jobRequestId))
+  body.append('rating', String(rating))
+  body.append('comment', comment)
+  for (const uri of uris) body.append('files', new File(uri) as unknown as Blob)
+  return api('/contractors/reviews/photos', { method: 'POST', body })
+}
+
 /** Pita odakle su slike, pa javlja adrese pripremljenih. */
-export function askForPhotos(free: number, onAdd: (uris: string[]) => void) {
+export function askForPhotos(free: number, onAdd: (uris: string[]) => void, title = 'Pošalji sliku') {
   async function add(source: 'camera' | 'gallery') {
     try {
       const uris = await pick(source, free)
@@ -73,7 +95,7 @@ export function askForPhotos(free: number, onAdd: (uris: string[]) => void) {
       Alert.alert('Slika nije dodana', (e as Error).message)
     }
   }
-  Alert.alert('Pošalji sliku', undefined, [
+  Alert.alert(title, undefined, [
     { text: 'Fotografiraj', onPress: () => { void add('camera') } },
     { text: 'Iz galerije', onPress: () => { void add('gallery') } },
     { text: 'Odustani', style: 'cancel' },
@@ -107,10 +129,10 @@ export function clearPhotoFiles() {
 
 export const deletePhoto = (id: number) => api<void>(`/photos/${id}`, { method: 'DELETE' })
 
-/** Gumbi za fotografiranje i odabir iz galerije. */
-export function PhotoButtons({ count, onAdd }: { count: number; onAdd: (uris: string[]) => void | Promise<void> }) {
+/** Gumbi za fotografiranje i odabir iz galerije; uz wide dijele cijelu širinu. */
+export function PhotoButtons({ count, max = MAX_PHOTOS, wide = false, onAdd }: { count: number; max?: number; wide?: boolean; onAdd: (uris: string[]) => void | Promise<void> }) {
   const [busy, setBusy] = useState(false)
-  const free = MAX_PHOTOS - count
+  const free = max - count
   async function add(source: 'camera' | 'gallery') {
     setBusy(true)
     try {
@@ -124,8 +146,8 @@ export function PhotoButtons({ count, onAdd }: { count: number; onAdd: (uris: st
   }
   return (
     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-      <Button small title="Fotografiraj" disabled={busy || free <= 0} onPress={() => { void add('camera') }} />
-      <Button small title="Iz galerije" disabled={busy || free <= 0} onPress={() => { void add('gallery') }} />
+      <View style={wide && { flex: 1 }}><Button small={!wide} title="Fotografiraj" disabled={busy || free <= 0} onPress={() => { void add('camera') }} /></View>
+      <View style={wide && { flex: 1 }}><Button small={!wide} title="Iz galerije" disabled={busy || free <= 0} onPress={() => { void add('gallery') }} /></View>
     </View>
   )
 }
@@ -133,13 +155,13 @@ export function PhotoButtons({ count, onAdd }: { count: number; onAdd: (uris: st
 interface Source { uri: string; headers?: Record<string, string> }
 
 /** Fotografije preko cijelog zaslona; povlačenjem se prelazi na sljedeću, a dodir zatvara. */
-function Viewer({ sources, previews, start, failed, onError, onClose }: {
-  sources: Source[]; previews?: Source[]; start: number; failed: Record<number, boolean>; onError: (i: number) => void; onClose: () => void
+function Viewer({ sources, previews, captions, start, failed, onError, onClose }: {
+  sources: Source[]; previews?: Source[]; captions?: string[]; start: number; failed: Record<number, boolean>; onError: (i: number) => void; onClose: () => void
 }) {
   const { width, height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const [index, setIndex] = useState(start)
-  const full = height - insets.top - insets.bottom - 112
+  const full = height - insets.top - insets.bottom - (captions?.some(Boolean) ? 184 : 112) // opis stoji ispod slike, a ne preko nje
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={p.full}>
@@ -147,7 +169,7 @@ function Viewer({ sources, previews, start, failed, onError, onClose }: {
           initialScrollIndex={start} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} scrollEventThrottle={32}
           onScroll={e => { const i = Math.round(e.nativeEvent.contentOffset.x / width); if (sources[i]) setIndex(i) }}
           renderItem={({ item, index: i }) => (
-            <Pressable accessibilityLabel={`Fotografija ${i + 1} od ${sources.length}. Zatvori`} onPress={onClose} style={{ width, height, justifyContent: 'center' }}>
+            <Pressable accessibilityLabel={`${captions?.[i] || 'Fotografija'}, ${i + 1} od ${sources.length}. Zatvori`} onPress={onClose} style={{ width, height, justifyContent: 'center' }}>
               {failed[i]
                 ? <Text style={p.viewerText}>Nije dostupna</Text>
                 : (
@@ -164,6 +186,7 @@ function Viewer({ sources, previews, start, failed, onError, onClose }: {
             <Text style={p.viewerText}>Zatvori</Text>
           </Pressable>
         </View>
+        {captions?.[index] ? <Text pointerEvents="none" numberOfLines={2} style={[p.viewerText, { position: 'absolute', left: 24, right: 24, bottom: insets.bottom + 44 }]}>{captions[index]}</Text> : null}
         {sources.length > 1 ? (
           <View pointerEvents="none" style={{ position: 'absolute', bottom: insets.bottom + 24, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
             {sources.map((_, i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i === index ? '#fff' : colors.muted }} />)}
@@ -175,8 +198,13 @@ function Viewer({ sources, previews, start, failed, onError, onClose }: {
 }
 
 /** Red malih fotografija; dodir otvara pregled preko cijelog zaslona. previews su umanjene inačice, ako postoje. */
-function Strip({ sources, previews, label, size = 92, onRemove, renew }: {
+function Strip({ sources, previews, captions, label, size = 92, shown = sources.length, onPress, onRemove, renew }: {
   sources: Source[]; previews?: Source[]; label: string; size?: number; onRemove?: (i: number) => void
+  captions?: string[]
+  /** Koliko ih je u redu; preko cijelog zaslona listaju se sve. */
+  shown?: number
+  /** Umjesto pregleda preko cijelog zaslona. */
+  onPress?: (i: number) => void
   /** Obnavlja token za slike s poslužitelja; vraća true ako je token nov, pa se slike učitavaju ponovno. */
   renew?: () => Promise<boolean>
 }) {
@@ -195,9 +223,9 @@ function Strip({ sources, previews, label, size = 92, onRemove, renew }: {
 
   return (
     <View style={p.strip}>
-      {sources.map((source, i) => (
+      {sources.slice(0, shown).map((source, i) => (
         <View key={source.uri}>
-          <Pressable accessibilityRole="imagebutton" accessibilityLabel={`${label} ${i + 1}`} disabled={failed[source.uri]} onPress={() => { void show(i) }}>
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel={captions?.[i] || `${label} ${i + 1}`} disabled={failed[source.uri] && !onPress} onPress={() => { if (onPress) onPress(i); else void show(i) }}>
             {failed[source.uri]
               ? <View style={[box, p.center]}><Meta>Nije dostupna</Meta></View>
               : <Image source={size <= 120 && previews ? previews[i] : source} style={box} onError={() => { void onError(i) }} />}
@@ -209,7 +237,7 @@ function Strip({ sources, previews, label, size = 92, onRemove, renew }: {
           )}
         </View>
       ))}
-      {open !== null && sources[open] ? <Viewer sources={sources} previews={previews} start={open} failed={Object.fromEntries(sources.map((x, i) => [i, !!failed[x.uri]]))} onError={i => { void onError(i) }} onClose={() => setOpen(null)} /> : null}
+      {open !== null && sources[open] ? <Viewer sources={sources} previews={previews} captions={captions} start={open} failed={Object.fromEntries(sources.map((x, i) => [i, !!failed[x.uri]]))} onError={i => { void onError(i) }} onClose={() => setOpen(null)} /> : null}
     </View>
   )
 }
@@ -250,6 +278,27 @@ export function PhotoStrip({ ids, onRemove, path = '/photos', label = 'Fotografi
   // Mjesto za slike zauzeto je odmah, da sadržaj ne skoči kad stigne token.
   if (!sources) return <View style={p.strip}>{ids.map(id => <View key={id} style={[p.thumb, { width: size, height: size }]} />)}</View>
   return <Strip sources={sources} previews={previews} label={label} size={size} renew={renew} onRemove={onRemove && (i => onRemove(ids[i]))} />
+}
+
+/** Koliko se radova vidi prije „Prikaži svih”: dva reda. */
+const WORKS_SHOWN = 6
+
+/** Slike radova u karticama, tri u redu. Uz onPress se vide sve, a dodir ih ne povećava. */
+export function WorkPhotos({ works, onPress }: { works: WorkPhoto[]; onPress?: (work: WorkPhoto) => void }) {
+  const { width } = useWindowDimensions()
+  const [all, setAll] = useState(!!onPress)
+  const { sources, previews, renew } = useServerPhotos(works.map(w => w.id), '/works')
+  if (works.length === 0) return null
+  const size = Math.floor((width - 2 * (16 + 1 + 16) - 2 * 10) / 3) // razmak zaslona, rub i razmak kartice
+  const shown = all ? works.length : Math.min(works.length, WORKS_SHOWN)
+  return (
+    <>
+      {sources
+        ? <Strip sources={sources} previews={previews} captions={works.map(w => w.caption)} label="Rad" size={size} shown={shown} renew={renew} onPress={onPress && (i => onPress(works[i]))} />
+        : <View style={p.strip}>{works.slice(0, shown).map(w => <View key={w.id} style={[p.thumb, { width: size, height: size }]} />)}</View>}
+      {works.length > WORKS_SHOWN && !onPress ? <LinkButton title={all ? 'Prikaži manje' : `Prikaži svih ${works.length}`} onPress={() => setAll(!all)} /> : null}
+    </>
+  )
 }
 
 /** Prva fotografija uz posao u popisu, s brojem ako ih je više; ako nije dostupna, zamjenjuje je ikona. */

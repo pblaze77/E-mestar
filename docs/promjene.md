@@ -43,6 +43,7 @@ fotografija. Svi testovi prolaze.
 - Znakovi `%`, `_` i `\` u pretrazi poslova i mjesta traže se doslovno. Prije su vrijedili kao zamjenski znakovi, pa je `%` vraćao sve.
 - Majstor koji je klijentu pisao, a nije poslao ponudu, i nakon zatvaranja zahtjeva vidi njegove fotografije, kao i sam zahtjev.
 - Fotografije imaju umanjenu inačicu (kraća strana 360 px) na `/api/photos/{id}/small` i `/api/messages/photos/{id}/small`. Izrađuje je paket SkiaSharp pri prvom traženju, pa vrijedi i za stare fotografije. Migracija `SmallPhotos` dodaje joj stupac.
+- Majstor na profilu ima do 12 slika prijašnjih radova s kratkim opisom, a klijent uz recenziju može dodati do 3 slike završenog rada (web i mobilna aplikacija). Nove su rute u README-u, a tablice dodaje migracija `WorkAndReviewPhotos`.
 
 ## Web aplikacija
 
