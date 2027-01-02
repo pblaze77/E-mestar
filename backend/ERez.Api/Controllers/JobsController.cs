@@ -43,9 +43,16 @@ public class JobsController : ApiControllerBase
         var query = _db.JobRequests.Where(j => j.Status == JobStatus.Open);
         if (!User.IsInRole(nameof(UserRole.Admin))) query = query.Where(j => !j.IsDirect); // upućeni su na zasebnom popisu
         if (categoryId is not null) query = query.Where(j => j.ServiceCategoryId == categoryId);
-        if (!string.IsNullOrWhiteSpace(city)) query = query.Where(j => EF.Functions.ILike(j.City, $"%{city.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            var place = LikePattern.Contains(city);
+            query = query.Where(j => EF.Functions.ILike(j.City, place, LikePattern.Escape));
+        }
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(j => EF.Functions.ILike(j.Title, $"%{q.Trim()}%") || EF.Functions.ILike(j.Description, $"%{q.Trim()}%"));
+        {
+            var text = LikePattern.Contains(q);
+            query = query.Where(j => EF.Functions.ILike(j.Title, text, LikePattern.Escape) || EF.Functions.ILike(j.Description, text, LikePattern.Escape));
+        }
         var total = await query.CountAsync();
         var page = query.OrderByDescending(j => j.CreatedAt).ThenByDescending(j => j.Id).Skip(Math.Max(skip, 0));
         return (await Project(page).ToPageAsync(take)) with { Total = total };

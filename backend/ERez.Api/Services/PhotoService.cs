@@ -51,7 +51,7 @@ public class PhotoService
 
     /// <summary>
     /// Fotografiju vide vlasnik zahtjeva i administrator, a majstor dok je zahtjev otvoren
-    /// ili ako je na njega poslao ponudu. Drugi klijenti je ne vide.
+    /// ili ako je na njega poslao ponudu ili poruku (isto kao i sam zahtjev). Drugi klijenti je ne vide.
     /// </summary>
     public async Task<byte[]> GetAsync(int userId, UserRole role, int photoId)
     {
@@ -59,7 +59,9 @@ public class PhotoService
             .Select(p => (bool?)(role == UserRole.Admin
                 || p.JobRequest.ClientId == userId
                 || (role == UserRole.Contractor
-                    && ((p.JobRequest.Status == JobStatus.Open && (!p.JobRequest.IsDirect || p.JobRequest.DirectContractorId == userId)) || p.JobRequest.Offers.Any(o => o.ContractorId == userId)))))
+                    && ((p.JobRequest.Status == JobStatus.Open && (!p.JobRequest.IsDirect || p.JobRequest.DirectContractorId == userId))
+                        || p.JobRequest.Offers.Any(o => o.ContractorId == userId)
+                        || p.JobRequest.Messages.Any(m => m.SenderId == userId)))))
             .FirstOrDefaultAsync()
             ?? throw new BusinessRuleException("Fotografija nije pronađena.", 404);
         if (!allowed) throw new BusinessRuleException("Nemate pristup ovoj fotografiji.", 403);

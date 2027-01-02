@@ -84,6 +84,26 @@ public class PagingTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Search_TreatsPercentUnderscoreAndBackslash_AsPlainText()
+    {
+        var (marko, _) = await LoginAs("marko.kovac");
+        var (_, anaId) = await LoginAs("ana.horvat");
+        const string city = "Znakovnik";
+        await Save(db => db.JobRequests.AddRange(new[] { "Popust 50% na boju", "Oznaka a_b", @"Put C:\alat", "Oznaka axb", "Popust 500" }
+            .Select(title => Job(anaId, city, DateTime.UtcNow, title))));
+
+        async Task<string[]> Titles(string q, string place = city) =>
+            (await Page<JobDto>(marko, $"/api/jobs?city={Uri.EscapeDataString(place)}&q={Uri.EscapeDataString(q)}")).Items.Select(j => j.Title).ToArray();
+
+        Assert.Equal(new[] { "Popust 50% na boju" }, await Titles("%"));
+        Assert.Equal(new[] { "Popust 50% na boju" }, await Titles("50%"));
+        Assert.Equal(new[] { "Oznaka a_b" }, await Titles("A_B"));
+        Assert.Equal(new[] { @"Put C:\alat" }, await Titles(@"\"));
+        Assert.Empty(await Titles("", "Znak%"));
+        Assert.Equal(0, (await Page<ContractorProfileDto>(marko, "/api/contractors?city=%25")).Total);
+    }
+
+    [Fact]
     public async Task Take_IsLimited_AndExactPageHasNoMore()
     {
         var (marko, _) = await LoginAs("marko.kovac");

@@ -4,8 +4,12 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ERez.Api.Data;
 using ERez.Api.Dtos;
+using ERez.Api.Models;
 using ERez.Api.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ERez.Tests;
 
@@ -224,6 +228,18 @@ public class PhotoApiTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Conflict, (await Upload(petra, job, TestJpeg.Build())).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await petra.DeleteAsync($"/api/photos/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await ivan.GetAsync($"/api/photos/{id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await (await LoginAs("marko.kovac")).GetAsync($"/api/photos/{id}")).StatusCode);
+        var marko = await LoginAs("marko.kovac");
+        Assert.Equal(HttpStatusCode.Forbidden, (await marko.GetAsync($"/api/photos/{id}")).StatusCode);
+
+        // stariji razgovori vođeni su i bez ponude; tko je pisao klijentu vidi zahtjev, pa i fotografije
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var users = await db.Users.Where(u => u.Email == "marko.kovac@primjer.hr" || u.Email == "petra.maric@primjer.hr").ToDictionaryAsync(u => u.Email, u => u.Id);
+            db.Messages.Add(new Message { JobRequestId = job, SenderId = users["marko.kovac@primjer.hr"], RecipientId = users["petra.maric@primjer.hr"], Content = "Mogu doći sutra." });
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.OK, (await marko.GetAsync($"/api/photos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await LoginAs("tomislav.peric")).GetAsync($"/api/photos/{id}")).StatusCode);
     }
 }

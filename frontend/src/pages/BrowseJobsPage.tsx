@@ -16,7 +16,9 @@ export default function BrowseJobsPage() {
   const [search, setSearch] = useSearchParams()
   const [categoryId, setCategoryId] = useState('')
   const [city, setCity] = useState<City>(ownCity ?? cities[0])
+  const [typed, setTyped] = useState('')
   const [q, setQ] = useState('')
+  const typing = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [msg, setMsg] = useState('')
   const pane = useRef<HTMLDivElement>(null)
 
@@ -44,6 +46,14 @@ export default function BrowseJobsPage() {
   }
   const filter = (apply: () => void) => { setMsg(''); apply(); reset() }
 
+  // Popis se dohvaća nakon kratke stanke u pisanju, a ne za svako slovo; do tada otvoreni posao ostaje isti.
+  function type(text: string) {
+    setTyped(text)
+    clearTimeout(typing.current)
+    if (text.trim() !== q) typing.current = setTimeout(() => filter(() => setQ(text.trim())), 300)
+  }
+  useEffect(() => () => clearTimeout(typing.current), [])
+
   // Na uskom zaslonu posao zamjenjuje popis, pa se prikazuje od početka.
   useEffect(() => { if (chosen && !window.matchMedia('(min-width: 1024px)').matches) window.scrollTo(0, 0) }, [chosen])
 
@@ -67,7 +77,7 @@ export default function BrowseJobsPage() {
       <div className={`jobs-head ${chosen ? 'open' : ''}`}>
         <h1>Poslovi</h1>
         <div className="filters">
-          <input type="search" aria-label="Pretraga" placeholder="Pretražite poslove" value={q} onChange={e => filter(() => setQ(e.target.value))} />
+          <input type="search" aria-label="Pretraga" placeholder="Pretražite poslove" value={typed} onChange={e => type(e.target.value)} />
           <select aria-label="Vrsta usluge" value={categoryId} onChange={e => filter(() => setCategoryId(e.target.value))}>
             <option value="">Sve usluge</option>
             {categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -84,7 +94,7 @@ export default function BrowseJobsPage() {
       {jobs.error && <div className="error" role="alert" style={{ marginBottom: 16 }}>{(jobs.error as Error).message}</div>}
       {jobs.isLoading && !all.length && !chosen && <Skeleton kind="rows" />}
       {empty && (q || categoryId
-        ? <EmptyPage scene="wall" title="Nema takvih poslova" text="Nema otvorenih poslova za odabrane filtre."><button className="btn primary" onClick={() => filter(() => { setQ(''); setCategoryId('') })}>Ukloni filtre</button></EmptyPage>
+        ? <EmptyPage scene="wall" title="Nema takvih poslova" text="Nema otvorenih poslova za odabrane filtre."><button className="btn primary" onClick={() => filter(() => { clearTimeout(typing.current); setTyped(''); setQ(''); setCategoryId('') })}>Ukloni filtre</button></EmptyPage>
         : <EmptyPage scene="wall" title="Trenutačno nema poslova" text="Javit ćemo vam kad klijent u vašem gradu objavi posao za usluge koje nudite." />)}
       {visible && (
         <div className={`jobs ${chosen ? 'open' : ''}`}>

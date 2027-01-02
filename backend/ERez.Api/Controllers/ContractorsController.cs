@@ -40,7 +40,10 @@ public class ContractorsController : ApiControllerBase
         IQueryable<ContractorProfile> q = _db.ContractorProfiles.Where(p => p.User.EmailConfirmed);
         if (categoryId is not null) q = q.Where(p => p.Services.Any(s => s.ServiceCategoryId == categoryId));
         if (!string.IsNullOrWhiteSpace(city))
-            q = q.Where(p => EF.Functions.ILike(p.ServiceArea, $"%{city.Trim()}%") || EF.Functions.ILike(p.User.City, $"%{city.Trim()}%"));
+        {
+            var place = LikePattern.Contains(city);
+            q = q.Where(p => EF.Functions.ILike(p.ServiceArea, place, LikePattern.Escape) || EF.Functions.ILike(p.User.City, place, LikePattern.Escape));
+        }
         if (urgent) q = q.Where(p => p.AcceptsUrgent);
         if (verifiedOnly) q = q.Where(p => p.IsVerified);
 

@@ -12,6 +12,13 @@ import {
 /** Posao otvoren na stranici „Poslovi”. */
 const pane = (page: Page) => page.getByRole('region', { name: 'Odabrani posao' })
 
+/** Upisuje pretragu i čeka popis; on se dohvaća tek nakon kratke stanke u pisanju. */
+async function searchJobs(page: Page, text: string) {
+  const found = page.waitForResponse(r => r.url().includes('/api/jobs?') && new URL(r.url()).searchParams.get('q') === text)
+  await page.getByLabel('Pretraga').fill(text)
+  await found
+}
+
 test.describe('Z1 Registracija i autentikacija', () => {
   test('PT-01 klijent se registrira, odjavi i ponovno prijavi', async ({ page }) => {
     const email = `iva.${Date.now()}@test.hr`
@@ -391,7 +398,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
 
     const ivan = await openAs(browser, users.ivan)
     await ivan.page.goto('/poslovi')
-    await ivan.page.getByLabel('Pretraga').fill(title)
+    await searchJobs(ivan.page, title)
     await expect(pane(ivan.page)).toContainText('Gotovina')
     await sendOffer(await apiAs(users.ivan), jobId, 35, 'Materijal uključen.')
     await ivan.page.goto('/moje-ponude')
@@ -443,7 +450,7 @@ test.describe('Z3 Objava i pretraga zahtjeva prema vrsti usluge i lokaciji', () 
 
     const ivan = await openAs(browser, users.ivan)
     await ivan.page.goto('/poslovi')
-    await ivan.page.getByLabel('Pretraga').fill(title)
+    await searchJobs(ivan.page, title)
     await pane(ivan.page).getByRole('button', { name: 'Povećaj: Fotografija kvara 1' }).click()
     const large = ivan.page.getByAltText('Uvećana fotografija kvara')
     await expect(large).toBeVisible()
@@ -479,7 +486,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
 
     await login(page, users.ivan)
     await page.goto('/poslovi')
-    await page.getByLabel('Pretraga').fill(title)
+    await searchJobs(page, title)
     const card = pane(page)
     await card.getByLabel('Cijena (€)').fill('48')
     await card.getByLabel('Kada možete doći').fill(`${nextMonday()}T09:30`)
@@ -579,7 +586,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await expect(ivan.page.locator('.toast', { hasText: title })).toContainText('šalje zahtjev samo vama')
     const marko = await openAs(browser, users.marko)
     await marko.page.goto('/poslovi')
-    await marko.page.getByLabel('Pretraga').fill(title)
+    await searchJobs(marko.page, title)
     await expect(marko.page.getByText('Nema otvorenih poslova za odabrane filtre.')).toBeVisible()
 
     const card = ivan.page.locator('.job-row', { hasText: title })
@@ -948,7 +955,7 @@ test.describe('Z4 Slanje ponuda i komunikacija', () => {
     await ana.context.close()
 
     await page.goto('/poslovi')
-    await page.getByLabel('Pretraga').fill(title)
+    await searchJobs(page, title)
     await expect(page.locator('.job-row', { hasText: title })).toContainText('Ostalo: Zamjena brave')
   })
 
@@ -1043,7 +1050,7 @@ test.describe('Z4 Poruke nakon prihvaćene ponude', () => {
 
     await login(page, users.ivan)
     await page.goto('/poslovi')
-    await page.getByLabel('Pretraga').fill(title)
+    await searchJobs(page, title)
     await expect(pane(page).getByRole('heading', { name: title })).toBeVisible()
     await expect(pane(page).getByRole('link', { name: 'Poruke' })).toHaveCount(0)
     await sendOffer(ivan, job.id, 60)
@@ -1104,7 +1111,7 @@ test.describe('Straničenje dugih popisa', () => {
 
     await login(page, users.ivan)
     await page.goto('/poslovi')
-    await page.getByLabel('Pretraga').fill(title)
+    await searchJobs(page, title)
     const cards = page.locator('.job-row', { hasText: title })
     await expect(page.getByText('25 poslova, stranica 1 od 3')).toBeVisible()
     await expect(cards).toHaveCount(12)
@@ -1120,8 +1127,13 @@ test.describe('Straničenje dugih popisa', () => {
     await expect(page.getByRole('button', { name: 'Sljedeća' })).toBeDisabled()
 
     // promjena filtra vraća na prvu stranicu
-    await page.getByLabel('Pretraga').fill(`${title} br. 2`)
+    const searches: string[] = []
+    page.on('request', r => { if (r.url().includes('/api/jobs?')) searches.push(new URL(r.url()).searchParams.get('q') ?? '') })
+    await page.getByLabel('Pretraga').fill('')
+    await page.getByLabel('Pretraga').pressSequentially(`${title} br. 2`, { delay: 20 })
     await expect(cards).toHaveCount(7)
+    // upit se šalje nakon stanke u pisanju, a ne za svako slovo
+    expect(searches).toEqual([`${title} br. 2`])
     await expect(page.getByRole('navigation', { name: 'Stranice' })).toHaveCount(0)
   })
 
@@ -1670,7 +1682,7 @@ test.describe('Dodatno: prekidi veze i istodobne radnje', () => {
     for (let i = 0; i < 3; i++)
       expect((await ana.api.post(`/api/jobs/${job.id}/photos`, { multipart: { file: { name: 'kvar.jpg', mimeType: 'image/jpeg', buffer: photo } } })).ok()).toBeTruthy()
     await page.goto('/poslovi')
-    await page.getByLabel('Pretraga').fill(title)
+    await searchJobs(page, title)
     const row = page.locator('.job-row', { hasText: title })
     await expect(row.getByLabel('Broj fotografija: 3')).toBeVisible()
     await pane(page).getByRole('button', { name: 'Prikaži: Fotografija kvara 2' }).click()

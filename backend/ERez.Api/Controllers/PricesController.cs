@@ -33,7 +33,8 @@ public class PricesController : ApiControllerBase
 
         if (!string.IsNullOrWhiteSpace(city))
         {
-            var local = await offers.Where(o => EF.Functions.ILike(o.JobRequest.City, $"%{city.Trim()}%"))
+            var place = LikePattern.Contains(city);
+            var local = await offers.Where(o => EF.Functions.ILike(o.JobRequest.City, place, LikePattern.Escape))
                 .Select(o => o.Price).ToListAsync();
             var localRange = PriceStatistics.Compute(local);
             if (localRange is not null) return Ok(ToDto(category, city.Trim(), true, localRange));

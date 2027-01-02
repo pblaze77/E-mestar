@@ -40,6 +40,8 @@ fotografija. Svi testovi prolaze.
 - Poruke su moguće samo uz prihvaćenu ponudu, za obje strane. Posao u izvršenju je među razgovorima i dok nema poruka.
 - Zahtjev ima polje `canReview`: istinito je klijentu dok završen posao čeka ocjenu, a majstor još ima račun.
 - Prošli datum nedostupnosti više se ne vraća, pa ne stoji na profilu i ne sprječava spremanje.
+- Znakovi `%`, `_` i `\` u pretrazi poslova i mjesta traže se doslovno. Prije su vrijedili kao zamjenski znakovi, pa je `%` vraćao sve.
+- Majstor koji je klijentu pisao, a nije poslao ponudu, i nakon zatvaranja zahtjeva vidi njegove fotografije, kao i sam zahtjev.
 
 ## Web aplikacija
 
@@ -90,6 +92,7 @@ fotografija. Svi testovi prolaze.
 - Uz ime u zaglavlju stoji profilna slika umjesto zelene točkice; na uskom zaslonu slika klijenta vodi u Postavke, a majstora na njegov profil.
 - Prazne stranice imaju crtež, objašnjenje i gumb za sljedeći korak, kao na mobitelu. Dok se sadržaj učitava, na webu i na popisima u mobilnoj aplikaciji vide se sivi obrisi umjesto teksta ili kružića.
 - Čim je posao označen završenim, na vrhu se pojavi ocjenjivanje s pet zvjezdica (web i mobilna aplikacija). Ocjena više nije unaprijed odabrana, a komentar nije obavezan.
+- Pretraga na „Poslovima” šalje upit nakon kratke stanke u pisanju, a ne za svako slovo.
 
 ## Mobilna aplikacija
 
